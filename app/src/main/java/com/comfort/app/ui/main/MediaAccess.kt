@@ -49,6 +49,206 @@ object MediaAccess {
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
     private const val PREFS = "media_access"
+    private const val KEY_COMICS_TREE_URI = "comics_tree_uri"
+    private val COVER_IMAGE_EXTS = setOf("jpg", "jpeg", "png", "webp", "gif", "avif")
+
+    fun savedComicsTreeUri(context: Context): Uri? {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_COMICS_TREE_URI, null) ?: return null
+        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return null
+        val persisted = context.contentResolver.persistedUriPermissions.any {
+            it.uri == uri && it.isReadPermission
+        }
+        return if (persisted) uri else null
+    }
+
+    fun initialComicsFolderUri(): Uri =
+        Uri.parse("content://com.android.externalstorage.documents/document/primary:Download%2FComfort%2FComics")
+
+    private fun isComicRow(mediaUri: String?, thumbPath: String?, downloadPath: String?, savedPaths: List<String> = emptyList()): Boolean =
+        thumbPath?.contains("/comic_covers/") == true ||
+            com.comfort.app.data.ComicSites.isComicFile(downloadPath, null) ||
+            com.comfort.app.data.ComicSites.isComicFile(mediaUri, null) ||
+            savedPaths.any { com.comfort.app.data.ComicSites.isComicFile(it, null) }
+
+    private fun isReadableThumbFile(thumbPath: String?): Boolean {
+        if (thumbPath.isNullOrBlank()) return false
+        val uri = runCatching { Uri.parse(thumbPath) }.getOrNull() ?: return false
+        if (uri.scheme == "file") {
+            val f = uri.path?.let { java.io.File(it) } ?: return false
+            return f.isFile && f.canRead() && f.length() > 0L
+        }
+        return false
+    }
+
+    /** Extracts the first image page from a readable `.cbz` URI into this install's own
+     * `filesDir/comic_covers/<downloadId>.<ext>` and returns its `file://` URI. */
+    private fun extractComicCover(context: Context, downloadId: String, cbzUri: Uri): String? = runCatching {
+        val coverDir = java.io.File(context.filesDir, "comic_covers").apply { mkdirs() }
+        context.contentResolver.openInputStream(cbzUri)?.use { raw ->
+            java.util.zip.ZipInputStream(java.io.BufferedInputStream(raw)).use { zis ->
+                while (true) {
+                    val entry = zis.nextEntry ?: break
+                    if (entry.isDirectory) continue
+                    val ext = entry.name.substringAfterLast('.', "").lowercase()
+                    if (ext !in COVER_IMAGE_EXTS) continue
+                    val outFile = java.io.File(coverDir, "$downloadId.$ext")
+                    outFile.outputStream().buffered().use { out -> zis.copyTo(out) }
+                    if (outFile.isFile && outFile.length() > 0L) {
+                        return@runCatching Uri.fromFile(outFile).toString()
+                    }
+                }
+            }
+        }
+        null
+    }.getOrNull()
+
+    /** Regenerates missing/unreadable `comic_covers/` thumbnails for any comic whose `.cbz` URI
+     * is currently readable by this install (e.g. after reinstall on API <29 or after SAF relink). */
+    suspend fun regenerateMissingComicCovers(context: Context): Int = withContext(Dispatchers.IO) {
+        val room = com.comfort.app.data.AppDatabase.getDatabase(context)
+        val db = room.openHelper.writableDatabase
+        val updates = ArrayList<Pair<String, String>>()
+        db.query("SELECT id, mediaUri, thumbnailPath, downloadPath FROM downloads WHERE mediaUri IS NOT NULL").use { c ->
+            while (c.moveToNext()) {
+                val id = c.getString(0) ?: continue
+                val mediaStr = c.getString(1) ?: continue
+                val thumb = c.getString(2)
+                val dlPath = c.getString(3)
+                if (!isComicRow(mediaStr, thumb, dlPath)) continue
+                if (isReadableThumbFile(thumb)) continue
+                val mediaUri = runCatching { Uri.parse(mediaStr) }.getOrNull() ?: continue
+                if (lockedOut(context, mediaUri)) continue
+                val newThumb = extractComicCover(context, id, mediaUri) ?: continue
+                updates += id to newThumb
+            }
+        }
+        if (updates.isNotEmpty()) {
+            room.runInTransaction {
+                for ((id, thumb) in updates) {
+                    db.execSQL("UPDATE downloads SET thumbnailPath = ? WHERE id = ?", arrayOf(thumb, id))
+                }
+            }
+        }
+        updates.size
+    }
+
+    /** Relinks restored `.cbz` downloads whose MediaStore `Downloads` URI is locked out to this
+     * install by matching them against `.cbz` files inside a user-granted SAF folder (such as
+     * `Download/Comfort/Comics` or `Download/Comfort`), and regenerates their cover thumbnails. */
+    suspend fun rehomeComicsFromTree(context: Context, treeUri: Uri): Int = withContext(Dispatchers.IO) {
+        runCatching {
+            val flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            context.contentResolver.takePersistableUriPermission(treeUri, flags)
+        }.onFailure {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    treeUri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_COMICS_TREE_URI, treeUri.toString()).apply()
+
+        val root = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri) ?: return@withContext 0
+        val byExactName = HashMap<String, Uri>()
+        val byStem = HashMap<String, Uri>()
+        fun scanDir(dir: androidx.documentfile.provider.DocumentFile, depth: Int) {
+            for (child in dir.listFiles()) {
+                if (child.isDirectory) {
+                    if (depth < 2) scanDir(child, depth + 1)
+                    continue
+                }
+                val name = child.name ?: continue
+                if (!com.comfort.app.data.ComicSites.isComicFile(name, child.type)) continue
+                val lower = name.lowercase()
+                byExactName.putIfAbsent(lower, child.uri)
+                val stem = lower.replace(Regex("""(\s*\(\d+\))?\.cbz(\s*\(\d+\))?$"""), "").trim()
+                if (stem.isNotEmpty()) byStem.putIfAbsent(stem, child.uri)
+            }
+        }
+        scanDir(root, 0)
+        if (byExactName.isEmpty()) return@withContext 0
+
+        val room = com.comfort.app.data.AppDatabase.getDatabase(context)
+        val db = room.openHelper.writableDatabase
+        val savedByDownload = HashMap<String, MutableList<Pair<String, String?>>>()
+        db.query("SELECT downloadId, uri, path FROM saved_files").use { c ->
+            while (c.moveToNext()) {
+                val dlId = c.getString(0) ?: continue
+                val uri = c.getString(1) ?: continue
+                val path = c.getString(2)
+                savedByDownload.getOrPut(dlId) { ArrayList() } += uri to path
+            }
+        }
+
+        val updates = ArrayList<Triple<String, String?, Uri>>() // (downloadId, oldMediaUri, newDocUri)
+        val thumbUpdates = ArrayList<Pair<String, String>>()
+        db.query("SELECT id, title, mediaUri, thumbnailPath, downloadPath FROM downloads").use { c ->
+            while (c.moveToNext()) {
+                val id = c.getString(0) ?: continue
+                val title = c.getString(1).orEmpty()
+                val mediaStr = c.getString(2)
+                val thumb = c.getString(3)
+                val dlPath = c.getString(4)
+                val savedList = savedByDownload[id].orEmpty()
+                val savedNames = savedList.mapNotNull { it.second?.substringAfterLast('/')?.takeIf(String::isNotBlank) }
+                if (!isComicRow(mediaStr, thumb, dlPath, savedNames)) continue
+
+                val existingUri = mediaStr?.let { runCatching { Uri.parse(it) }.getOrNull() }
+                val needsRelink = existingUri == null ||
+                    lockedOut(context, existingUri) ||
+                    com.comfort.app.util.MediaStoreHelper.reallyGone(context, existingUri)
+                if (!needsRelink) continue
+
+                val matchedUri: Uri? = savedNames.firstNotNullOfOrNull { n -> byExactName[n.lowercase()] }
+                    ?: dlPath?.substringAfterLast('/')?.lowercase()?.let { byExactName[it] }
+                    ?: byExactName["${title.lowercase()}.cbz"]
+                    ?: savedNames.firstNotNullOfOrNull { n ->
+                        val s = n.lowercase().replace(Regex("""(\s*\(\d+\))?\.cbz(\s*\(\d+\))?$"""), "").trim()
+                        byStem[s]
+                    }
+                    ?: byStem[title.lowercase().trim()]
+
+                if (matchedUri != null) {
+                    updates += Triple(id, mediaStr, matchedUri)
+                    if (!isReadableThumbFile(thumb)) {
+                        extractComicCover(context, id, matchedUri)?.let { thumbUpdates += id to it }
+                    }
+                }
+            }
+        }
+
+        if (updates.isNotEmpty() || thumbUpdates.isNotEmpty()) {
+            room.runInTransaction {
+                for ((id, oldUri, newUri) in updates) {
+                    val newStr = newUri.toString()
+                    db.execSQL("UPDATE downloads SET mediaUri = ? WHERE id = ?", arrayOf(newStr, id))
+                    if (oldUri != null && oldUri != newStr) {
+                        db.execSQL("UPDATE OR IGNORE saved_files SET uri = ? WHERE downloadId = ? AND uri = ?", arrayOf(newStr, id, oldUri))
+                        db.execSQL("DELETE FROM saved_files WHERE downloadId = ? AND uri = ?", arrayOf(id, oldUri))
+                    }
+                }
+                for ((id, newThumb) in thumbUpdates) {
+                    db.execSQL("UPDATE downloads SET thumbnailPath = ? WHERE id = ?", arrayOf(newThumb, id))
+                }
+            }
+        }
+        updates.size + thumbUpdates.size
+    }
+
+    /** Whether any restored `.cbz` comic download is locked out of Android's MediaStore Downloads
+     * collection for this install (and therefore needs a SAF folder grant to read and open). */
+    suspend fun anyLockedOutComics(context: Context, downloads: List<DownloadEntity>): Boolean = withContext(Dispatchers.IO) {
+        downloads.asSequence()
+            .filter { isComicRow(it.mediaUri, it.thumbnailPath, it.downloadPath) }
+            .any { item ->
+                val uri = item.mediaUri?.let { runCatching { Uri.parse(it) }.getOrNull() } ?: return@any true
+                lockedOut(context, uri) || com.comfort.app.util.MediaStoreHelper.reallyGone(context, uri)
+            }
+    }
 
     /** Android stops showing the prompt after it's been turned down twice: then Allow access opens
      * the app's own settings page instead of doing nothing. */
@@ -148,9 +348,10 @@ object MediaAccess {
     /** Whether this launch has looked for moved files yet (see MediaAccessCard). */
     @Volatile var relinkedThisRun = false
 
-    /** Whether any of [downloads]' files is on the phone but closed to this app (a few checked). */
+    /** Whether any of [downloads]' media files (photos/videos/audio) is on the phone but closed to this app. */
     suspend fun anyLockedOut(context: Context, downloads: List<DownloadEntity>): Boolean = withContext(Dispatchers.IO) {
         downloads.asSequence()
+            .filterNot { isComicRow(it.mediaUri, it.thumbnailPath, it.downloadPath) }
             .mapNotNull { (it.mediaUri ?: it.thumbnailPath)?.let(Uri::parse) }
             .filter { it.authority == MediaStore.AUTHORITY }
             .take(30)
@@ -173,6 +374,7 @@ internal fun MediaAccessCard(downloads: List<DownloadEntity>, modifier: Modifier
     val context = LocalContext.current
     var granted by remember { mutableStateOf(MediaAccess.granted(context)) }
     var lockedOut by remember { mutableStateOf(false) }
+    var lockedOutComics by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // Allowed in Android's settings meanwhile: seen on coming back.
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -193,7 +395,15 @@ internal fun MediaAccessCard(downloads: List<DownloadEntity>, modifier: Modifier
             // over, and every picture and player built while they were closed built again.
             if (MediaAccess.rehome(context) > 0) (context as? android.app.Activity)?.recreate()
         }
+        // Automatically relink comics if the user already granted the Comics folder previously,
+        // and regenerate any missing comic_covers/ thumbnails for readable .cbz downloads.
+        val savedComicsTree = MediaAccess.savedComicsTreeUri(context)
+        if (savedComicsTree != null && MediaAccess.anyLockedOutComics(context, downloads)) {
+            MediaAccess.rehomeComicsFromTree(context, savedComicsTree)
+        }
+        MediaAccess.regenerateMissingComicCovers(context)
         lockedOut = closed && !granted
+        lockedOutComics = MediaAccess.anyLockedOutComics(context, downloads)
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         MediaAccess.markAsked(context)
@@ -203,43 +413,83 @@ internal fun MediaAccessCard(downloads: List<DownloadEntity>, modifier: Modifier
             (context as? android.app.Activity)?.recreate()
         }
     }
-    if (!lockedOut) return
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    stringResource(R.string.media_access_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = HeaderFontFamily),
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
+    val comicsTreeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri ->
+        if (treeUri != null) scope.launch {
+            if (MediaAccess.rehomeComicsFromTree(context, treeUri) > 0) {
+                lockedOutComics = MediaAccess.anyLockedOutComics(context, downloads)
             }
-            Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.media_access_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = {
-                    val activity = context as? android.app.Activity
-                    if (activity != null && MediaAccess.promptBlocked(activity)) {
-                        // The prompt won't show again: the app's settings, where Permissions are.
-                        runCatching {
-                            context.startActivity(
-                                android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
-                            )
-                        }
-                    } else {
-                        launcher.launch(MediaAccess.permissions)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
+        }
+    }
+    if (!lockedOut && !lockedOutComics) return
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (lockedOut) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Text(stringResource(R.string.media_access_allow), fontFamily = HeaderFontFamily)
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            stringResource(R.string.media_access_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = HeaderFontFamily),
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.media_access_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            val activity = context as? android.app.Activity
+                            if (activity != null && MediaAccess.promptBlocked(activity)) {
+                                // The prompt won't show again: the app's settings, where Permissions are.
+                                runCatching {
+                                    context.startActivity(
+                                        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+                                    )
+                                }
+                            } else {
+                                launcher.launch(MediaAccess.permissions)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.media_access_allow), fontFamily = HeaderFontFamily)
+                    }
+                }
+            }
+        }
+        if (lockedOutComics) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            stringResource(R.string.comics_access_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = HeaderFontFamily),
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.comics_access_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = { comicsTreeLauncher.launch(MediaAccess.initialComicsFolderUri()) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.comics_access_allow), fontFamily = HeaderFontFamily)
+                    }
+                }
             }
         }
     }

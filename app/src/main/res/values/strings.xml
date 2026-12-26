@@ -1462,6 +1462,9 @@
     <string name="media_access_title">Show your restored downloads</string>
     <string name="media_access_body">They were saved by an earlier install of Comfort, so Android keeps them closed to this one. Allow access to your photos, videos and music to open them here.</string>
     <string name="media_access_allow">Allow access</string>
+    <string name="comics_access_title">Show your restored comics</string>
+    <string name="comics_access_body">Android keeps .cbz files from an earlier install closed even with media access. Pick your Comics folder (Download/Comfort/Comics) to restore their covers and open them here.</string>
+    <string name="comics_access_allow">Select Comics folder</string>
     <string name="comic_converting">Converting to .cbz…</string>
     <string name="reader_settings">Reader settings</string>
     <string name="page_scale">Page scale</string>
