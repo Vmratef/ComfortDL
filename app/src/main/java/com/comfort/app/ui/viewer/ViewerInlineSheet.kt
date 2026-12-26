@@ -83,7 +83,7 @@ internal fun ViewerSheet(
     // Opens with the bounce every sheet opens with (sheetOpenSpec).
     val openSpec = com.comfort.app.theme.sheetOpenSpec<Float>()
     LaunchedEffect(Unit) { if (animateIn) offset.animateTo(0f, openSpec) }
-    val flingClose = with(LocalDensity.current) { 125.dp.toPx() }
+    val dismissAfter = with(LocalDensity.current) { com.comfort.app.theme.SheetDismissDragThreshold.toPx() }
     var sheetHeight by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var dismissing by remember { androidx.compose.runtime.mutableStateOf(false) }
     // Back: it follows the gesture down a little (Android 13 and later), then slides away, as the
@@ -111,10 +111,10 @@ internal fun ViewerSheet(
             onDismiss()
         }
     }
-    fun settle(velocity: Float) {
+    fun settle() {
         if (dismissing) return
         scope.launch {
-            if (offset.value > 0f && (velocity > flingClose || offset.value > sheetHeight / 2f)) {
+            if (offset.value >= dismissAfter) {
                 dismissing = true
                 offset.animateTo(sheetHeight.coerceAtLeast(2000f), tween(200))
                 onDismiss()
@@ -142,7 +142,7 @@ internal fun ViewerSheet(
 
             override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
                 if (offset.value <= 0f) return androidx.compose.ui.unit.Velocity.Zero
-                settle(available.y)
+                settle()
                 return available
             }
         }
@@ -174,7 +174,7 @@ internal fun ViewerSheet(
                 .draggable(
                     orientation = Orientation.Vertical,
                     state = rememberDraggableState { d -> scope.launch { offset.snapTo((offset.value + d).coerceAtLeast(0f)) } },
-                    onDragStopped = { velocity -> settle(velocity) },
+                    onDragStopped = { _ -> settle() },
                 )
                 .nestedScroll(pullDown),
             shape = shape,

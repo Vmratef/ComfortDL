@@ -932,7 +932,6 @@ private fun TimePickerButton(
         // A sheet, as Queue's Start at… (the app's pickers all come up from the bottom).
         AppBottomSheet(
             onDismissRequest = { showPicker = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
             // Compact: the title on one line, the wheels, then AM/PM beside Done | ✕.
             Column(modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {

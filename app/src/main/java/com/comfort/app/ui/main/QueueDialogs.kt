@@ -347,7 +347,7 @@ internal fun StartAtDialog(
     // A sheet like the app's others (shared header, the Done | ✕ split button), not a bare
     // dialog in the middle of the screen.
     // Open all the way: half open, Done | ✕ sat under the navigation bar.
-    AppBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AppBottomSheet(onDismissRequest = onDismiss) {
         // Compact, as Settings' schedule picker: the title with when it starts under it (Remove
         // beside them), the quick picks, the wheels, then AM/PM beside Done | ✕.
         Column(modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {

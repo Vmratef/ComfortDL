@@ -712,27 +712,29 @@ private fun SharePickerSheet(
         var sheetHeight by remember { mutableStateOf(280.dp) }
         val animatedHeight by animateDpAsState(targetValue = sheetHeight, label = "sheetHeight")
 
-        var dragOffsetPx by remember { mutableStateOf(0f) }
+        val dragOffset = remember { androidx.compose.animation.core.Animatable(0f) }
+        val dragScope = androidx.compose.runtime.rememberCoroutineScope()
+        val dismissThresholdPx = with(androidx.compose.ui.platform.LocalDensity.current) {
+            com.comfort.app.theme.SheetDismissDragThreshold.toPx()
+        }
         AnimatedVisibility(
             visible = visible,
             enter = slideInVertically(com.comfort.app.theme.sheetOpenSpec(), initialOffsetY = { it }),
             exit = slideOutVertically(SHEET_EXIT, targetOffsetY = { it }),
-            modifier = Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, (dragOffsetPx + backOffset.value).roundToInt()) },
+            modifier = Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, (dragOffset.value + backOffset.value).roundToInt()) },
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth().height(animatedHeight).fillBelow(MaterialTheme.colorScheme.surface).pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onVerticalDrag = { change, dragAmount ->
                             change.consume()
-                            dragOffsetPx = (dragOffsetPx + dragAmount).coerceAtLeast(0f)
+                            dragScope.launch { dragOffset.snapTo((dragOffset.value + dragAmount).coerceAtLeast(0f)) }
                         },
                         onDragEnd = {
-                            // A third of the sheet's height (it was a fixed 300px, ~110dp: a short
-                            // scroll that reached the sheet closed it).
-                            if (dragOffsetPx > size.height / 3f) {
+                            if (dragOffset.value >= dismissThresholdPx) {
                                 visible = false
                             } else {
-                                dragOffsetPx = 0f
+                                dragScope.launch { dragOffset.animateTo(0f) }
                             }
                         }
                     )

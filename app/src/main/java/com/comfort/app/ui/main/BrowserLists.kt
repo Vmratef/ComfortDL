@@ -418,7 +418,7 @@ internal fun BookmarksSheet(
         val q = query.trim()
         if (q.isEmpty()) bookmarks else bookmarks.filter { it.title.contains(q, true) || it.url.contains(q, true) }
     }
-    AppBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AppBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.85f)) {
             SheetHeader(
                 icon = Icons.Outlined.Bookmarks,
@@ -488,7 +488,7 @@ internal fun HistorySheet(
         dayStart(todayStart - 1) -> yesterday
         else -> dateFormat.format(java.util.Date(start))
     }
-    AppBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AppBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.85f)) {
             SheetHeader(
                 icon = Icons.Outlined.History,

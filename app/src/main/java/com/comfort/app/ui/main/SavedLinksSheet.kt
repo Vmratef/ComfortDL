@@ -54,7 +54,6 @@ internal fun SavedLinksSheet(
     val selecting = selected.isNotEmpty()
     AppBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         // Inside the sheet: it's its own window, so a BackHandler outside never sees Back.
         androidx.activity.compose.BackHandler(enabled = selecting) { selected = emptySet() }

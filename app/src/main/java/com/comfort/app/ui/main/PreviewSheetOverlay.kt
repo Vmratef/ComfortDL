@@ -145,8 +145,8 @@ internal fun PreviewSheetOverlayHost(
     LaunchedEffect(overlayOpen) { if (overlayOpen) dragOffsetPx = 0f }
 
     val density = androidx.compose.ui.platform.LocalDensity.current
-    // How far the overlay panel has to be pulled down to close (it was 48dp: a nudge closed it).
-    val thresholdPx = remember(density) { with(density) { 140.dp.toPx() } }
+    // Shared across all bottom sheets: must be pulled this far down to close (fast flicks spring back).
+    val thresholdPx = remember(density) { with(density) { com.comfort.app.theme.SheetDismissDragThreshold.toPx() } }
     val nestedScrollConnection = remember(scope, onRevertOverlay, thresholdPx) {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
             override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
@@ -170,7 +170,7 @@ internal fun PreviewSheetOverlayHost(
             }
             override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
                 if (dragOffsetPx > 0f) {
-                    if ((available.y > 4000f && dragOffsetPx > thresholdPx / 3) || dragOffsetPx > thresholdPx) {
+                    if (dragOffsetPx >= thresholdPx) {
                         onRevertOverlay()
                     } else {
                         scope.launch {

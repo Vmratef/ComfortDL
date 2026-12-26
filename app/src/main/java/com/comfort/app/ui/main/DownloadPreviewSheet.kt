@@ -401,14 +401,14 @@ fun DownloadPreviewSheet(
     // Material's fling closes the sheet at ~125dp/s however short the drag (see above), so a small
     // scroll that reached the sheet closed it. The close is refused unless the sheet has been pulled
     // at least this far down from where it sits open: it springs back instead.
-    val minDismissDragPx = with(density) { 160.dp.toPx() }
+    val minDismissDragPx = with(density) { com.comfort.app.theme.SheetDismissDragThreshold.toPx() }
     val sheetStateRef = remember { arrayOfNulls<SheetState>(1) }
     var expandedOffsetPx by remember { androidx.compose.runtime.mutableFloatStateOf(Float.NaN) }
     val sheetState = remember {
         SheetState(
             skipPartiallyExpanded = true,
-            positionalThreshold = { with(density) { 200.dp.toPx() } },
-            velocityThreshold = { with(density) { 800.dp.toPx() } },
+            positionalThreshold = { minDismissDragPx },
+            velocityThreshold = { with(density) { 10_000.dp.toPx() } },
             initialValue = SheetValue.Expanded,
             // A swipe-to-hide drag normally commits straight to Hidden. With an overlay panel
             // open, reject that commit and back out to MAIN instead — the sheet snaps back to

@@ -8,16 +8,94 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** How far a bottom sheet must be dragged down before letting go closes it (matches the music
+ * player's ⋮ sheet: fast flicks under this distance always spring back). */
+val SheetDismissDragThreshold: Dp = 160.dp
+
+/**
+ * Shared sturdy state for every bottom sheet in the app (default for [AppBottomSheet]):
+ * a drag must pull the sheet at least [minDismissDrag] below its resting open position to close
+ * it — shorter drags and fast flicks spring right back, matching the music player's ⋮ sheet.
+ * Back presses and tapping outside still dismiss immediately.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun rememberAppBottomSheetState(
+    minDismissDrag: Dp = SheetDismissDragThreshold,
+    resetKey: Any? = Unit,
+): SheetState {
+    val density = LocalDensity.current
+    val minDismissDragPx = with(density) { minDismissDrag.toPx() }
+    val stateRef = remember { arrayOfNulls<SheetState>(1) }
+    val expandedOffset = remember { mutableFloatStateOf(Float.NaN) }
+    val state = remember {
+        SheetState(
+            skipPartiallyExpanded = true,
+            positionalThreshold = { with(density) { minDismissDrag.toPx() } },
+            velocityThreshold = { with(density) { 10_000.dp.toPx() } },
+            initialValue = SheetValue.Hidden,
+            confirmValueChange = { target ->
+                if (target != SheetValue.Hidden) true
+                else {
+                    // Back and the scrim ask with the sheet where it sits (not dragged): those close.
+                    val offset = stateRef[0]?.let { runCatching { it.requireOffset() }.getOrNull() }
+                    val open = expandedOffset.floatValue
+                    val dragged = if (offset == null || open.isNaN()) null else offset - open
+                    dragged == null || dragged < 1f || dragged >= minDismissDragPx
+                }
+            },
+            skipHiddenState = false,
+        )
+    }
+    stateRef[0] = state
+    // Where the sheet sits open, read whenever it comes to rest there — and updated if the
+    // sheet grows taller while open (e.g. importing links into a previously short sheet shifts
+    // requireOffset() upward without leaving Expanded).
+    LaunchedEffect(state) {
+        snapshotFlow {
+            Triple(
+                state.currentValue,
+                state.isAnimationRunning,
+                runCatching { state.requireOffset() }.getOrNull(),
+            )
+        }.collect { (value, animating, offset) ->
+            if (value == SheetValue.Expanded && !animating && offset != null) {
+                val prev = expandedOffset.floatValue
+                if (prev.isNaN() || offset < prev) {
+                    expandedOffset.floatValue = offset
+                }
+            } else if (value == SheetValue.Hidden) {
+                expandedOffset.floatValue = Float.NaN
+            }
+        }
+    }
+    // Re-sample the resting offset when sheet content changes size (e.g. clearing a long list).
+    LaunchedEffect(state, resetKey) {
+        withFrameNanos { }
+        if (state.currentValue == SheetValue.Expanded && !state.isAnimationRunning) {
+            runCatching { state.requireOffset() }.getOrNull()?.let { expandedOffset.floatValue = it }
+        }
+    }
+    return state
+}
 
 /** The app's colours outside any sheet: a sheet opened from inside another isn't lifted twice. */
 private val LocalSheetBaseScheme = compositionLocalOf<ColorScheme?> { null }
@@ -34,7 +112,7 @@ private val LocalSheetBaseScheme = compositionLocalOf<ColorScheme?> { null }
 fun AppBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    sheetState: SheetState = rememberModalBottomSheetState(),
+    sheetState: SheetState = rememberAppBottomSheetState(),
     shape: Shape = SheetTopShape,
     containerColor: Color = BottomSheetDefaults.ContainerColor,
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },

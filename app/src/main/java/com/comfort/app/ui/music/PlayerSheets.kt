@@ -203,9 +203,9 @@ private fun SheetLayer(host: PlayerSheetHost) {
             val entry = shown ?: return@AnimatedVisibility
             val scope = rememberCoroutineScope()
             val drag = dragOf(entry)
-            // As the download preview sheet: closed only once pulled this far down, however fast; a
-            // flick (or a scroll that ran into it) springs back.
-            val dismissAfter = with(LocalDensity.current) { 160.dp.toPx() }
+            // Shared across all bottom sheets: closed only once pulled this far down, however fast;
+            // a flick (or a scroll that ran into it) springs back.
+            val dismissAfter = with(LocalDensity.current) { com.comfort.app.theme.SheetDismissDragThreshold.toPx() }
             // A sheet whose content scrolls (Music settings): a pull down once it's at its top moves
             // the sheet, a push back up moves it back first, and letting go far enough closes it
             // (the list took every drag before, so it couldn't be pulled down).

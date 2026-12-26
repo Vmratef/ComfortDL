@@ -1021,63 +1021,10 @@ fun LightStatusIconsOnSheet() {
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun rememberSturdySheetState(
-    minDismissDrag: androidx.compose.ui.unit.Dp = 160.dp,
+    minDismissDrag: androidx.compose.ui.unit.Dp = com.comfort.app.theme.SheetDismissDragThreshold,
     resetKey: Any? = Unit,
-): androidx.compose.material3.SheetState {
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val minDismissDragPx = with(density) { minDismissDrag.toPx() }
-    val stateRef = remember { arrayOfNulls<androidx.compose.material3.SheetState>(1) }
-    val expandedOffset = remember { androidx.compose.runtime.mutableFloatStateOf(Float.NaN) }
-    val state = remember {
-        androidx.compose.material3.SheetState(
-            skipPartiallyExpanded = true,
-            positionalThreshold = { with(density) { 200.dp.toPx() } },
-            velocityThreshold = { with(density) { 800.dp.toPx() } },
-            initialValue = androidx.compose.material3.SheetValue.Hidden,
-            confirmValueChange = { target ->
-                if (target != androidx.compose.material3.SheetValue.Hidden) true
-                else {
-                    // Back and the scrim ask with the sheet where it sits (not dragged): those close.
-                    val offset = stateRef[0]?.let { runCatching { it.requireOffset() }.getOrNull() }
-                    val open = expandedOffset.floatValue
-                    val dragged = if (offset == null || open.isNaN()) null else offset - open
-                    dragged == null || dragged < 1f || dragged >= minDismissDragPx
-                }
-            },
-            skipHiddenState = false,
-        )
-    }
-    stateRef[0] = state
-    // Where the sheet sits open, read whenever it comes to rest there — and updated if the
-    // sheet grows taller while open (e.g. importing links into a previously short sheet shifts
-    // requireOffset() upward without leaving Expanded).
-    androidx.compose.runtime.LaunchedEffect(state) {
-        androidx.compose.runtime.snapshotFlow {
-            Triple(
-                state.currentValue,
-                state.isAnimationRunning,
-                runCatching { state.requireOffset() }.getOrNull(),
-            )
-        }.collect { (value, animating, offset) ->
-            if (value == androidx.compose.material3.SheetValue.Expanded && !animating && offset != null) {
-                val prev = expandedOffset.floatValue
-                if (prev.isNaN() || offset < prev) {
-                    expandedOffset.floatValue = offset
-                }
-            } else if (value == androidx.compose.material3.SheetValue.Hidden) {
-                expandedOffset.floatValue = Float.NaN
-            }
-        }
-    }
-    // Re-sample the resting offset when sheet content changes size (e.g. clearing a long list).
-    androidx.compose.runtime.LaunchedEffect(state, resetKey) {
-        androidx.compose.runtime.withFrameNanos { }
-        if (state.currentValue == androidx.compose.material3.SheetValue.Expanded && !state.isAnimationRunning) {
-            runCatching { state.requireOffset() }.getOrNull()?.let { expandedOffset.floatValue = it }
-        }
-    }
-    return state
-}
+): androidx.compose.material3.SheetState =
+    com.comfort.app.theme.rememberAppBottomSheetState(minDismissDrag = minDismissDrag, resetKey = resetKey)
 
 /**
  * A vertical scroll modifier that isolates scrolling from Compose's nested scroll tree:
