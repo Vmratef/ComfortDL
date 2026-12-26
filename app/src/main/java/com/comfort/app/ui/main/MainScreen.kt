@@ -258,6 +258,8 @@ fun MainScreen(
         // Nor while a back or an open moves the pages: a swipe took them over mid-way (a jump),
         // and the back's selectedTab = 0 then landed under it.
         allowed = swipePages && !showQueueScreen && outgoingTab == null && preparingTab == null && !tabBack.busy && !queueBack.busy,
+        // Allow quick consecutive swipes (Home -> Library -> Settings) without waiting for settle.
+        quickSwipes = true,
         onSettled = { selectedTab = tabOrder[it] },
     )
     val swipeNeighborTab = pageSwipe.neighbor?.let { tabOrder.getOrNull(it) }

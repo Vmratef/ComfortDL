@@ -81,10 +81,21 @@ class PageSwipeState internal constructor(
     /** Pointers that came down in a card's page-turning strips (see [pageSwipeEdges]). */
     internal val edgeDowns = mutableSetOf<PointerId>()
 
+    // After catchSettle() commits a swipe mid-gesture, Compose hasn't recomposed `current` yet;
+    // keep the committed page live until `current` catches up so back-to-back fast flicks never
+    // re-read the previous page index.
+    private var committedFrom: Int = -1
+    private var committedPage: Int? = null
+
+    private fun activeCurrent(): Int {
+        val committed = committedPage
+        return if (committed != null && current.value == committedFrom) committed else current.value
+    }
+
     /** Whether [page] is one of the two pages a swipe is moving right now. */
     fun involves(page: Int): Boolean {
         val n = neighbor ?: return false
-        return page == n || page == current.value
+        return page == n || page == activeCurrent()
     }
 
     internal fun canStart() = allowed.value && !blocked && neighbor == null
@@ -104,7 +115,7 @@ class PageSwipeState internal constructor(
     }
 
     internal fun neighborFor(dx: Float): Int? {
-        val page = if (dx < 0) current.value + 1 else current.value - 1
+        val page = if (dx < 0) activeCurrent() + 1 else activeCurrent() - 1
         return page.takeIf { it in 0 until pageCount.value }
     }
 
@@ -115,14 +126,15 @@ class PageSwipeState internal constructor(
 
     internal fun dragBy(fraction: Float) {
         val target = neighbor ?: return
-        offset = if (target > current.value) (offset + fraction).coerceIn(-1f, 0f) else (offset + fraction).coerceIn(0f, 1f)
+        offset = if (target > activeCurrent()) (offset + fraction).coerceIn(-1f, 0f) else (offset + fraction).coerceIn(0f, 1f)
     }
 
     /** The finger lifted: on to the neighbour past half way or on a flick toward it, else back.
      * A gesture the system cancelled (a notification sliding in, say) always goes back. */
     internal fun release(velocity: Float, cancelled: Boolean = false) {
         val target = neighbor ?: return
-        val toward = if (target > current.value) -1f else 1f
+        val from = activeCurrent()
+        val toward = if (target > from) -1f else 1f
         val progress = offset * toward
         val flung = velocity * toward > FLING_WIDTHS_PER_SECOND
         val flungBack = velocity * toward < -FLING_WIDTHS_PER_SECOND
@@ -132,7 +144,11 @@ class PageSwipeState internal constructor(
             settleEnd = null
             // One snapshot, so no frame shows the new page selected but still shifted aside.
             Snapshot.withMutableSnapshot {
-                if (commit) onSettled.value(target)
+                if (commit) {
+                    committedFrom = current.value
+                    committedPage = target
+                    onSettled.value(target)
+                }
                 neighbor = null
                 offset = 0f
                 landing = null
