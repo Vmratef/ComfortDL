@@ -1,6 +1,7 @@
 package com.comfort.app.ui.main
 
 import android.content.Intent
+import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -12,9 +13,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.comfort.app.R
+import com.comfort.app.data.AutoBackupSettings
 import com.comfort.app.data.BackupRestore
+import com.comfort.app.worker.AutoBackupWorker
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -39,6 +44,27 @@ internal fun BackupSettingsScreen(onBack: () -> Unit, highlightKey: String? = nu
     var pending by remember { mutableStateOf<BackupRestore.Backup?>(null) }
     // Settings were restored: the app restarts to use them.
     var askRestart by remember { mutableStateOf(false) }
+
+    // Scheduled automatic backups (#50)
+    var autoConfig by remember { mutableStateOf(AutoBackupSettings.load(context)) }
+    var autoRunning by remember { mutableStateOf(false) }
+    var enableAfterFolderPick by remember { mutableStateOf(false) }
+
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri == null) {
+            enableAfterFolderPick = false
+            return@rememberLauncherForActivityResult
+        }
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
+        AutoBackupSettings.setFolderUri(context, uri.toString())
+        if (enableAfterFolderPick) {
+            AutoBackupSettings.setEnabled(context, true)
+            enableAfterFolderPick = false
+        }
+        autoConfig = AutoBackupSettings.load(context)
+        AutoBackupWorker.syncSchedule(context, replace = true)
+    }
 
     val res = context.resources
     fun describe(c: BackupRestore.Contents): String = listOfNotNull(
@@ -122,6 +148,175 @@ internal fun BackupSettingsScreen(onBack: () -> Unit, highlightKey: String? = nu
                     Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.backup_action))
+                }
+            }
+        }
+
+        item {
+            SettingsSection(title = stringResource(R.string.auto_backup_section), icon = Icons.Outlined.Schedule) {
+                IconToggleRow(
+                    icon = Icons.Outlined.Schedule,
+                    title = stringResource(R.string.auto_backup_toggle_title),
+                    subtitle = stringResource(R.string.auto_backup_subtitle),
+                    checked = autoConfig.enabled,
+                    onCheckedChange = { on ->
+                        if (on && autoConfig.folderUri.isNullOrBlank()) {
+                            enableAfterFolderPick = true
+                            folderPicker.launch(null)
+                        } else {
+                            AutoBackupSettings.setEnabled(context, on)
+                            autoConfig = AutoBackupSettings.load(context)
+                            AutoBackupWorker.syncSchedule(context, replace = true)
+                        }
+                    },
+                )
+
+                ToggleReveal(autoConfig.enabled) {
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Spacer(Modifier.height(16.dp))
+
+                    val folderName = remember(autoConfig.folderUri) {
+                        AutoBackupSettings.friendlyFolderName(autoConfig.folderUri)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Outlined.Folder,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.auto_backup_folder),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                folderName ?: stringResource(R.string.auto_backup_no_folder),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (folderName == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        TextButton(onClick = { folderPicker.launch(null) }) {
+                            Text(stringResource(if (folderName == null) R.string.auto_backup_choose_folder else R.string.auto_backup_change_folder))
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    ChoiceRow(
+                        title = stringResource(R.string.auto_backup_frequency),
+                        subtitle = stringResource(R.string.auto_backup_frequency_subtitle),
+                        options = listOf(
+                            1 to stringResource(R.string.auto_backup_daily),
+                            7 to stringResource(R.string.auto_backup_weekly),
+                            14 to stringResource(R.string.auto_backup_biweekly),
+                            30 to stringResource(R.string.auto_backup_monthly),
+                        ),
+                        selected = autoConfig.intervalDays,
+                        onSelect = { days ->
+                            AutoBackupSettings.setIntervalDays(context, days)
+                            autoConfig = AutoBackupSettings.load(context)
+                            AutoBackupWorker.syncSchedule(context, replace = true)
+                        },
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+                    ChoiceRow(
+                        title = stringResource(R.string.auto_backup_keep_last),
+                        subtitle = stringResource(R.string.auto_backup_keep_last_subtitle),
+                        options = listOf(
+                            3 to "3",
+                            5 to "5",
+                            10 to "10",
+                            0 to stringResource(R.string.auto_backup_keep_all),
+                        ),
+                        selected = autoConfig.keepCount,
+                        onSelect = { keep ->
+                            AutoBackupSettings.setKeepCount(context, keep)
+                            autoConfig = AutoBackupSettings.load(context)
+                        },
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        stringResource(R.string.auto_backup_include),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    fun updateAutoParts(
+                        settings: Boolean = autoConfig.includeSettings,
+                        history: Boolean = autoConfig.includeHistory,
+                        subscriptions: Boolean = autoConfig.includeSubscriptions,
+                        cookies: Boolean = autoConfig.includeCookies,
+                    ) {
+                        AutoBackupSettings.setParts(context, settings, history, subscriptions, cookies)
+                        autoConfig = AutoBackupSettings.load(context)
+                        AutoBackupWorker.syncSchedule(context, replace = false)
+                    }
+                    RestoreChoice(stringResource(R.string.backup_part_settings), autoConfig.includeSettings) {
+                        updateAutoParts(settings = it)
+                    }
+                    RestoreChoice(stringResource(R.string.backup_part_history), autoConfig.includeHistory) {
+                        updateAutoParts(history = it)
+                    }
+                    RestoreChoice(stringResource(R.string.backup_part_subscriptions), autoConfig.includeSubscriptions) {
+                        updateAutoParts(subscriptions = it)
+                    }
+                    RestoreChoice(stringResource(R.string.backup_part_cookies), autoConfig.includeCookies) {
+                        updateAutoParts(cookies = it)
+                    }
+
+                    if (autoConfig.lastRunMs > 0L) {
+                        Spacer(Modifier.height(10.dp))
+                        val whenText = remember(autoConfig.lastRunMs) {
+                            DateUtils.getRelativeDateTimeString(
+                                context,
+                                autoConfig.lastRunMs,
+                                DateUtils.MINUTE_IN_MILLIS,
+                                DateUtils.WEEK_IN_MILLIS,
+                                0,
+                            ).toString()
+                        }
+                        Text(
+                            stringResource(R.string.auto_backup_last_run, whenText, autoConfig.lastStatus.orEmpty()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (autoConfig.lastOk) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    FilledTonalButton(
+                        onClick = {
+                            if (autoRunning) return@FilledTonalButton
+                            autoRunning = true
+                            scope.launch {
+                                val outcome = AutoBackupWorker.runBackup(context)
+                                autoConfig = AutoBackupSettings.load(context)
+                                message = outcome.message
+                                autoRunning = false
+                            }
+                        },
+                        enabled = !autoRunning && !busy && !autoConfig.folderUri.isNullOrBlank() && autoConfig.hasAnyPart,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        if (autoRunning) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Outlined.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.auto_backup_run_now))
+                        }
+                    }
                 }
             }
         }

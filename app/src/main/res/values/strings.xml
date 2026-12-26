@@ -1532,6 +1532,26 @@
         <item quantity="one">Exported %d entry</item>
         <item quantity="other">Exported %d entries</item>
     </plurals>
+    <string name="auto_backup_section">Automatic backups</string>
+    <string name="auto_backup_toggle_title">Scheduled automatic backups</string>
+    <string name="auto_backup_subtitle">Automatically export a Comfort backup to a chosen folder on a schedule</string>
+    <string name="auto_backup_folder">Backup folder</string>
+    <string name="auto_backup_no_folder">No folder selected</string>
+    <string name="auto_backup_folder_unavailable">The backup folder is no longer accessible. Pick a folder again.</string>
+    <string name="auto_backup_choose_folder">Choose</string>
+    <string name="auto_backup_change_folder">Change</string>
+    <string name="auto_backup_frequency">Frequency</string>
+    <string name="auto_backup_frequency_subtitle">How often Comfort saves a new automatic backup</string>
+    <string name="auto_backup_daily">Daily</string>
+    <string name="auto_backup_weekly">Weekly</string>
+    <string name="auto_backup_biweekly">2 weeks</string>
+    <string name="auto_backup_monthly">Monthly</string>
+    <string name="auto_backup_keep_last">Keep backups</string>
+    <string name="auto_backup_keep_last_subtitle">Older automatic backups in that folder are deleted automatically</string>
+    <string name="auto_backup_keep_all">All</string>
+    <string name="auto_backup_include">Include in automatic backups</string>
+    <string name="auto_backup_last_run">Last backup: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">Back up now</string>
     <string name="comic_converting">Converting to .cbz…</string>
     <string name="reader_settings">Reader settings</string>
     <string name="page_scale">Page scale</string>

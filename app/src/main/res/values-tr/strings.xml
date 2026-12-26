@@ -1491,6 +1491,26 @@
         <item quantity="one">%d girdi dışa aktarıldı</item>
         <item quantity="other">%d girdi dışa aktarıldı</item>
     </plurals>
+    <string name="auto_backup_section">Otomatik yedeklemeler</string>
+    <string name="auto_backup_toggle_title">Zamanlanmış otomatik yedeklemeler</string>
+    <string name="auto_backup_subtitle">Seçtiğin klasöre belirli aralıklarla otomatik olarak Comfort yedeği aktarır</string>
+    <string name="auto_backup_folder">Yedekleme klasörü</string>
+    <string name="auto_backup_no_folder">Klasör seçilmedi</string>
+    <string name="auto_backup_folder_unavailable">Yedekleme klasörüne artık erişilemiyor. Lütfen yeniden bir klasör seç.</string>
+    <string name="auto_backup_choose_folder">Seç</string>
+    <string name="auto_backup_change_folder">Değiştir</string>
+    <string name="auto_backup_frequency">Sıklık</string>
+    <string name="auto_backup_frequency_subtitle">Comfort\'un yeni bir otomatik yedeği ne sıklıkla kaydedeceği</string>
+    <string name="auto_backup_daily">Günlük</string>
+    <string name="auto_backup_weekly">Haftalık</string>
+    <string name="auto_backup_biweekly">2 hafta</string>
+    <string name="auto_backup_monthly">Aylık</string>
+    <string name="auto_backup_keep_last">Yedekleri sakla</string>
+    <string name="auto_backup_keep_last_subtitle">O klasördeki daha eski otomatik yedekler kendiliğinden silinir</string>
+    <string name="auto_backup_keep_all">Tümü</string>
+    <string name="auto_backup_include">Otomatik yedeklere dahil et</string>
+    <string name="auto_backup_last_run">Son yedekleme: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">Şimdi yedekle</string>
     <string name="comic_converting">.cbz\'ye dönüştürülüyor…</string>
     <string name="reader_settings">Okuyucu ayarları</string>
     <string name="page_scale">Sayfa ölçeği</string>

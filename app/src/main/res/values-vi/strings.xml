@@ -1450,6 +1450,26 @@
     <plurals name="download_archive_exported_count">
         <item quantity="other">Đã xuất %d mục</item>
     </plurals>
+    <string name="auto_backup_section">Sao lưu tự động</string>
+    <string name="auto_backup_toggle_title">Sao lưu tự động theo lịch</string>
+    <string name="auto_backup_subtitle">Tự động xuất bản sao lưu Comfort vào thư mục đã chọn theo lịch</string>
+    <string name="auto_backup_folder">Thư mục sao lưu</string>
+    <string name="auto_backup_no_folder">Chưa chọn thư mục</string>
+    <string name="auto_backup_folder_unavailable">Không còn truy cập được thư mục sao lưu. Hãy chọn lại thư mục.</string>
+    <string name="auto_backup_choose_folder">Chọn</string>
+    <string name="auto_backup_change_folder">Đổi</string>
+    <string name="auto_backup_frequency">Tần suất</string>
+    <string name="auto_backup_frequency_subtitle">Mức độ thường xuyên Comfort lưu bản sao lưu tự động mới</string>
+    <string name="auto_backup_daily">Hằng ngày</string>
+    <string name="auto_backup_weekly">Hằng tuần</string>
+    <string name="auto_backup_biweekly">2 tuần</string>
+    <string name="auto_backup_monthly">Hằng tháng</string>
+    <string name="auto_backup_keep_last">Giữ bản sao lưu</string>
+    <string name="auto_backup_keep_last_subtitle">Các bản sao lưu tự động cũ hơn trong thư mục đó sẽ tự động bị xóa</string>
+    <string name="auto_backup_keep_all">Tất cả</string>
+    <string name="auto_backup_include">Bao gồm trong sao lưu tự động</string>
+    <string name="auto_backup_last_run">Lần sao lưu gần nhất: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">Sao lưu ngay</string>
     <string name="comic_converting">Đang chuyển sang .cbz…</string>
     <string name="reader_settings">Cài đặt trình đọc</string>
     <string name="page_scale">Tỷ lệ trang</string>

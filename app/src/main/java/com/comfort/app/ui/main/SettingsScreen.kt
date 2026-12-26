@@ -300,6 +300,7 @@ internal val SUBPAGE_SEARCH_INDEX = listOf(
     SubpageSearchEntry(R.string.embed_chapters, R.string.saves_chapter_markers_inside_the_video, SettingsRoute.PROCESSING),
     SubpageSearchEntry(R.string.split_chapters_title, R.string.saves_a_video_that_has_chapters, SettingsRoute.PROCESSING),
     SubpageSearchEntry(R.string.backup_section, R.string.save_your_settings_library_history_and, SettingsRoute.BACKUP),
+    SubpageSearchEntry(R.string.auto_backup_toggle_title, R.string.auto_backup_subtitle, SettingsRoute.BACKUP),
     SubpageSearchEntry(R.string.restore_section, R.string.bring_back_settings_history_and_cookies, SettingsRoute.BACKUP),
     SubpageSearchEntry(R.string.command_templates_section, R.string.saved_sets_of_arguments_to_add, SettingsRoute.ADVANCED),
     SubpageSearchEntry(R.string.sponsorblock_section, R.string.marks_or_removes_sponsored_segments_in, SettingsRoute.PROCESSING),

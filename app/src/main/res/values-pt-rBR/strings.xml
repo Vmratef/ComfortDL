@@ -1532,6 +1532,26 @@
         <item quantity="many">%d entradas exportadas</item>
         <item quantity="other">%d entradas exportadas</item>
     </plurals>
+    <string name="auto_backup_section">Backups automáticos</string>
+    <string name="auto_backup_toggle_title">Backups automáticos agendados</string>
+    <string name="auto_backup_subtitle">Exporta automaticamente um backup do Comfort para a pasta escolhida em uma programação</string>
+    <string name="auto_backup_folder">Pasta de backup</string>
+    <string name="auto_backup_no_folder">Nenhuma pasta selecionada</string>
+    <string name="auto_backup_folder_unavailable">A pasta de backup não está mais acessível. Escolha uma pasta novamente.</string>
+    <string name="auto_backup_choose_folder">Escolher</string>
+    <string name="auto_backup_change_folder">Alterar</string>
+    <string name="auto_backup_frequency">Frequência</string>
+    <string name="auto_backup_frequency_subtitle">Com que frequência o Comfort salva um novo backup automático</string>
+    <string name="auto_backup_daily">Diário</string>
+    <string name="auto_backup_weekly">Semanal</string>
+    <string name="auto_backup_biweekly">2 semanas</string>
+    <string name="auto_backup_monthly">Mensal</string>
+    <string name="auto_backup_keep_last">Manter backups</string>
+    <string name="auto_backup_keep_last_subtitle">Backups automáticos mais antigos nessa pasta são excluídos automaticamente</string>
+    <string name="auto_backup_keep_all">Todos</string>
+    <string name="auto_backup_include">Incluir nos backups automáticos</string>
+    <string name="auto_backup_last_run">Último backup: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">Fazer backup agora</string>
     <string name="comic_converting">Convertendo para .cbz…</string>
     <string name="reader_settings">Configurações do leitor</string>
     <string name="page_scale">Escala da página</string>

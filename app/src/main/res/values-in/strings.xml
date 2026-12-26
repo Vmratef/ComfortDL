@@ -1481,6 +1481,26 @@
     <plurals name="download_archive_exported_count">
         <item quantity="other">%d entri diekspor</item>
     </plurals>
+    <string name="auto_backup_section">Cadangan otomatis</string>
+    <string name="auto_backup_toggle_title">Cadangan otomatis terjadwal</string>
+    <string name="auto_backup_subtitle">Ekspor cadangan Comfort secara otomatis ke folder pilihan sesuai jadwal</string>
+    <string name="auto_backup_folder">Folder cadangan</string>
+    <string name="auto_backup_no_folder">Belum ada folder dipilih</string>
+    <string name="auto_backup_folder_unavailable">Folder cadangan tidak lagi dapat diakses. Pilih folder kembali.</string>
+    <string name="auto_backup_choose_folder">Pilih</string>
+    <string name="auto_backup_change_folder">Ubah</string>
+    <string name="auto_backup_frequency">Frekuensi</string>
+    <string name="auto_backup_frequency_subtitle">Seberapa sering Comfort menyimpan cadangan otomatis baru</string>
+    <string name="auto_backup_daily">Harian</string>
+    <string name="auto_backup_weekly">Mingguan</string>
+    <string name="auto_backup_biweekly">2 minggu</string>
+    <string name="auto_backup_monthly">Bulanan</string>
+    <string name="auto_backup_keep_last">Simpan cadangan</string>
+    <string name="auto_backup_keep_last_subtitle">Cadangan otomatis lama di folder tersebut akan dihapus otomatis</string>
+    <string name="auto_backup_keep_all">Semua</string>
+    <string name="auto_backup_include">Sertakan dalam cadangan otomatis</string>
+    <string name="auto_backup_last_run">Cadangan terakhir: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">Cadangkan sekarang</string>
     <string name="comic_converting">Mengonversi ke .cbz…</string>
     <string name="reader_settings">Setelan pembaca</string>
     <string name="page_scale">Skala halaman</string>

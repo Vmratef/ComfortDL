@@ -1491,6 +1491,26 @@
         <item quantity="one">%d Eintrag exportiert</item>
         <item quantity="other">%d Einträge exportiert</item>
     </plurals>
+    <string name="auto_backup_section">Automatische Sicherungen</string>
+    <string name="auto_backup_toggle_title">Geplante automatische Sicherungen</string>
+    <string name="auto_backup_subtitle">Exportiert regelmäßig automatisch eine Comfort-Sicherung in einen gewählten Ordner</string>
+    <string name="auto_backup_folder">Sicherungsordner</string>
+    <string name="auto_backup_no_folder">Kein Ordner ausgewählt</string>
+    <string name="auto_backup_folder_unavailable">Der Sicherungsordner ist nicht mehr erreichbar. Bitte wähle erneut einen Ordner.</string>
+    <string name="auto_backup_choose_folder">Auswählen</string>
+    <string name="auto_backup_change_folder">Ändern</string>
+    <string name="auto_backup_frequency">Häufigkeit</string>
+    <string name="auto_backup_frequency_subtitle">Wie oft Comfort eine neue automatische Sicherung speichert</string>
+    <string name="auto_backup_daily">Täglich</string>
+    <string name="auto_backup_weekly">Wöchentlich</string>
+    <string name="auto_backup_biweekly">2 Wochen</string>
+    <string name="auto_backup_monthly">Monatlich</string>
+    <string name="auto_backup_keep_last">Sicherungen behalten</string>
+    <string name="auto_backup_keep_last_subtitle">Ältere automatische Sicherungen in diesem Ordner werden automatisch gelöscht</string>
+    <string name="auto_backup_keep_all">Alle</string>
+    <string name="auto_backup_include">In automatische Sicherungen einschließen</string>
+    <string name="auto_backup_last_run">Letzte Sicherung: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">Jetzt sichern</string>
     <string name="comic_converting">Wird in .cbz umgewandelt…</string>
     <string name="reader_settings">Leser-Einstellungen</string>
     <string name="page_scale">Seitengröße</string>

@@ -1491,6 +1491,26 @@
         <item quantity="one">%d مورد خروجی گرفته شد</item>
         <item quantity="other">%d مورد خروجی گرفته شد</item>
     </plurals>
+    <string name="auto_backup_section">پشتیبان‌گیری خودکار</string>
+    <string name="auto_backup_toggle_title">پشتیبان‌گیری خودکار زمان‌بندی‌شده</string>
+    <string name="auto_backup_subtitle">ذخیره خودکار فایل پشتیبان Comfort در پوشه انتخاب‌شده طبق زمان‌بندی</string>
+    <string name="auto_backup_folder">پوشه پشتیبان</string>
+    <string name="auto_backup_no_folder">پوشه‌ای انتخاب نشده است</string>
+    <string name="auto_backup_folder_unavailable">پوشه پشتیبان دیگر در دسترس نیست. دوباره پوشه‌ای انتخاب کنید.</string>
+    <string name="auto_backup_choose_folder">انتخاب</string>
+    <string name="auto_backup_change_folder">تغییر</string>
+    <string name="auto_backup_frequency">بازه زمانی</string>
+    <string name="auto_backup_frequency_subtitle">هر چند وقت یک‌بار Comfort پشتیبان خودکار جدید ذخیره کند</string>
+    <string name="auto_backup_daily">روزانه</string>
+    <string name="auto_backup_weekly">هفتگی</string>
+    <string name="auto_backup_biweekly">۲ هفته</string>
+    <string name="auto_backup_monthly">ماهانه</string>
+    <string name="auto_backup_keep_last">نگهداری پشتیبان‌ها</string>
+    <string name="auto_backup_keep_last_subtitle">پشتیبان‌های خودکار قدیمی‌تر در آن پوشه به‌طور خودکار حذف می‌شوند</string>
+    <string name="auto_backup_keep_all">همه</string>
+    <string name="auto_backup_include">موارد شامل در پشتیبان خودکار</string>
+    <string name="auto_backup_last_run">آخرین پشتیبان: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">پشتیبان‌گیری اکنون</string>
     <string name="comic_converting">در حال تبدیل به ‎.cbz…</string>
     <string name="reader_settings">تنظیمات خواننده</string>
     <string name="page_scale">اندازهٔ صفحه</string>

@@ -93,6 +93,7 @@ class ComfortApp : Application() {
             runCatching { com.comfort.app.util.GalleryDlListing.sweepStaleCache(this@ComfortApp) }
             runCatching { com.comfort.app.worker.EngineUpdateWorker.schedule(this@ComfortApp) }
             runCatching { com.comfort.app.worker.AppUpdateWorker.schedule(this@ComfortApp) }
+            runCatching { com.comfort.app.worker.AutoBackupWorker.syncSchedule(this@ComfortApp) }
             // Once, Android 7-9: songs and files saved before the scanner indexed them (see
             // MediaStoreHelper.rescanLegacySavedFiles). Later, so it doesn't slow the first screens.
             if (!prefs.getBoolean("legacy_media_rescanned", false)) {

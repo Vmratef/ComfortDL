@@ -1655,6 +1655,26 @@
         <item quantity="many">تم تصدير %d إدخالًا</item>
         <item quantity="other">تم تصدير %d إدخال</item>
     </plurals>
+    <string name="auto_backup_section">النسخ الاحتياطي التلقائي</string>
+    <string name="auto_backup_toggle_title">نسخ احتياطي تلقائي مجدول</string>
+    <string name="auto_backup_subtitle">تصدير نسخة احتياطية من Comfort تلقائيًا إلى مجلد تختاره وفق جدول زمني</string>
+    <string name="auto_backup_folder">مجلد النسخ الاحتياطي</string>
+    <string name="auto_backup_no_folder">لم يتم اختيار مجلد</string>
+    <string name="auto_backup_folder_unavailable">مجلد النسخ الاحتياطي لم يعد متاحًا. اختر مجلدًا مرة أخرى.</string>
+    <string name="auto_backup_choose_folder">اختيار</string>
+    <string name="auto_backup_change_folder">تغيير</string>
+    <string name="auto_backup_frequency">التكرار</string>
+    <string name="auto_backup_frequency_subtitle">مدى تكرار حفظ Comfort لنسخة احتياطية تلقائية جديدة</string>
+    <string name="auto_backup_daily">يوميًا</string>
+    <string name="auto_backup_weekly">أسبوعيًا</string>
+    <string name="auto_backup_biweekly">أسبوعان</string>
+    <string name="auto_backup_monthly">شهريًا</string>
+    <string name="auto_backup_keep_last">الاحتفاظ بالنسخ</string>
+    <string name="auto_backup_keep_last_subtitle">يتم حذف النسخ الاحتياطية التلقائية الأقدم في ذلك المجلد تلقائيًا</string>
+    <string name="auto_backup_keep_all">الكل</string>
+    <string name="auto_backup_include">تضمين في النسخ التلقائي</string>
+    <string name="auto_backup_last_run">آخر نسخة احتياطية: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">نسخ احتياطي الآن</string>
     <string name="comic_converting">جارٍ التحويل إلى ‎.cbz…</string>
     <string name="reader_settings">إعدادات القارئ</string>
     <string name="page_scale">حجم الصفحة</string>

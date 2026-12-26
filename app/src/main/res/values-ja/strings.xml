@@ -1450,6 +1450,26 @@
     <plurals name="download_archive_exported_count">
         <item quantity="other">%d 件を書き出しました</item>
     </plurals>
+    <string name="auto_backup_section">自動バックアップ</string>
+    <string name="auto_backup_toggle_title">定期自動バックアップ</string>
+    <string name="auto_backup_subtitle">指定したフォルダへ Comfort のバックアップを定期的に自動書き出しします</string>
+    <string name="auto_backup_folder">バックアップ先フォルダ</string>
+    <string name="auto_backup_no_folder">フォルダ未選択</string>
+    <string name="auto_backup_folder_unavailable">バックアップ先フォルダにアクセスできません。もう一度フォルダを選択してください。</string>
+    <string name="auto_backup_choose_folder">選択</string>
+    <string name="auto_backup_change_folder">変更</string>
+    <string name="auto_backup_frequency">頻度</string>
+    <string name="auto_backup_frequency_subtitle">自動バックアップを作成する間隔</string>
+    <string name="auto_backup_daily">毎日</string>
+    <string name="auto_backup_weekly">毎週</string>
+    <string name="auto_backup_biweekly">2週間</string>
+    <string name="auto_backup_monthly">毎月</string>
+    <string name="auto_backup_keep_last">保持する件数</string>
+    <string name="auto_backup_keep_last_subtitle">このフォルダ内の古い自動バックアップは自動的に削除されます</string>
+    <string name="auto_backup_keep_all">すべて</string>
+    <string name="auto_backup_include">自動バックアップに含める項目</string>
+    <string name="auto_backup_last_run">前回のバックアップ: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">今すぐバックアップ</string>
     <string name="comic_converting">.cbz に変換中…</string>
     <string name="reader_settings">リーダー設定</string>
     <string name="page_scale">ページの表示サイズ</string>

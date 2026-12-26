@@ -1491,6 +1491,26 @@
         <item quantity="one">%d प्रविष्टि निर्यात की गई</item>
         <item quantity="other">%d प्रविष्टियाँ निर्यात की गईं</item>
     </plurals>
+    <string name="auto_backup_section">स्वचालित बैकअप</string>
+    <string name="auto_backup_toggle_title">शेड्यूल किए गए स्वचालित बैकअप</string>
+    <string name="auto_backup_subtitle">निर्धारित समय पर चुने गए फ़ोल्डर में Comfort बैकअप अपने आप निर्यात करें</string>
+    <string name="auto_backup_folder">बैकअप फ़ोल्डर</string>
+    <string name="auto_backup_no_folder">कोई फ़ोल्डर चयनित नहीं</string>
+    <string name="auto_backup_folder_unavailable">बैकअप फ़ोल्डर अब उपलब्ध नहीं है। कृपया फिर से फ़ोल्डर चुनें।</string>
+    <string name="auto_backup_choose_folder">चुनें</string>
+    <string name="auto_backup_change_folder">बदलें</string>
+    <string name="auto_backup_frequency">आवृत्ति</string>
+    <string name="auto_backup_frequency_subtitle">Comfort कितनी बार नया स्वचालित बैकअप सहेजेगा</string>
+    <string name="auto_backup_daily">दैनिक</string>
+    <string name="auto_backup_weekly">साप्ताहिक</string>
+    <string name="auto_backup_biweekly">2 सप्ताह</string>
+    <string name="auto_backup_monthly">मासिक</string>
+    <string name="auto_backup_keep_last">बैकअप रखें</string>
+    <string name="auto_backup_keep_last_subtitle">उस फ़ोल्डर के पुराने स्वचालित बैकअप अपने आप हटा दिए जाते हैं</string>
+    <string name="auto_backup_keep_all">सभी</string>
+    <string name="auto_backup_include">स्वचालित बैकअप में शामिल करें</string>
+    <string name="auto_backup_last_run">अंतिम बैकअप: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">अभी बैकअप लें</string>
     <string name="comic_converting">.cbz में बदला जा रहा है…</string>
     <string name="reader_settings">रीडर सेटिंग्स</string>
     <string name="page_scale">पेज का आकार</string>

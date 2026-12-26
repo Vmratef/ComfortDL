@@ -1573,6 +1573,26 @@
         <item quantity="many">Экспортировано %d записей</item>
         <item quantity="other">Экспортировано %d записей</item>
     </plurals>
+    <string name="auto_backup_section">Автоматическое резервное копирование</string>
+    <string name="auto_backup_toggle_title">Резервные копии по расписанию</string>
+    <string name="auto_backup_subtitle">Автоматически сохранять резервную копию Comfort в выбранную папку по расписанию</string>
+    <string name="auto_backup_folder">Папка для копий</string>
+    <string name="auto_backup_no_folder">Папка не выбрана</string>
+    <string name="auto_backup_folder_unavailable">Папка резервных копий больше недоступна. Выберите папку снова.</string>
+    <string name="auto_backup_choose_folder">Выбрать</string>
+    <string name="auto_backup_change_folder">Изменить</string>
+    <string name="auto_backup_frequency">Частота</string>
+    <string name="auto_backup_frequency_subtitle">Как часто Comfort создаёт новую автокопию</string>
+    <string name="auto_backup_daily">Ежедневно</string>
+    <string name="auto_backup_weekly">Еженедельно</string>
+    <string name="auto_backup_biweekly">2 недели</string>
+    <string name="auto_backup_monthly">Ежемесячно</string>
+    <string name="auto_backup_keep_last">Хранить копий</string>
+    <string name="auto_backup_keep_last_subtitle">Более старые автокопии в этой папке удаляются автоматически</string>
+    <string name="auto_backup_keep_all">Все</string>
+    <string name="auto_backup_include">Включать в автокопии</string>
+    <string name="auto_backup_last_run">Последняя копия: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">Создать копию сейчас</string>
     <string name="comic_converting">Преобразование в .cbz…</string>
     <string name="reader_settings">Настройки читалки</string>
     <string name="page_scale">Масштаб страницы</string>

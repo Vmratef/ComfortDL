@@ -1532,6 +1532,26 @@
         <item quantity="two">יוצאו %d רשומות</item>
         <item quantity="other">יוצאו %d רשומות</item>
     </plurals>
+    <string name="auto_backup_section">גיבויים אוטומטיים</string>
+    <string name="auto_backup_toggle_title">גיבויים אוטומטיים מתוזמנים</string>
+    <string name="auto_backup_subtitle">מייצא אוטומטית גיבוי של Comfort לתיקייה שתבחר לפי לוח זמנים</string>
+    <string name="auto_backup_folder">תיקיית גיבוי</string>
+    <string name="auto_backup_no_folder">לא נבחרה תיקייה</string>
+    <string name="auto_backup_folder_unavailable">תיקיית הגיבוי אינה נגישה עוד. בחר תיקייה מחדש.</string>
+    <string name="auto_backup_choose_folder">בחירה</string>
+    <string name="auto_backup_change_folder">שינוי</string>
+    <string name="auto_backup_frequency">תדירות</string>
+    <string name="auto_backup_frequency_subtitle">באיזו תדירות Comfort ישמור גיבוי אוטומטי חדש</string>
+    <string name="auto_backup_daily">יומי</string>
+    <string name="auto_backup_weekly">שבועי</string>
+    <string name="auto_backup_biweekly">שבועיים</string>
+    <string name="auto_backup_monthly">חודשי</string>
+    <string name="auto_backup_keep_last">שמירת גיבויים</string>
+    <string name="auto_backup_keep_last_subtitle">גיבויים אוטומטיים ישנים יותר בתיקייה יימחקו אוטומטית</string>
+    <string name="auto_backup_keep_all">הכול</string>
+    <string name="auto_backup_include">לכלול בגיבויים אוטומטיים</string>
+    <string name="auto_backup_last_run">גיבוי אחרון: %1$s — %2$s</string>
+    <string name="auto_backup_run_now">גבה עכשיו</string>
     <string name="comic_converting">ממיר ל-‎.cbz…</string>
     <string name="reader_settings">הגדרות הקורא</string>
     <string name="page_scale">קנה מידה של עמוד</string>
