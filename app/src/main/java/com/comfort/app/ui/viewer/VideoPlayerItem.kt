@@ -90,6 +90,8 @@ fun VideoPlayerItem(
     onPlayPausePressed: () -> Unit = {},
     // Comfort: the audio and subtitle tracks of the video on screen, for the viewer's ⋮ menu.
     onTracksChange: (VideoTracks?) -> Unit = {},
+    /** Pre-measured aspect ratio from the neighbor thumbnail so the player surface attaches on frame 0. */
+    initialAspectRatio: Float? = null,
     /** The video's width / height, once known. */
     onAspectRatio: (Float) -> Unit = {},
     /** The controls' fade with the viewer's growth (and pull), read as they're drawn. */
@@ -114,6 +116,7 @@ fun VideoPlayerItem(
         onPlayingChange = onPlayingChange,
         onPlayPausePressed = onPlayPausePressed,
         onTracksChange = onTracksChange,
+        initialAspectRatio = initialAspectRatio,
         onAspectRatio = onAspectRatio,
         controlsAlpha = controlsAlpha,
         controlsBottomPadding = controlsBottomPadding,
@@ -139,6 +142,7 @@ fun VideoPlayerItemWithResolvedUri(
     onPlayingChange: (Boolean) -> Unit = {},
     onPlayPausePressed: () -> Unit = {},
     onTracksChange: (VideoTracks?) -> Unit = {},
+    initialAspectRatio: Float? = null,
     /** The video's width / height, once known. */
     onAspectRatio: (Float) -> Unit = {},
     /** The controls' fade with the viewer's growth (and pull), read as they're drawn. */
@@ -198,6 +202,7 @@ fun VideoPlayerItemWithResolvedUri(
         onPlayingChange = onPlayingChange,
         onPlayPausePressed = onPlayPausePressed,
         onTracksChange = onTracksChange,
+        initialAspectRatio = initialAspectRatio,
         onAspectRatio = onAspectRatio,
         controlsAlpha = controlsAlpha,
         videoModifier = videoModifier,
@@ -221,6 +226,7 @@ private fun ActiveVideoPlayerItem(
     onPlayingChange: (Boolean) -> Unit = {},
     onPlayPausePressed: () -> Unit = {},
     onTracksChange: (VideoTracks?) -> Unit = {},
+    initialAspectRatio: Float? = null,
     onAspectRatio: (Float) -> Unit = {},
     controlsAlpha: () -> Float = { 1f },
     videoModifier: Modifier = Modifier,
@@ -274,7 +280,7 @@ private fun ActiveVideoPlayerItem(
             val rawH = if (isRotated) vs.width else vs.height
             (rawW.toFloat() * par) / rawH.toFloat()
         } else null
-        mutableStateOf(initialRatio)
+        mutableStateOf(initialRatio ?: initialAspectRatio?.takeIf { it > 0f })
     }
 
     LaunchedEffect(uri) {
@@ -549,7 +555,7 @@ private fun ActiveVideoPlayerItem(
             }
             // Comfort: the player's surface only once the video's shape is known (or after a
             // moment): a surface laid out full-screen first flashed black over the whole page.
-            var surfaceReady by remember(uri) { mutableStateOf(false) }
+            var surfaceReady by remember(uri) { mutableStateOf(videoAspectRatio != null) }
             LaunchedEffect(uri, videoAspectRatio) {
                 if (videoAspectRatio == null) delay(400)
                 surfaceReady = true

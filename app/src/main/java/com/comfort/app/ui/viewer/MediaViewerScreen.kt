@@ -216,26 +216,16 @@ fun MediaViewerScreen(
     )
 
     val itemsNow by androidx.compose.runtime.rememberUpdatedState(galleryItems)
-    // Hand off ExoPlayer once the incoming page is nearly settled (~92% in) or fully settled:
-    // avoids tearing down and building players mid-swipe (which stutters) while starting
-    // preparation early enough that playback and controls appear right as the video lands
-    // instead of waiting out the entire sub-pixel spring tail.
+    // Wait until the pager finishes settling before swapping ExoPlayer instances so teardown
+    // and player creation never stall the settling frames. With visibilityThreshold = 2f on the
+    // pager spring and initialAspectRatio passed to VideoPlayerItem, playback starts right away
+    // once the page lands without choppy settling.
     var playingPage by remember { androidx.compose.runtime.mutableIntStateOf(pagerState.currentPage) }
     LaunchedEffect(Unit) {
-        androidx.compose.runtime.snapshotFlow {
-            Triple(
-                pagerState.isScrollInProgress,
-                pagerState.settledPage,
-                pagerState.currentPage + pagerState.currentPageOffsetFraction,
-            )
-        }.collect { (scrolling, settled, at) ->
-            if (!scrolling) {
-                playingPage = settled
-            } else {
-                val near = kotlin.math.round(at).toInt()
-                if (kotlin.math.abs(at - near) < 0.08f) playingPage = near
+        androidx.compose.runtime.snapshotFlow { pagerState.isScrollInProgress to pagerState.settledPage }
+            .collect { (scrolling, settled) ->
+                if (!scrolling) playingPage = settled
             }
-        }
     }
     // Native screen longest edge for 1x viewing; full Size.ORIGINAL is loaded on demand when
     // zooming in past 1.35x so multi-megapixel photos don't saturate mid-range GPUs during open/close.
@@ -852,7 +842,7 @@ fun MediaViewerScreen(
             snapAnimationSpec = spring(
                 dampingRatio = Spring.DampingRatioNoBouncy,
                 stiffness = 280f,
-                visibilityThreshold = 0.5f,
+                visibilityThreshold = 2f,
             ),
         )
 
@@ -1110,6 +1100,7 @@ fun MediaViewerScreen(
                             // after tapping them back; they hid 6 s after Play.
                             onPlayPausePressed = { autoHide = false },
                             onTracksChange = { tracks -> pageTracks = page to tracks },
+                            initialAspectRatio = pageAspects[page],
                             onAspectRatio = { pageAspects[page] = it },
                             subtitleOffsetMs = if (page == pagerState.settledPage) subtitleOffsetMs else 0L,
                             timingControls = if (subtitleTiming && page == pagerState.settledPage) ({
