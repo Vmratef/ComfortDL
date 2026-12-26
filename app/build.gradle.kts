@@ -101,6 +101,13 @@ android {
             matchingFallbacks += listOf("debug")
         }
     }
+    sourceSets {
+        // Share the committed release ART Baseline Profile & Startup Profile with the personal
+        // side-by-side release build so it gets the same cold-start and scrolling improvements.
+        getByName("releaseSideBySide") {
+            baselineProfiles.srcDirs("src/release/generated/baselineProfiles")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
