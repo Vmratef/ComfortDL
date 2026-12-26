@@ -63,11 +63,24 @@ internal class EngineCommands(
 
     // Already-fetched item IDs across retries, so a paused/retried download resumes where it left
     // off. One file per engine: gallery-dl's archive is sqlite, yt-dlp's and Instaloader's are text.
-    private fun archive(name: String) = File(context.filesDir, "archives/$downloadId.$name")
-        .apply { if (!previewOnly) parentFile?.mkdirs() }.absolutePath
-    private val galleryArchivePath by lazy { archive("sqlite3") }
-    private val ytDlpArchivePath by lazy { archive("ytdlp.txt") }
-    private val instaloaderArchivePath by lazy { archive("instaloader.txt") }
+    // Imported desktop archives (DownloadArchives) are seeded in before each real run.
+    private fun archiveFile(name: String) = File(context.filesDir, "archives/$downloadId.$name")
+        .apply { if (!previewOnly) parentFile?.mkdirs() }
+    private val galleryArchivePath by lazy {
+        archiveFile("sqlite3").also {
+            if (!previewOnly) com.comfort.app.data.DownloadArchives.syncSharedIntoGalleryDlArchive(context, it)
+        }.absolutePath
+    }
+    private val ytDlpArchivePath by lazy {
+        archiveFile("ytdlp.txt").also {
+            if (!previewOnly) com.comfort.app.data.DownloadArchives.syncSharedIntoYtDlpArchive(context, it)
+        }.absolutePath
+    }
+    private val instaloaderArchivePath by lazy {
+        archiveFile("instaloader.txt").also {
+            if (!previewOnly) com.comfort.app.data.DownloadArchives.syncSharedIntoInstaloaderArchive(context, it)
+        }.absolutePath
+    }
 
     private val limitRate = GalleryDlPreferences.getEffectiveSpeedLimit(context)
     private val networkRetries = GalleryDlPreferences.getEffectiveNetworkRetries(context)

@@ -1499,6 +1499,39 @@
         <item quantity="one">Schedule %d link</item>
         <item quantity="other">Schedule %d links</item>
     </plurals>
+    <string name="download_archive_title">Download archive</string>
+    <string name="download_archive_subtitle">Import a desktop yt-dlp/gallery-dl archive, inspect saved IDs, or clear by site</string>
+    <string name="download_archive_sheet_subtitle">Already-archived items are skipped on future downloads. Import an archive.txt or archive.sqlite3, inspect by site, or remove items to redownload.</string>
+    <string name="download_archive_import">Import archive</string>
+    <string name="download_archive_export">Export .txt</string>
+    <string name="download_archive_search_hint">Filter by site or item ID…</string>
+    <string name="download_archive_empty">No saved archive entries yet. Import a desktop archive.txt / archive.sqlite3 or run downloads to build one.</string>
+    <string name="download_archive_no_matches">No matching archive entries</string>
+    <string name="download_archive_clear_site">Clear site archive</string>
+    <string name="download_archive_clear_all">Clear all archives</string>
+    <string name="download_archive_clear_site_title">Clear %1$s archive?</string>
+    <string name="download_archive_clear_site_message">Removes all saved archive IDs for %1$s so those items can be downloaded again. Your downloaded files aren\'t affected.</string>
+    <string name="download_archive_clear_all_title">Clear all download archives?</string>
+    <string name="download_archive_clear_all_message">Removes all imported and per-download archive records across every site. Your downloaded files aren\'t affected.</string>
+    <string name="download_archive_import_failed">Could not read that archive file</string>
+    <string name="download_archive_import_none">No new archive entries found</string>
+    <string name="download_archive_more_entries">+%1$d more (use search to filter)</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="one">%1$d saved entry across %2$d site</item>
+        <item quantity="other">%1$d saved entries across %2$d sites</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="one">Imported %d entry</item>
+        <item quantity="other">Imported %d entries</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="one">Exported %d entry</item>
+        <item quantity="other">Exported %d entries</item>
+    </plurals>
     <string name="comic_converting">Converting to .cbz…</string>
     <string name="reader_settings">Reader settings</string>
     <string name="page_scale">Page scale</string>

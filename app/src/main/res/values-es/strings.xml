@@ -1495,6 +1495,43 @@
         <item quantity="many">Programar %d enlaces</item>
         <item quantity="other">Programar %d enlaces</item>
     </plurals>
+    <string name="download_archive_title">Archivo de descargas</string>
+    <string name="download_archive_subtitle">Importa un archivo de escritorio de yt-dlp/gallery-dl, revisa los ID guardados o bórralos por sitio</string>
+    <string name="download_archive_sheet_subtitle">Los elementos archivados se omiten en futuras descargas. Importa un archive.txt o archive.sqlite3, revísalos por sitio o quita elementos para volver a descargarlos.</string>
+    <string name="download_archive_import">Importar archivo</string>
+    <string name="download_archive_export">Exportar .txt</string>
+    <string name="download_archive_search_hint">Filtrar por sitio o ID…</string>
+    <string name="download_archive_empty">Aún no hay entradas guardadas en el archivo. Importa un archive.txt / archive.sqlite3 o realiza descargas para crearlo.</string>
+    <string name="download_archive_no_matches">No hay entradas que coincidan</string>
+    <string name="download_archive_clear_site">Borrar archivo del sitio</string>
+    <string name="download_archive_clear_all">Borrar todos los archivos</string>
+    <string name="download_archive_clear_site_title">¿Borrar el archivo de %1$s?</string>
+    <string name="download_archive_clear_site_message">Elimina todos los ID archivados de %1$s para que puedan descargarse de nuevo. Tus archivos descargados no se ven afectados.</string>
+    <string name="download_archive_clear_all_title">¿Borrar todos los archivos de descargas?</string>
+    <string name="download_archive_clear_all_message">Elimina todos los registros de archivo importados y por descarga de todos los sitios. Tus archivos descargados no se ven afectados.</string>
+    <string name="download_archive_import_failed">No se pudo leer ese archivo</string>
+    <string name="download_archive_import_none">No se encontraron nuevas entradas de archivo</string>
+    <string name="download_archive_more_entries">+%1$d más (usa la búsqueda para filtrar)</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="one">%1$d entrada guardada en %2$d sitio</item>
+        <item quantity="many">%1$d entradas guardadas en %2$d sitios</item>
+        <item quantity="other">%1$d entradas guardadas en %2$d sitios</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="one">%d elemento</item>
+        <item quantity="many">%d elementos</item>
+        <item quantity="other">%d elementos</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="one">%d entrada importada</item>
+        <item quantity="many">%d entradas importadas</item>
+        <item quantity="other">%d entradas importadas</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="one">%d entrada exportada</item>
+        <item quantity="many">%d entradas exportadas</item>
+        <item quantity="other">%d entradas exportadas</item>
+    </plurals>
     <string name="comic_converting">Convirtiendo a .cbz…</string>
     <string name="reader_settings">Ajustes del lector</string>
     <string name="page_scale">Escala de página</string>

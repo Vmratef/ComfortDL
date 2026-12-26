@@ -1421,6 +1421,35 @@
     <plurals name="batch_import_schedule_count">
         <item quantity="other">Lên lịch %d liên kết</item>
     </plurals>
+    <string name="download_archive_title">Kho lưu trữ tải xuống</string>
+    <string name="download_archive_subtitle">Nhập kho lưu trữ yt-dlp/gallery-dl từ máy tính, xem ID đã lưu hoặc xóa theo trang web</string>
+    <string name="download_archive_sheet_subtitle">Các mục đã lưu trữ sẽ được bỏ qua trong những lần tải sau. Nhập archive.txt hoặc archive.sqlite3, xem theo trang web hoặc xóa mục để tải lại.</string>
+    <string name="download_archive_import">Nhập kho lưu trữ</string>
+    <string name="download_archive_export">Xuất .txt</string>
+    <string name="download_archive_search_hint">Lọc theo trang web hoặc ID mục…</string>
+    <string name="download_archive_empty">Chưa có mục lưu trữ nào. Hãy nhập tệp archive.txt / archive.sqlite3 hoặc thực hiện tải xuống.</string>
+    <string name="download_archive_no_matches">Không có mục lưu trữ nào khớp</string>
+    <string name="download_archive_clear_site">Xóa lưu trữ trang web</string>
+    <string name="download_archive_clear_all">Xóa tất cả lưu trữ</string>
+    <string name="download_archive_clear_site_title">Xóa lưu trữ của %1$s?</string>
+    <string name="download_archive_clear_site_message">Xóa tất cả ID lưu trữ của %1$s để có thể tải lại các mục đó. Các tệp bạn đã tải xuống không bị ảnh hưởng.</string>
+    <string name="download_archive_clear_all_title">Xóa tất cả kho lưu trữ tải xuống?</string>
+    <string name="download_archive_clear_all_message">Xóa toàn bộ bản ghi lưu trữ đã nhập và theo từng lượt tải trên mọi trang web. Các tệp bạn đã tải xuống không bị ảnh hưởng.</string>
+    <string name="download_archive_import_failed">Không thể đọc tệp lưu trữ đó</string>
+    <string name="download_archive_import_none">Không tìm thấy mục lưu trữ mới nào</string>
+    <string name="download_archive_more_entries">+%1$d mục nữa (dùng tìm kiếm để lọc)</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="other">%1$d mục đã lưu trên %2$d trang web</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="other">%d mục</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="other">Đã nhập %d mục</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="other">Đã xuất %d mục</item>
+    </plurals>
     <string name="comic_converting">Đang chuyển sang .cbz…</string>
     <string name="reader_settings">Cài đặt trình đọc</string>
     <string name="page_scale">Tỷ lệ trang</string>

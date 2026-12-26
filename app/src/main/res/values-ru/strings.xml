@@ -1532,6 +1532,47 @@
         <item quantity="many">Запланировать %d ссылок</item>
         <item quantity="other">Запланировать %d ссылок</item>
     </plurals>
+    <string name="download_archive_title">Архив загрузок</string>
+    <string name="download_archive_subtitle">Импортируйте архив yt-dlp/gallery-dl с ПК, просматривайте сохранённые ID или очищайте по сайтам</string>
+    <string name="download_archive_sheet_subtitle">Уже архивированные элементы пропускаются при будущих загрузках. Импортируйте archive.txt или archive.sqlite3, просматривайте по сайтам или удаляйте записи для повторной загрузки.</string>
+    <string name="download_archive_import">Импорт архива</string>
+    <string name="download_archive_export">Экспорт .txt</string>
+    <string name="download_archive_search_hint">Фильтр по сайту или ID…</string>
+    <string name="download_archive_empty">Записей архива пока нет. Импортируйте archive.txt / archive.sqlite3 с ПК или выполните загрузки.</string>
+    <string name="download_archive_no_matches">Подходящих записей архива нет</string>
+    <string name="download_archive_clear_site">Очистить архив сайта</string>
+    <string name="download_archive_clear_all">Очистить все архивы</string>
+    <string name="download_archive_clear_site_title">Очистить архив %1$s?</string>
+    <string name="download_archive_clear_site_message">Удалит все сохранённые ID архива для %1$s, чтобы их можно было скачать снова. Скачанные файлы не пострадают.</string>
+    <string name="download_archive_clear_all_title">Очистить все архивы загрузок?</string>
+    <string name="download_archive_clear_all_message">Удалит все импортированные и локальные записи архива по всем сайтам. Скачанные файлы не пострадают.</string>
+    <string name="download_archive_import_failed">Не удалось прочитать этот файл архива</string>
+    <string name="download_archive_import_none">Новых записей архива не найдено</string>
+    <string name="download_archive_more_entries">Ещё +%1$d (используйте поиск для фильтрации)</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="one">%1$d запись на %2$d сайте</item>
+        <item quantity="few">%1$d записи на %2$d сайтах</item>
+        <item quantity="many">%1$d записей на %2$d сайтах</item>
+        <item quantity="other">%1$d записей на %2$d сайтах</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="one">%d запись</item>
+        <item quantity="few">%d записи</item>
+        <item quantity="many">%d записей</item>
+        <item quantity="other">%d записей</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="one">Импортирована %d запись</item>
+        <item quantity="few">Импортировано %d записи</item>
+        <item quantity="many">Импортировано %d записей</item>
+        <item quantity="other">Импортировано %d записей</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="one">Экспортирована %d запись</item>
+        <item quantity="few">Экспортировано %d записи</item>
+        <item quantity="many">Экспортировано %d записей</item>
+        <item quantity="other">Экспортировано %d записей</item>
+    </plurals>
     <string name="comic_converting">Преобразование в .cbz…</string>
     <string name="reader_settings">Настройки читалки</string>
     <string name="page_scale">Масштаб страницы</string>

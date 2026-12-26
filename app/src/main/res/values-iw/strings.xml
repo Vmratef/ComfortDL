@@ -1495,6 +1495,43 @@
         <item quantity="two">תזמון %d קישורים</item>
         <item quantity="other">תזמון %d קישורים</item>
     </plurals>
+    <string name="download_archive_title">ארכיון הורדות</string>
+    <string name="download_archive_subtitle">ייבא ארכיון yt-dlp/gallery-dl מהמחשב, צפה במזהים שמורים או נקה לפי אתר</string>
+    <string name="download_archive_sheet_subtitle">פריטים שכבר בארכיון מדלגים אוטומטית בהורדות הבאות. ייבא archive.txt או archive.sqlite3, בדוק לפי אתר או הסר פריטים כדי להוריד מחדש.</string>
+    <string name="download_archive_import">ייבוא ארכיון</string>
+    <string name="download_archive_export">ייצוא ‎.txt</string>
+    <string name="download_archive_search_hint">סינון לפי אתר או מזהה פריט…</string>
+    <string name="download_archive_empty">אין עדיין רשומות ארכיון שמורות. ייבא קובץ archive.txt / archive.sqlite3 או בצע הורדות.</string>
+    <string name="download_archive_no_matches">לא נמצאו רשומות ארכיון תואמות</string>
+    <string name="download_archive_clear_site">ניקוי ארכיון האתר</string>
+    <string name="download_archive_clear_all">ניקוי כל הארכיונים</string>
+    <string name="download_archive_clear_site_title">לנקות את הארכיון של %1$s?</string>
+    <string name="download_archive_clear_site_message">מסיר את כל מזהי הארכיון השמורים עבור %1$s כדי שניתן יהיה להוריד אותם שוב. הקבצים שהורדת לא ייפגעו.</string>
+    <string name="download_archive_clear_all_title">לנקות את כל ארכיוני ההורדות?</string>
+    <string name="download_archive_clear_all_message">מסיר את כל רשומות הארכיון המיובאות ורשומות ההורדות בכל האתרים. הקבצים שהורדת לא ייפגעו.</string>
+    <string name="download_archive_import_failed">לא ניתן לקרוא את קובץ הארכיון הזה</string>
+    <string name="download_archive_import_none">לא נמצאו רשומות ארכיון חדשות</string>
+    <string name="download_archive_more_entries">+%1$d נוספים (השתמש בחיפוש לסינון)</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="one">רשומה אחת שמורה ב-%2$d אתר</item>
+        <item quantity="two">%1$d רשומות שמורות ב-%2$d אתרים</item>
+        <item quantity="other">%1$d רשומות שמורות ב-%2$d אתרים</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="one">פריט אחד</item>
+        <item quantity="two">%d פריטים</item>
+        <item quantity="other">%d פריטים</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="one">יובאה רשומה אחת</item>
+        <item quantity="two">יובאו %d רשומות</item>
+        <item quantity="other">יובאו %d רשומות</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="one">יוצאה רשומה אחת</item>
+        <item quantity="two">יוצאו %d רשומות</item>
+        <item quantity="other">יוצאו %d רשומות</item>
+    </plurals>
     <string name="comic_converting">ממיר ל-‎.cbz…</string>
     <string name="reader_settings">הגדרות הקורא</string>
     <string name="page_scale">קנה מידה של עמוד</string>

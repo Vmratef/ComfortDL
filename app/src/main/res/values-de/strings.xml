@@ -1458,6 +1458,39 @@
         <item quantity="one">%d Link planen</item>
         <item quantity="other">%d Links planen</item>
     </plurals>
+    <string name="download_archive_title">Download-Archiv</string>
+    <string name="download_archive_subtitle">Desktop-Archiv von yt-dlp/gallery-dl importieren, gespeicherte IDs ansehen oder pro Website löschen</string>
+    <string name="download_archive_sheet_subtitle">Archivierte Elemente werden bei künftigen Downloads übersprungen. Importiere archive.txt oder archive.sqlite3, durchsuche sie nach Website oder entferne Einträge zum erneuten Herunterladen.</string>
+    <string name="download_archive_import">Archiv importieren</string>
+    <string name="download_archive_export">.txt exportieren</string>
+    <string name="download_archive_search_hint">Nach Website oder ID filtern…</string>
+    <string name="download_archive_empty">Noch keine Archiveinträge gespeichert. Importiere eine Desktop-Datei archive.txt / archive.sqlite3 oder starte Downloads.</string>
+    <string name="download_archive_no_matches">Keine passenden Archiveinträge</string>
+    <string name="download_archive_clear_site">Website-Archiv leeren</string>
+    <string name="download_archive_clear_all">Alle Archive leeren</string>
+    <string name="download_archive_clear_site_title">%1$s-Archiv leeren?</string>
+    <string name="download_archive_clear_site_message">Entfernt alle gespeicherten Archiv-IDs für %1$s, damit diese Elemente erneut heruntergeladen werden können. Deine Dateien bleiben erhalten.</string>
+    <string name="download_archive_clear_all_title">Alle Download-Archive leeren?</string>
+    <string name="download_archive_clear_all_message">Entfernt alle importierten und downloadbezogenen Archiveinträge für alle Websites. Deine Dateien bleiben erhalten.</string>
+    <string name="download_archive_import_failed">Diese Archivdatei konnte nicht gelesen werden</string>
+    <string name="download_archive_import_none">Keine neuen Archiveinträge gefunden</string>
+    <string name="download_archive_more_entries">+%1$d weitere (zum Filtern suchen)</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="one">%1$d gespeicherter Eintrag auf %2$d Website</item>
+        <item quantity="other">%1$d gespeicherte Einträge auf %2$d Websites</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="one">%d Eintrag</item>
+        <item quantity="other">%d Einträge</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="one">%d Eintrag importiert</item>
+        <item quantity="other">%d Einträge importiert</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="one">%d Eintrag exportiert</item>
+        <item quantity="other">%d Einträge exportiert</item>
+    </plurals>
     <string name="comic_converting">Wird in .cbz umgewandelt…</string>
     <string name="reader_settings">Leser-Einstellungen</string>
     <string name="page_scale">Seitengröße</string>

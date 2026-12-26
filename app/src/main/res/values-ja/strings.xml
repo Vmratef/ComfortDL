@@ -1421,6 +1421,35 @@
     <plurals name="batch_import_schedule_count">
         <item quantity="other">%d 件のリンクを予約</item>
     </plurals>
+    <string name="download_archive_title">ダウンロードアーカイブ</string>
+    <string name="download_archive_subtitle">PC版 yt-dlp / gallery-dl のアーカイブ読み込み、保存済み ID の確認、サイト別クリア</string>
+    <string name="download_archive_sheet_subtitle">アーカイブ済みの項目は次回以降スキップされます。archive.txt や archive.sqlite3 を読み込むか、サイト別に確認・削除して再ダウンロードできます。</string>
+    <string name="download_archive_import">アーカイブを読み込む</string>
+    <string name="download_archive_export">.txt に書き出す</string>
+    <string name="download_archive_search_hint">サイト名や ID で絞り込み…</string>
+    <string name="download_archive_empty">保存されたアーカイブ項目はまだありません。archive.txt / archive.sqlite3 を読み込むかダウンロードを実行してください。</string>
+    <string name="download_archive_no_matches">一致するアーカイブ項目がありません</string>
+    <string name="download_archive_clear_site">サイトのアーカイブを消去</string>
+    <string name="download_archive_clear_all">すべてのアーカイブを消去</string>
+    <string name="download_archive_clear_site_title">%1$s のアーカイブを消去しますか？</string>
+    <string name="download_archive_clear_site_message">%1$s の保存済みアーカイブ ID をすべて削除し、再ダウンロードできるようにします。保存済みファイルには影響しません。</string>
+    <string name="download_archive_clear_all_title">すべてのダウンロードアーカイブを消去しますか？</string>
+    <string name="download_archive_clear_all_message">全サイトの読み込み済み・個別アーカイブ記録をすべて削除します。保存済みファイルには影響しません。</string>
+    <string name="download_archive_import_failed">アーカイブファイルを読み込めませんでした</string>
+    <string name="download_archive_import_none">新しいアーカイブ項目は見つかりませんでした</string>
+    <string name="download_archive_more_entries">他 %1$d 件（検索で絞り込めます）</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="other">%2$d サイト・%1$d 件の記録</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="other">%d 件</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="other">%d 件を読み込みました</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="other">%d 件を書き出しました</item>
+    </plurals>
     <string name="comic_converting">.cbz に変換中…</string>
     <string name="reader_settings">リーダー設定</string>
     <string name="page_scale">ページの表示サイズ</string>

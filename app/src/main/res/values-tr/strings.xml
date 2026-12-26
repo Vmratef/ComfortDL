@@ -1458,6 +1458,39 @@
         <item quantity="one">%d bağlantıyı zamanla</item>
         <item quantity="other">%d bağlantıyı zamanla</item>
     </plurals>
+    <string name="download_archive_title">İndirme arşivi</string>
+    <string name="download_archive_subtitle">Masaüstü yt-dlp/gallery-dl arşivini içe aktar, kayıtlı kimlikleri incele veya siteye göre temizle</string>
+    <string name="download_archive_sheet_subtitle">Arşivlenmiş öğeler gelecekteki indirmelerde atlanır. archive.txt veya archive.sqlite3 içe aktar, siteye göre incele veya yeniden indirmek için öğeleri kaldır.</string>
+    <string name="download_archive_import">Arşiv içe aktar</string>
+    <string name="download_archive_export">.txt dışa aktar</string>
+    <string name="download_archive_search_hint">Siteye veya öğe kimliğine göre filtrele…</string>
+    <string name="download_archive_empty">Henüz kayıtlı arşiv girdisi yok. Masaüstü archive.txt / archive.sqlite3 içe aktar veya indirme başlat.</string>
+    <string name="download_archive_no_matches">Eşleşen arşiv girdisi yok</string>
+    <string name="download_archive_clear_site">Site arşivini temizle</string>
+    <string name="download_archive_clear_all">Tüm arşivleri temizle</string>
+    <string name="download_archive_clear_site_title">%1$s arşivi temizlensin mi?</string>
+    <string name="download_archive_clear_site_message">%1$s için kayıtlı tüm arşiv kimlikleri silinir, böylece öğeler tekrar indirilebilir. İndirdiğin dosyalar etkilenmez.</string>
+    <string name="download_archive_clear_all_title">Tüm indirme arşivleri temizlensin mi?</string>
+    <string name="download_archive_clear_all_message">Tüm sitelerdeki içe aktarılan ve indirmeye özel arşiv kayıtları silinir. İndirdiğin dosyalar etkilenmez.</string>
+    <string name="download_archive_import_failed">Bu arşiv dosyası okunamadı</string>
+    <string name="download_archive_import_none">Yeni arşiv girdisi bulunamadı</string>
+    <string name="download_archive_more_entries">+%1$d daha fazla (filtrelemek için ara)</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="one">%2$d sitede %1$d kayıtlı girdi</item>
+        <item quantity="other">%2$d sitede %1$d kayıtlı girdi</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="one">%d öğe</item>
+        <item quantity="other">%d öğe</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="one">%d girdi içe aktarıldı</item>
+        <item quantity="other">%d girdi içe aktarıldı</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="one">%d girdi dışa aktarıldı</item>
+        <item quantity="other">%d girdi dışa aktarıldı</item>
+    </plurals>
     <string name="comic_converting">.cbz\'ye dönüştürülüyor…</string>
     <string name="reader_settings">Okuyucu ayarları</string>
     <string name="page_scale">Sayfa ölçeği</string>

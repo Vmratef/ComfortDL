@@ -1421,6 +1421,35 @@
     <plurals name="batch_import_schedule_count">
         <item quantity="other">定时 %d 个链接</item>
     </plurals>
+    <string name="download_archive_title">下载归档</string>
+    <string name="download_archive_subtitle">导入桌面端 yt-dlp / gallery-dl 归档、查看已保存 ID 或按网站清除</string>
+    <string name="download_archive_sheet_subtitle">后续下载会自动跳过已归档的项目。可导入 archive.txt 或 archive.sqlite3，按网站查看或移除单个条目以重新下载。</string>
+    <string name="download_archive_import">导入归档</string>
+    <string name="download_archive_export">导出 .txt</string>
+    <string name="download_archive_search_hint">按网站或项目 ID 筛选…</string>
+    <string name="download_archive_empty">尚无已保存的归档条目。导入桌面端 archive.txt / archive.sqlite3 或进行下载即可生成。</string>
+    <string name="download_archive_no_matches">没有匹配的归档条目</string>
+    <string name="download_archive_clear_site">清除该网站归档</string>
+    <string name="download_archive_clear_all">清除所有归档</string>
+    <string name="download_archive_clear_site_title">清除 %1$s 的归档？</string>
+    <string name="download_archive_clear_site_message">移除 %1$s 下所有已保存的归档 ID，以便重新下载这些内容。已下载的文件不受影响。</string>
+    <string name="download_archive_clear_all_title">清除所有下载归档？</string>
+    <string name="download_archive_clear_all_message">移除所有网站的导入归档和单次下载归档记录。已下载的文件不受影响。</string>
+    <string name="download_archive_import_failed">无法读取该归档文件</string>
+    <string name="download_archive_import_none">未找到新的归档条目</string>
+    <string name="download_archive_more_entries">还有 +%1$d 项（请使用搜索筛选）</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="other">%2$d 个网站共 %1$d 条记录</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="other">%d 项</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="other">已导入 %d 条记录</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="other">已导出 %d 条记录</item>
+    </plurals>
     <string name="comic_converting">正在转换为 .cbz…</string>
     <string name="reader_settings">阅读器设置</string>
     <string name="page_scale">页面缩放</string>

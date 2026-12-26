@@ -1464,6 +1464,43 @@
         <item quantity="many">Programma %d link</item>
         <item quantity="other">Programma %d link</item>
     </plurals>
+    <string name="download_archive_title">Archivio download</string>
+    <string name="download_archive_subtitle">Importa un archivio desktop yt-dlp/gallery-dl, ispeziona gli ID salvati o svuota per sito</string>
+    <string name="download_archive_sheet_subtitle">Gli elementi già archiviati vengono saltati nei download futuri. Importa un archive.txt o archive.sqlite3, consulta per sito o rimuovi voci per riscaricarle.</string>
+    <string name="download_archive_import">Importa archivio</string>
+    <string name="download_archive_export">Esporta .txt</string>
+    <string name="download_archive_search_hint">Filtra per sito o ID…</string>
+    <string name="download_archive_empty">Nessuna voce di archivio salvata. Importa un archive.txt / archive.sqlite3 desktop o avvia download.</string>
+    <string name="download_archive_no_matches">Nessuna voce di archivio corrispondente</string>
+    <string name="download_archive_clear_site">Svuota archivio sito</string>
+    <string name="download_archive_clear_all">Svuota tutti gli archivi</string>
+    <string name="download_archive_clear_site_title">Svuotare l\'archivio di %1$s?</string>
+    <string name="download_archive_clear_site_message">Rimuove tutti gli ID archiviati per %1$s così da poterli scaricare di nuovo. I file scaricati non vengono toccati.</string>
+    <string name="download_archive_clear_all_title">Svuotare tutti gli archivi di download?</string>
+    <string name="download_archive_clear_all_message">Rimuove tutti i record di archivio importati e per download di ogni sito. I file scaricati non vengono toccati.</string>
+    <string name="download_archive_import_failed">Impossibile leggere questo file di archivio</string>
+    <string name="download_archive_import_none">Nessuna nuova voce di archivio trovata</string>
+    <string name="download_archive_more_entries">+%1$d altri (usa la ricerca per filtrare)</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="one">%1$d voce salvata su %2$d sito</item>
+        <item quantity="many">%1$d voci salvate su %2$d siti</item>
+        <item quantity="other">%1$d voci salvate su %2$d siti</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="one">%d elemento</item>
+        <item quantity="many">%d elementi</item>
+        <item quantity="other">%d elementi</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="one">%d voce importata</item>
+        <item quantity="many">%d voci importate</item>
+        <item quantity="other">%d voci importate</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="one">%d voce esportata</item>
+        <item quantity="many">%d voci esportate</item>
+        <item quantity="other">%d voci esportate</item>
+    </plurals>
     <string name="comic_converting">Conversione in .cbz…</string>
     <string name="reader_settings">Impostazioni del lettore</string>
     <string name="page_scale">Scala della pagina</string>

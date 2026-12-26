@@ -1606,6 +1606,55 @@
         <item quantity="many">جدولة %d رابطًا</item>
         <item quantity="other">جدولة %d رابط</item>
     </plurals>
+    <string name="download_archive_title">أرشيف التنزيلات</string>
+    <string name="download_archive_subtitle">استورد أرشيف yt-dlp/gallery-dl من الكمبيوتر، أو استعرض المعرّفات المحفوظة، أو امسحها لكل موقع</string>
+    <string name="download_archive_sheet_subtitle">يتم تخطي العناصر المؤرشفة تلقائيًا في التنزيلات القادمة. استورد archive.txt أو archive.sqlite3 أو استعرضها حسب الموقع أو احذف عناصر لإعادة تنزيلها.</string>
+    <string name="download_archive_import">استيراد أرشيف</string>
+    <string name="download_archive_export">تصدير ‎.txt</string>
+    <string name="download_archive_search_hint">تصفية حسب الموقع أو معرّف العنصر…</string>
+    <string name="download_archive_empty">لا توجد إدخالات أرشيف محفوظة بعد. استورد ملف archive.txt / archive.sqlite3 من الكمبيوتر أو نفّذ تنزيلات لبناء واحد.</string>
+    <string name="download_archive_no_matches">لا توجد إدخالات أرشيف مطابقة</string>
+    <string name="download_archive_clear_site">مسح أرشيف الموقع</string>
+    <string name="download_archive_clear_all">مسح جميع الأرشيفات</string>
+    <string name="download_archive_clear_site_title">مسح أرشيف %1$s؟</string>
+    <string name="download_archive_clear_site_message">يزيل جميع معرّفات الأرشيف المحفوظة لـ %1$s حتى يمكن تنزيلها مرة أخرى. لن تتأثر ملفاتك المنزَّلة.</string>
+    <string name="download_archive_clear_all_title">مسح جميع أرشيفات التنزيلات؟</string>
+    <string name="download_archive_clear_all_message">يزيل جميع سجلات الأرشيف المستوردة وسجلات كل تنزيل في كل المواقع. لن تتأثر ملفاتك المنزَّلة.</string>
+    <string name="download_archive_import_failed">تعذّرت قراءة ملف الأرشيف هذا</string>
+    <string name="download_archive_import_none">لم يتم العثور على إدخالات أرشيف جديدة</string>
+    <string name="download_archive_more_entries">+%1$d إضافية (استخدم البحث للتصفية)</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="zero">%1$d إدخال محفوظ عبر %2$d موقع</item>
+        <item quantity="one">إدخال واحد محفوظ عبر %2$d موقع</item>
+        <item quantity="two">إدخالان محفوظان عبر %2$d موقع</item>
+        <item quantity="few">%1$d إدخالات محفوظة عبر %2$d مواقع</item>
+        <item quantity="many">%1$d إدخالًا محفوظًا عبر %2$d موقعًا</item>
+        <item quantity="other">%1$d إدخال محفوظ عبر %2$d موقع</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="zero">%d عنصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصران</item>
+        <item quantity="few">%d عناصر</item>
+        <item quantity="many">%d عنصرًا</item>
+        <item quantity="other">%d عنصر</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="zero">تم استيراد %d إدخال</item>
+        <item quantity="one">تم استيراد إدخال واحد</item>
+        <item quantity="two">تم استيراد إدخالين</item>
+        <item quantity="few">تم استيراد %d إدخالات</item>
+        <item quantity="many">تم استيراد %d إدخالًا</item>
+        <item quantity="other">تم استيراد %d إدخال</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="zero">تم تصدير %d إدخال</item>
+        <item quantity="one">تم تصدير إدخال واحد</item>
+        <item quantity="two">تم تصدير إدخالين</item>
+        <item quantity="few">تم تصدير %d إدخالات</item>
+        <item quantity="many">تم تصدير %d إدخالًا</item>
+        <item quantity="other">تم تصدير %d إدخال</item>
+    </plurals>
     <string name="comic_converting">جارٍ التحويل إلى ‎.cbz…</string>
     <string name="reader_settings">إعدادات القارئ</string>
     <string name="page_scale">حجم الصفحة</string>

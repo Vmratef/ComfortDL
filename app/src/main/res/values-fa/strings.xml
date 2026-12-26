@@ -1458,6 +1458,39 @@
         <item quantity="one">زمان‌بندی %d پیوند</item>
         <item quantity="other">زمان‌بندی %d پیوند</item>
     </plurals>
+    <string name="download_archive_title">بایگانی بارگیری‌ها</string>
+    <string name="download_archive_subtitle">بایگانی دسکتاپ yt-dlp/gallery-dl را وارد کنید، شناسه‌های ذخیره‌شده را ببینید یا برای هر سایت پاک کنید</string>
+    <string name="download_archive_sheet_subtitle">موارد بایگانی‌شده در بارگیری‌های آینده نادیده گرفته می‌شوند. فایل archive.txt یا archive.sqlite3 را وارد کنید، بر اساس سایت بررسی کنید یا موارد را برای بارگیری مجدد حذف کنید.</string>
+    <string name="download_archive_import">وارد کردن بایگانی</string>
+    <string name="download_archive_export">خروجی ‎.txt</string>
+    <string name="download_archive_search_hint">فیلتر بر اساس سایت یا شناسه…</string>
+    <string name="download_archive_empty">هنوز هیچ موردی در بایگانی ذخیره نشده است. فایل archive.txt یا archive.sqlite3 وارد کنید یا بارگیری انجام دهید.</string>
+    <string name="download_archive_no_matches">موردی در بایگانی پیدا نشد</string>
+    <string name="download_archive_clear_site">پاک کردن بایگانی سایت</string>
+    <string name="download_archive_clear_all">پاک کردن همه بایگانی‌ها</string>
+    <string name="download_archive_clear_site_title">پاک کردن بایگانی %1$s؟</string>
+    <string name="download_archive_clear_site_message">همه شناسه‌های بایگانی ذخیره‌شده برای %1$s حذف می‌شوند تا دوباره قابل بارگیری باشند. فایل‌های بارگیری‌شده شما تغییری نمی‌کنند.</string>
+    <string name="download_archive_clear_all_title">پاک کردن همه بایگانی‌های بارگیری؟</string>
+    <string name="download_archive_clear_all_message">همه رکوردهای بایگانی واردشده و هر بارگیری در تمام سایت‌ها حذف می‌شوند. فایل‌های بارگیری‌شده شما تغییری نمی‌کنند.</string>
+    <string name="download_archive_import_failed">خواندن این فایل بایگانی ممکن نشد</string>
+    <string name="download_archive_import_none">مورد جدیدی در بایگانی یافت نشد</string>
+    <string name="download_archive_more_entries">+%1$d مورد دیگر (برای فیلتر جستجو کنید)</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="one">%1$d مورد ذخیره‌شده در %2$d سایت</item>
+        <item quantity="other">%1$d مورد ذخیره‌شده در %2$d سایت</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="one">%d مورد</item>
+        <item quantity="other">%d مورد</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="one">%d مورد وارد شد</item>
+        <item quantity="other">%d مورد وارد شد</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="one">%d مورد خروجی گرفته شد</item>
+        <item quantity="other">%d مورد خروجی گرفته شد</item>
+    </plurals>
     <string name="comic_converting">در حال تبدیل به ‎.cbz…</string>
     <string name="reader_settings">تنظیمات خواننده</string>
     <string name="page_scale">اندازهٔ صفحه</string>

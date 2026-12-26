@@ -1452,6 +1452,35 @@
     <plurals name="batch_import_schedule_count">
         <item quantity="other">Jadwalkan %d tautan</item>
     </plurals>
+    <string name="download_archive_title">Arsip unduhan</string>
+    <string name="download_archive_subtitle">Impor arsip desktop yt-dlp/gallery-dl, lihat ID tersimpan, atau bersihkan per situs</string>
+    <string name="download_archive_sheet_subtitle">Item yang sudah diarsipkan akan dilewati pada unduhan berikutnya. Impor archive.txt atau archive.sqlite3, periksa per situs, atau hapus item untuk mengunduh ulang.</string>
+    <string name="download_archive_import">Impor arsip</string>
+    <string name="download_archive_export">Ekspor .txt</string>
+    <string name="download_archive_search_hint">Filter berdasarkan situs atau ID…</string>
+    <string name="download_archive_empty">Belum ada entri arsip tersimpan. Impor archive.txt / archive.sqlite3 desktop atau jalankan unduhan.</string>
+    <string name="download_archive_no_matches">Tidak ada entri arsip yang cocok</string>
+    <string name="download_archive_clear_site">Bersihkan arsip situs</string>
+    <string name="download_archive_clear_all">Bersihkan semua arsip</string>
+    <string name="download_archive_clear_site_title">Bersihkan arsip %1$s?</string>
+    <string name="download_archive_clear_site_message">Menghapus semua ID arsip tersimpan untuk %1$s agar dapat diunduh lagi. File unduhan Anda tidak terpengaruh.</string>
+    <string name="download_archive_clear_all_title">Bersihkan semua arsip unduhan?</string>
+    <string name="download_archive_clear_all_message">Menghapus semua catatan arsip impor dan per unduhan di semua situs. File unduhan Anda tidak terpengaruh.</string>
+    <string name="download_archive_import_failed">Tidak dapat membaca file arsip tersebut</string>
+    <string name="download_archive_import_none">Tidak ada entri arsip baru ditemukan</string>
+    <string name="download_archive_more_entries">+%1$d lainnya (gunakan pencarian untuk memfilter)</string>
+    <plurals name="download_archive_entry_count">
+        <item quantity="other">%1$d entri tersimpan di %2$d situs</item>
+    </plurals>
+    <plurals name="download_archive_site_items">
+        <item quantity="other">%d item</item>
+    </plurals>
+    <plurals name="download_archive_imported_count">
+        <item quantity="other">%d entri diimpor</item>
+    </plurals>
+    <plurals name="download_archive_exported_count">
+        <item quantity="other">%d entri diekspor</item>
+    </plurals>
     <string name="comic_converting">Mengonversi ke .cbz…</string>
     <string name="reader_settings">Setelan pembaca</string>
     <string name="page_scale">Skala halaman</string>
