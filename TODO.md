@@ -54,6 +54,12 @@
 44. ~~Move Library FAB to bottom-left so the fast scroller can extend further down.~~ *(done 2026-12-21)*
 45. ~~**ART Baseline Profile & startup benchmarks:** add a baseline profile and macrobenchmark setup to speed up cold startup and scrolling (Home, Library, Queue, Settings, and Now Playing) in release builds, and measure before/after startup times.~~ *(done 2026-12-26 in PR #11)*
 46. ~~**Restored CBZ downloads missing thumbnails and failing to open:** after restoring a backup into a fresh install, `.cbz` downloads don't show their cover thumbnails and don't open in the comic reader.~~ *(done 2026-12-26)*
+47. **Per-site download profiles / rules:** let users save automatic defaults per site (quality, output format, audio format, Private vault, filename template, SponsorBlock, image format) instead of changing options per download.
+48. **Batch link import from `.txt` file:** import a text file of URLs (or paste a multi-line list) into a review sheet where users can pick shared quality/format/schedule and enqueue them all at once.
+49. **Download archive management:** let users import an existing desktop `yt-dlp`/`gallery-dl` `archive.txt`, or inspect and clear saved download archives per site/item.
+50. **Scheduled automatic backups:** auto-export a Comfort backup on a schedule (e.g., weekly) to a chosen SAF folder so history, settings, subscriptions, and logins are backed up automatically.
+51. **Custom Library collections & Music Player playlists:** let users organize videos, photos, and comics into custom collections/tags beyond Favorites and Private, and create custom playlists in the Music Player.
+52. **Post-download automation rules:** optional rules such as auto-compressing videos above a chosen file size threshold or auto-converting downloaded images to a preferred format per site.
 
 ## Features & Enhancements
 - [x] **Instagram File Sizes:** *(done in a914351 — sizes come from the media servers in parallel; shown on the picker/preview Download buttons, track rows and the single-item card, and Instaloader downloads report their total up front)* Add HTTP HEAD requests to instaloader_wrapper.py and gallery_dl_wrapper.py to fetch Content-Length of media files prior to downloading. This will allow the app to display file sizes for Instagram/Reddit links on the preview card and during the active download progress bar.
