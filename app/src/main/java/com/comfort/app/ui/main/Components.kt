@@ -1020,7 +1020,10 @@ fun LightStatusIconsOnSheet() {
  * at ~125 dp/s however short the drag), springs back. Back and the scrim still close it. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun rememberSturdySheetState(minDismissDrag: androidx.compose.ui.unit.Dp = 160.dp): androidx.compose.material3.SheetState {
+fun rememberSturdySheetState(
+    minDismissDrag: androidx.compose.ui.unit.Dp = 160.dp,
+    resetKey: Any? = Unit,
+): androidx.compose.material3.SheetState {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val minDismissDragPx = with(density) { minDismissDrag.toPx() }
     val stateRef = remember { arrayOfNulls<androidx.compose.material3.SheetState>(1) }
@@ -1045,12 +1048,32 @@ fun rememberSturdySheetState(minDismissDrag: androidx.compose.ui.unit.Dp = 160.d
         )
     }
     stateRef[0] = state
-    // Where the sheet sits open, read whenever it comes to rest there.
+    // Where the sheet sits open, read whenever it comes to rest there — and updated if the
+    // sheet grows taller while open (e.g. importing links into a previously short sheet shifts
+    // requireOffset() upward without leaving Expanded).
     androidx.compose.runtime.LaunchedEffect(state) {
-        androidx.compose.runtime.snapshotFlow { state.currentValue to state.isAnimationRunning }.collect { (value, animating) ->
-            if (value == androidx.compose.material3.SheetValue.Expanded && !animating) {
-                runCatching { state.requireOffset() }.getOrNull()?.let { expandedOffset.floatValue = it }
+        androidx.compose.runtime.snapshotFlow {
+            Triple(
+                state.currentValue,
+                state.isAnimationRunning,
+                runCatching { state.requireOffset() }.getOrNull(),
+            )
+        }.collect { (value, animating, offset) ->
+            if (value == androidx.compose.material3.SheetValue.Expanded && !animating && offset != null) {
+                val prev = expandedOffset.floatValue
+                if (prev.isNaN() || offset < prev) {
+                    expandedOffset.floatValue = offset
+                }
+            } else if (value == androidx.compose.material3.SheetValue.Hidden) {
+                expandedOffset.floatValue = Float.NaN
             }
+        }
+    }
+    // Re-sample the resting offset when sheet content changes size (e.g. clearing a long list).
+    androidx.compose.runtime.LaunchedEffect(state, resetKey) {
+        androidx.compose.runtime.withFrameNanos { }
+        if (state.currentValue == androidx.compose.material3.SheetValue.Expanded && !state.isAnimationRunning) {
+            runCatching { state.requireOffset() }.getOrNull()?.let { expandedOffset.floatValue = it }
         }
     }
     return state
