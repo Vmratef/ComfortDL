@@ -348,6 +348,26 @@ object MediaAccess {
     /** Whether this launch has looked for moved files yet (see MediaAccessCard). */
     @Volatile var relinkedThisRun = false
 
+    /** Checks the live database for any finished `.cbz` comic download whose URI is still locked
+     * out or missing — avoids reading a stale Compose `downloads` snapshot right after
+     * [rehomeComicsFromTree] updates Room. */
+    suspend fun anyLockedOutComicsInDb(context: Context): Boolean = withContext(Dispatchers.IO) {
+        val db = com.comfort.app.data.AppDatabase.getDatabase(context).openHelper.readableDatabase
+        db.query("SELECT mediaUri, thumbnailPath, downloadPath FROM downloads WHERE status = 'FINISHED'").use { c ->
+            while (c.moveToNext()) {
+                val mediaUri = c.getString(0)
+                val thumbPath = c.getString(1)
+                val downloadPath = c.getString(2)
+                if (!isComicRow(mediaUri, thumbPath, downloadPath)) continue
+                val uri = mediaUri?.let { runCatching { Uri.parse(it) }.getOrNull() } ?: return@use true
+                if (lockedOut(context, uri) || com.comfort.app.util.MediaStoreHelper.reallyGone(context, uri)) {
+                    return@use true
+                }
+            }
+            false
+        }
+    }
+
     /** Whether any of [downloads]' media files (photos/videos/audio) is on the phone but closed to this app. */
     suspend fun anyLockedOut(context: Context, downloads: List<DownloadEntity>): Boolean = withContext(Dispatchers.IO) {
         downloads.asSequence()
@@ -403,7 +423,7 @@ internal fun MediaAccessCard(downloads: List<DownloadEntity>, modifier: Modifier
         }
         MediaAccess.regenerateMissingComicCovers(context)
         lockedOut = closed && !granted
-        lockedOutComics = MediaAccess.anyLockedOutComics(context, downloads)
+        lockedOutComics = MediaAccess.anyLockedOutComicsInDb(context)
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         MediaAccess.markAsked(context)
@@ -415,9 +435,8 @@ internal fun MediaAccessCard(downloads: List<DownloadEntity>, modifier: Modifier
     }
     val comicsTreeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri ->
         if (treeUri != null) scope.launch {
-            if (MediaAccess.rehomeComicsFromTree(context, treeUri) > 0) {
-                lockedOutComics = MediaAccess.anyLockedOutComics(context, downloads)
-            }
+            MediaAccess.rehomeComicsFromTree(context, treeUri)
+            lockedOutComics = MediaAccess.anyLockedOutComicsInDb(context)
         }
     }
     if (!lockedOut && !lockedOutComics) return
