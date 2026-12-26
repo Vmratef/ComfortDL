@@ -1105,7 +1105,7 @@ internal fun CoverImage(
                         precision(coil.size.Precision.INEXACT)
                         song?.id?.let { memoryCacheKey("cover:$it:$fixedSizePx") }
                     }
-                    placeholderMemoryCacheKey(song?.placeholderKey)
+                    song?.placeholderKey?.takeIf { it.isNotEmpty() }?.let { placeholderMemoryCacheKey(it) }
                 }
             }
             .build()

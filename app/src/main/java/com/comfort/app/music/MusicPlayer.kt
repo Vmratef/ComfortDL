@@ -49,8 +49,9 @@ data class Song(
                 .setAlbumTitle(album)
                 .setArtworkUri(artworkUri)
                 .setExtras(android.os.Bundle().apply {
-                    putString("comfort.file", uri.toString())
-                    (cover as? AudioCover)?.storedArt?.let { putString("comfort.art", it) }
+                    putString(EXTRA_FILE, uri.toString())
+                    (cover as? AudioCover)?.storedArt?.let { putString(EXTRA_STORED_ART, it) }
+                    putString(EXTRA_PLACEHOLDER, placeholderKey)
                 })
                 .build()
         )
@@ -76,12 +77,14 @@ data class Song(
 
         private const val EXTRA_FILE = "comfort.file"
         private const val EXTRA_STORED_ART = "comfort.art"
+        private const val EXTRA_PLACEHOLDER = "comfort.placeholder"
 
         /** A song back from a queued item (see [toMediaItem]). */
         fun from(item: MediaItem): Song {
             val md = item.mediaMetadata
             val file = md.extras?.getString(EXTRA_FILE)
             val storedArt = md.extras?.getString(EXTRA_STORED_ART)
+            val placeholder = md.extras?.getString(EXTRA_PLACEHOLDER) ?: thumbnailCacheKey(item.mediaId)
             return Song(
                 id = item.mediaId,
                 uri = file?.let(Uri::parse) ?: Uri.EMPTY,
@@ -89,7 +92,7 @@ data class Song(
                 artist = md.artist?.toString(),
                 album = md.albumTitle?.toString(),
                 cover = file?.let { AudioCover(it, storedArt) } ?: md.artworkUri,
-                placeholderKey = thumbnailCacheKey(item.mediaId),
+                placeholderKey = placeholder,
                 artworkUri = md.artworkUri,
             )
         }

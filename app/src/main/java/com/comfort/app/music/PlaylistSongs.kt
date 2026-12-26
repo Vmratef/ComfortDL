@@ -9,7 +9,6 @@ import com.comfort.app.data.AppDatabase
 import com.comfort.app.data.DownloadEntity
 import com.comfort.app.data.SavedFile
 import com.comfort.app.util.AudioCover
-import com.comfort.app.util.thumbnailCacheKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -277,9 +276,11 @@ private fun songFromFile(
         title = Song.trackTitle(fallbackTitle, artist),
         artist = artist?.takeIf { it.isNotBlank() } ?: download.artist,
         album = album?.takeIf { it.isNotBlank() } ?: download.album,
-        // Its own embedded cover (the download's thumbnail is the playlist's).
+        // Its own embedded cover (the download's thumbnail is the playlist's — leave
+        // placeholderKey blank so Coil never flashes the playlist cover while the track's
+        // embedded art decodes).
         cover = AudioCover(file, null),
-        placeholderKey = thumbnailCacheKey(download.id),
+        placeholderKey = "",
         artworkUri = uri,
     )
     synchronized(songFileCache) { songFileCache[cacheKey] = song }

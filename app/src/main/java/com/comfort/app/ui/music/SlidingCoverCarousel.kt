@@ -118,7 +118,7 @@ internal fun SlidingCoverCarousel(
                     .size(SlideCoverDecodeSizePx)
                     .precision(Precision.INEXACT)
                     .memoryCacheKey("cover:${neighbor.id}:$SlideCoverDecodeSizePx")
-                    .placeholderMemoryCacheKey(neighbor.placeholderKey)
+                    .apply { neighbor.placeholderKey.takeIf { it.isNotEmpty() }?.let { placeholderMemoryCacheKey(it) } }
                     .build(),
             )
             if (coverBackdrop) {

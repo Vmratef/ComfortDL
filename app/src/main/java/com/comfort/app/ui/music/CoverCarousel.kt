@@ -219,7 +219,7 @@ internal fun CoverCarousel(
                     .size(CoverDecodeSizePx)
                     .precision(Precision.INEXACT)
                     .memoryCacheKey("cover:${neighbor.id}:$CoverDecodeSizePx")
-                    .placeholderMemoryCacheKey(neighbor.placeholderKey)
+                    .apply { neighbor.placeholderKey.takeIf { it.isNotEmpty() }?.let { placeholderMemoryCacheKey(it) } }
                     .build(),
             )
             if (coverBackdrop) {
