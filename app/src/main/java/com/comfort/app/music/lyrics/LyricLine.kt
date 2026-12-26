@@ -413,6 +413,10 @@ class GrowingWord internal constructor(
     val isHeld: Boolean = word.isHeldNote()
 
     private val chars: Int = word.text.length
+    // Cap total left-to-right stagger so long words (8+ letters) carry the wave across every
+    // letter while the word is still being sung instead of trailing far behind.
+    private val stagger: Float =
+        if (chars <= 1) 0f else minOf(GROW_STAGGER, GROW_MAX_TOTAL_STAGGER / (chars - 1))
     private val scalePeak = FloatArray(chars)
     private val shiftPeak = FloatArray(chars)
     private val risePeak = FloatArray(chars)
@@ -459,7 +463,7 @@ class GrowingWord internal constructor(
             shiftPeak[i] = (centre - 0.5f) * 2f * (scale - 1f) * GROW_SHIFT_EM * GROW_SCALE_TRIM
         }
 
-        val last = (chars - 1).coerceAtLeast(0) * GROW_STAGGER + GROW_SPAN
+        val last = (chars - 1).coerceAtLeast(0) * stagger + GROW_SPAN
         restsAtMs = startMs + ((if (isHeld) held else maxOf(held, GROW_MIN_SPAN_MS)) * last).toLong()
     }
 
@@ -478,7 +482,7 @@ class GrowingWord internal constructor(
         // A quick word's letters still take a moment each: run on its own length alone, a
         // 200 ms word's letters popped up and down (choppy once every word swelled).
         val span = (endMs - startMs).toFloat().let { if (isHeld) it.coerceAtLeast(1f) else it.coerceAtLeast(GROW_MIN_SPAN_MS) }
-        val elapsed = positionMs - startMs - charIndex * span * GROW_STAGGER
+        val elapsed = positionMs - startMs - charIndex * span * stagger
         val phase = (elapsed / (span * GROW_SPAN)).coerceIn(0f, 1f)
         val peakScale = scalePeak[charIndex]
         if (!isHeld) {
@@ -591,13 +595,13 @@ private fun smooth(fraction: Float) = fraction * fraction * (3f - 2f * fraction)
 /** Whether this word is held long enough (for its length) to count as a held note. */
 private fun LyricWord.isHeldNote(): Boolean {
     val length = text.length
-    if (length == 0 || length > 7) return false
+    if (length == 0 || length > GROW_MAX_CHARS) return false
     val held = endMs - startMs
     return when {
         length == 1 -> held >= GROW_MIN_SOLO_MS
         length <= 3 -> held >= GROW_MIN_SHORT_MS + (length - 2) * GROW_SHORT_STEP_MS
         length == 4 -> held >= GROW_MIN_FOUR_MS
-        else -> held >= GROW_MIN_LONG_MS && held >= length * GROW_MS_PER_CHAR
+        else -> held >= GROW_MIN_LONG_MS && held >= minOf(length, 8) * GROW_MS_PER_CHAR
     }
 }
 
@@ -606,7 +610,7 @@ private fun LyricWord.canGrow(): Boolean {
     if (length == 0 || length > GROW_MAX_CHARS) return false
     // Every word swells letter by letter, however briefly it's held (how far it swells and
     // glows still comes from how long: see GrowingWord). Not where letters can't move apart.
-    return '-' !in text && text.none { it.isBlockScript() || it.isJoinedScript() }
+    return text.none { it.isBlockScript() || it.isJoinedScript() }
 }
 
 /**
@@ -653,16 +657,17 @@ private const val GROW_MS_PER_CHAR = 90L
 private const val GROW_DECAY_LONG_CHARS = 5
 private const val GROW_DECAY_QUICK_MS = 1_200f
 private const val GROW_DECAY_QUICK_FLOOR_MS = 800f
-private const val GROW_DECAY_LONG = 0.4f
-private const val GROW_DECAY_QUICK = 0.3f
+private const val GROW_DECAY_LONG = 0.2f
+private const val GROW_DECAY_QUICK = 0.2f
 private const val GROW_DECAY_QUICK_TINY = 0.1f
-private const val GROW_DECAY_MAX = 0.7f
+private const val GROW_DECAY_MAX = 0.35f
 
 /**
  * Each letter starts this far — as a share of the word's own length — after the
  * one before it, so the swell travels rather than pulsing.
  */
 private const val GROW_STAGGER = 0.09f
+private const val GROW_MAX_TOTAL_STAGGER = 0.55f
 
 /** The whole move runs half again as long as the word is held. */
 private const val GROW_SPAN = 1.15f
