@@ -171,11 +171,11 @@ fun AppBottomSheet(
     }
 }
 
-/** [base] for a sheet's inside: the sheet colour is surfaceContainerHigh (rich dark charcoal —
- * clearly elevated above pure black without looking washed-out grey), and every container steps
- * subtly above it so cards, chips, and menus keep clean contrast. */
+/** [base] for a sheet's inside: matches the viewer info sheet's near-black surfaceContainerLow
+ * (#0A0A0A on Deep Black), while stepping inner containers subtly above it so cards, chips, and
+ * menus keep clean contrast. */
 internal fun raisedForSheet(base: ColorScheme): ColorScheme {
-    val sheet = base.surfaceContainerHigh
+    val sheet = base.surfaceContainerLow
     fun up(alpha: Float) = base.onSurface.copy(alpha = alpha).compositeOver(sheet)
     return base.copy(
         surface = sheet,

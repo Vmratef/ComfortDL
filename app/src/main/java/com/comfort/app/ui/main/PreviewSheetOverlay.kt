@@ -363,7 +363,7 @@ internal fun PreviewSheetOverlayHost(
                     // below — this is what actually makes the drag look like it's moving the
                     // sheet, rather than just quietly counting distance toward a threshold.
                     .offset { IntOffset(0, dragOffsetPx.roundToInt()) }
-                    .fillBelow(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .fillBelow(MaterialTheme.colorScheme.surfaceContainerLow)
                     // A drag anywhere on the panel — not just the handle — needs to be caught here
                     // and not just on the handle: reproduced live, dragging down from elsewhere on
                     // the panel fell straight through to the outer ModalBottomSheet's own
@@ -391,8 +391,8 @@ internal fun PreviewSheetOverlayHost(
                         )
                     },
                 shape = com.comfort.app.theme.SheetTopShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 6.dp,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                tonalElevation = 0.dp,
             ) {
                 // navigationBarsPadding() grows this Column (and so the Surface wrapping it,
                 // which sizes to its content) by the nav-bar's own height — without it the panel

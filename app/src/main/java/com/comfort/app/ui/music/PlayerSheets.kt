@@ -312,7 +312,7 @@ private fun SheetSurface(
             .heightIn(max = maxSheet)
             .onSizeChanged { onHeight(it.height) }
             .offset { IntOffset(0, offset().roundToInt()) }
-            .fillBelow(MaterialTheme.colorScheme.surfaceContainer)
+            .fillBelow(MaterialTheme.colorScheme.surfaceContainerLow)
             .graphicsLayer {
                 val p = backProgress
                 scaleX = 1f - 0.1f * p
@@ -320,7 +320,7 @@ private fun SheetSurface(
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
             }
             .clip(com.comfort.app.theme.SheetTopShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .then(if (interactive) Modifier.animateContentSize() else Modifier)
             .drawWithContent {
                 drawContent()
