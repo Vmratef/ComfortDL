@@ -1930,4 +1930,26 @@
         <item quantity="one">%d şarkı</item>
         <item quantity="other">%d şarkı</item>
     </plurals>
+    <string name="post_rules_title">İndirme sonrası otomasyon</string>
+    <string name="post_rules_subtitle">Büyük videoları otomatik sıkıştır ve siteye göre görselleri dönüştür</string>
+    <string name="post_rules_compress_title">Büyük videoları otomatik sıkıştır</string>
+    <string name="post_rules_compress_subtitle">Seçilen boyutun üzerindeki indirilen videoları küçült</string>
+    <string name="post_rules_compress_threshold">Şundan büyük videoları sıkıştır</string>
+    <string name="post_rules_compress_resolution">Hedef çözünürlük</string>
+    <string name="post_rules_mb_value">%d MB</string>
+    <string name="post_rules_replace_original">Orijinal dosyayı değiştir</string>
+    <string name="post_rules_replace_original_subtitle">İkisini de tutmak yerine yalnızca daha küçük kopyayı kaydet</string>
+    <string name="post_rules_image_convert_title">Sabit görselleri otomatik dönüştür</string>
+    <string name="post_rules_image_convert_subtitle">İndirilen fotoğrafları otomatik dönüştür; hareketli GIF ve WebP korunur</string>
+    <string name="post_rules_site_overrides">Siteye özel kurallar</string>
+    <string name="post_rules_inherit">Genel</string>
+    <string name="post_rules_keep_original">Orijinali koru</string>
+    <string name="post_rules_images_to_x">Görseller → %s</string>
+    <string name="post_rules_compress_on">Sıkıştırma açık</string>
+    <string name="post_rules_compress_off">Sıkıştırma kapalı</string>
+    <string name="post_rules_compressing">Video sıkıştırılıyor…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="one">%d kural etkin</item>
+        <item quantity="other">%d kural etkin</item>
+    </plurals>
 </resources>

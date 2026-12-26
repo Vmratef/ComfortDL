@@ -2138,4 +2138,30 @@
         <item quantity="many">%d أغنية</item>
         <item quantity="other">%d أغنية</item>
     </plurals>
+    <string name="post_rules_title">أتمتة ما بعد التنزيل</string>
+    <string name="post_rules_subtitle">ضغط الفيديوهات الكبيرة تلقائيًا وتحويل الصور لكل موقع</string>
+    <string name="post_rules_compress_title">ضغط الفيديوهات الكبيرة تلقائيًا</string>
+    <string name="post_rules_compress_subtitle">تصغير الفيديوهات التي تتجاوز الحجم المحدد</string>
+    <string name="post_rules_compress_threshold">ضغط الفيديوهات الأكبر من</string>
+    <string name="post_rules_compress_resolution">الدقة المستهدفة</string>
+    <string name="post_rules_mb_value">%d ميجابايت</string>
+    <string name="post_rules_replace_original">استبدال الملف الأصلي</string>
+    <string name="post_rules_replace_original_subtitle">حفظ النسخة الأصغر فقط بدلًا من الاحتفاظ بكلا الملفين</string>
+    <string name="post_rules_image_convert_title">تحويل الصور الثابتة تلقائيًا</string>
+    <string name="post_rules_image_convert_subtitle">تحويل الصور المنزّلة تلقائيًا؛ مع إبقاء صور GIF وWebP المتحركة كما هي</string>
+    <string name="post_rules_site_overrides">قواعد حسب الموقع</string>
+    <string name="post_rules_inherit">عام</string>
+    <string name="post_rules_keep_original">إبقاء الأصل</string>
+    <string name="post_rules_images_to_x">الصور ← %s</string>
+    <string name="post_rules_compress_on">الضغط مفعّل</string>
+    <string name="post_rules_compress_off">الضغط متوقف</string>
+    <string name="post_rules_compressing">جارٍ ضغط الفيديو…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="zero">%d قاعدة نشطة</item>
+        <item quantity="one">قاعدة واحدة نشطة</item>
+        <item quantity="two">قاعدتان نشطتان</item>
+        <item quantity="few">%d قواعد نشطة</item>
+        <item quantity="many">%d قاعدة نشطة</item>
+        <item quantity="other">%d قاعدة نشطة</item>
+    </plurals>
 </resources>

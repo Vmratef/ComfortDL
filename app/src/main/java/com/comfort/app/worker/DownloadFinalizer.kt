@@ -354,14 +354,53 @@ internal suspend fun DownloadWorker.postProcessMediaFile(run: DownloadRunContext
 // [firstOfDownload]: the download's first file, whose thumbnail is the Library's.
 private suspend fun DownloadWorker.saveFile(run: DownloadRunContext, original: File, isAudioFile: Boolean, firstOfDownload: Boolean = false, position: Int = 0) {
     val originalSize = original.length()
-    var candidate = when (run.imageSaveFormat) {
+    val postConfig = com.comfort.app.data.PostDownloadRules.load(applicationContext)
+    val effectiveImageFormat = com.comfort.app.data.PostDownloadRules.resolveImageFormat(
+        url = run.url,
+        explicitDownloadFormat = run.imageSaveFormat,
+        config = postConfig,
+    )
+    var candidate = when (effectiveImageFormat) {
         com.comfort.app.data.ImageSaveFormat.JPG,
         com.comfort.app.data.ImageSaveFormat.PNG,
         com.comfort.app.data.ImageSaveFormat.WEBP,
-        -> ImageConverter.convertImage(original, run.imageSaveFormat)
+        -> ImageConverter.convertImage(original, effectiveImageFormat)
         com.comfort.app.data.ImageSaveFormat.CBZ -> original
-        com.comfort.app.data.ImageSaveFormat.ORIGINAL ->
-            if (GalleryDlPreferences.isWebpToJpg(applicationContext)) ImageConverter.webpToJpg(original) else original
+        com.comfort.app.data.ImageSaveFormat.ORIGINAL -> {
+            val skipWebpToJpg = com.comfort.app.data.PostDownloadRules.siteExplicitlyKeepsOriginalImage(run.url, postConfig)
+            if (!skipWebpToJpg && GalleryDlPreferences.isWebpToJpg(applicationContext)) ImageConverter.webpToJpg(original) else original
+        }
+    }
+    var extraCompressedCopy: File? = null
+    if (!isAudioFile && candidate.extension.lowercase() in GIF_SOURCE_EXTENSIONS) {
+        val compressRule = com.comfort.app.data.PostDownloadRules.resolveVideoCompress(run.url, postConfig)
+        if (compressRule.matchesSize(candidate.length())) {
+            com.comfort.app.data.DownloadNotes.set(run.downloadId, applicationContext.getString(R.string.post_rules_compressing))
+            val beforeBytes = candidate.length()
+            val compressed = try {
+                com.comfort.app.util.VideoCompressor.compressFile(
+                    context = applicationContext,
+                    input = candidate,
+                    target = compressRule.targetHeight,
+                )
+            } finally {
+                com.comfort.app.data.DownloadNotes.clear(run.downloadId)
+            }
+            if (compressed != null) {
+                val afterBytes = compressed.length()
+                DownloadLog.line(
+                    applicationContext,
+                    run.downloadId,
+                    "auto-compressed ${candidate.name} (${beforeBytes / (1024 * 1024)} MB -> ${afterBytes / (1024 * 1024)} MB at ${compressRule.targetHeight}p)",
+                )
+                if (compressRule.replaceOriginal) {
+                    candidate.delete()
+                    candidate = compressed
+                } else {
+                    extraCompressedCopy = compressed
+                }
+            }
+        }
     }
     // Saved under its longer name when the engine's was shortened (savedNames); put
     // back if it doesn't make it to the gallery, for the sweep's second try.
@@ -387,6 +426,12 @@ private suspend fun DownloadWorker.saveFile(run: DownloadRunContext, original: F
     val savedUri = MediaStoreHelper.saveMediaToGallery(
         applicationContext, candidate, forceAudioMime = isAudioFile, savedAt = savedAt, subPath = subPath, private = run.isPrivate,
     )
+    extraCompressedCopy?.let { extra ->
+        if (savedUri != null) {
+            runCatching { MediaStoreHelper.saveMediaToGallery(applicationContext, extra, savedAt = savedAt, subPath = subPath, private = run.isPrivate) }
+        }
+        extra.delete()
+    }
     val savedName = if (savedUri == null) null else runCatching {
         applicationContext.contentResolver.query(
             savedUri, arrayOf(android.provider.MediaStore.MediaColumns.DISPLAY_NAME), null, null, null,

@@ -578,6 +578,9 @@ internal fun ProcessingSettingsScreen(onBack: () -> Unit, highlightKey: String? 
         // Manga and comic chapters as one .cbz each (ComicSettings).
         item { ComicsSection() }
 
+        // Post-download automation rules (#52): auto-compress large videos & per-site image conversion.
+        item { PostDownloadRulesSection() }
+
         item {
             SettingsSection(title = stringResource(R.string.music_downloads), icon = Icons.Outlined.MusicNote) {
                 // The whole setting (title, text, choices) lights up when Settings search jumps here.

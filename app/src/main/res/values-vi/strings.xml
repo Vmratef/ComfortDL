@@ -1879,4 +1879,25 @@
     <plurals name="playlist_songs_count">
         <item quantity="other">%d bài hát</item>
     </plurals>
+    <string name="post_rules_title">Tự động hóa sau khi tải</string>
+    <string name="post_rules_subtitle">Tự nén video dung lượng lớn và đổi định dạng ảnh theo từng trang</string>
+    <string name="post_rules_compress_title">Tự nén video dung lượng lớn</string>
+    <string name="post_rules_compress_subtitle">Thu nhỏ video tải về vượt quá dung lượng đã chọn</string>
+    <string name="post_rules_compress_threshold">Nén video lớn hơn</string>
+    <string name="post_rules_compress_resolution">Độ phân giải mục tiêu</string>
+    <string name="post_rules_mb_value">%d MB</string>
+    <string name="post_rules_replace_original">Thay thế tệp gốc</string>
+    <string name="post_rules_replace_original_subtitle">Chỉ lưu bản nhẹ hơn thay vì giữ cả hai tệp</string>
+    <string name="post_rules_image_convert_title">Tự chuyển đổi ảnh tĩnh</string>
+    <string name="post_rules_image_convert_subtitle">Tự đổi định dạng ảnh tải về; giữ nguyên GIF và WebP động</string>
+    <string name="post_rules_site_overrides">Quy tắc theo trang web</string>
+    <string name="post_rules_inherit">Chung</string>
+    <string name="post_rules_keep_original">Giữ nguyên gốc</string>
+    <string name="post_rules_images_to_x">Ảnh → %s</string>
+    <string name="post_rules_compress_on">Bật nén</string>
+    <string name="post_rules_compress_off">Tắt nén</string>
+    <string name="post_rules_compressing">Đang nén video…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="other">%d quy tắc đang bật</item>
+    </plurals>
 </resources>

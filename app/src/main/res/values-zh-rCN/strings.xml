@@ -1879,4 +1879,25 @@
     <plurals name="playlist_songs_count">
         <item quantity="other">%d 首歌曲</item>
     </plurals>
+    <string name="post_rules_title">下载后自动化</string>
+    <string name="post_rules_subtitle">按站点自动压缩大视频并转换图片格式</string>
+    <string name="post_rules_compress_title">自动压缩大视频</string>
+    <string name="post_rules_compress_subtitle">缩小超过指定大小的已下载视频</string>
+    <string name="post_rules_compress_threshold">压缩大于以下大小的视频</string>
+    <string name="post_rules_compress_resolution">目标分辨率</string>
+    <string name="post_rules_mb_value">%d MB</string>
+    <string name="post_rules_replace_original">替换原文件</string>
+    <string name="post_rules_replace_original_subtitle">仅保留压缩后的较小副本，不保留两份</string>
+    <string name="post_rules_image_convert_title">自动转换静态图片</string>
+    <string name="post_rules_image_convert_subtitle">自动转换已下载的照片；保留动态 GIF 和 WebP</string>
+    <string name="post_rules_site_overrides">按站点规则</string>
+    <string name="post_rules_inherit">全局</string>
+    <string name="post_rules_keep_original">保留原格式</string>
+    <string name="post_rules_images_to_x">图片 → %s</string>
+    <string name="post_rules_compress_on">开启压缩</string>
+    <string name="post_rules_compress_off">关闭压缩</string>
+    <string name="post_rules_compressing">正在压缩视频…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="other">已启用 %d 条规则</item>
+    </plurals>
 </resources>

@@ -1930,4 +1930,26 @@
         <item quantity="one">%d آهنگ</item>
         <item quantity="other">%d آهنگ</item>
     </plurals>
+    <string name="post_rules_title">قوانین پس از دانلود</string>
+    <string name="post_rules_subtitle">فشرده‌سازی خودکار ویدیوهای حجیم و تبدیل تصویر برای هر سایت</string>
+    <string name="post_rules_compress_title">فشرده‌سازی خودکار ویدیوهای حجیم</string>
+    <string name="post_rules_compress_subtitle">کاهش حجم ویدیوهای دانلودشده بالاتر از اندازه انتخابی</string>
+    <string name="post_rules_compress_threshold">فشرده‌سازی ویدیوهای بزرگ‌تر از</string>
+    <string name="post_rules_compress_resolution">کیفیت هدف</string>
+    <string name="post_rules_mb_value">%d مگابایت</string>
+    <string name="post_rules_replace_original">جایگزینی فایل اصلی</string>
+    <string name="post_rules_replace_original_subtitle">ذخیره نسخه کوچک‌تر به جای نگه‌داشتن هر دو فایل</string>
+    <string name="post_rules_image_convert_title">تبدیل خودکار تصاویر ثابت</string>
+    <string name="post_rules_image_convert_subtitle">تبدیل خودکار عکس‌های دانلودشده؛ GIF و WebP متحرک دست‌نخورده می‌مانند</string>
+    <string name="post_rules_site_overrides">قوانین هر سایت</string>
+    <string name="post_rules_inherit">سراسری</string>
+    <string name="post_rules_keep_original">حفظ نسخه اصلی</string>
+    <string name="post_rules_images_to_x">تصاویر ← %s</string>
+    <string name="post_rules_compress_on">فشرده‌سازی روشن</string>
+    <string name="post_rules_compress_off">فشرده‌سازی خاموش</string>
+    <string name="post_rules_compressing">در حال فشرده‌سازی ویدیو…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="one">%d قانون فعال</item>
+        <item quantity="other">%d قانون فعال</item>
+    </plurals>
 </resources>

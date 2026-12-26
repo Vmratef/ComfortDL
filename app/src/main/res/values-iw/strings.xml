@@ -1982,4 +1982,27 @@
         <item quantity="two">%d שירים</item>
         <item quantity="other">%d שירים</item>
     </plurals>
+    <string name="post_rules_title">אוטומציה לאחר הורדה</string>
+    <string name="post_rules_subtitle">דחוס סרטונים גדולים אוטומטית והמר תמונות לפי אתר</string>
+    <string name="post_rules_compress_title">דחוס סרטונים גדולים אוטומטית</string>
+    <string name="post_rules_compress_subtitle">הקטן סרטונים שהורדו מעל גודל מסוים</string>
+    <string name="post_rules_compress_threshold">דחוס סרטונים גדולים מ-</string>
+    <string name="post_rules_compress_resolution">רזולוציית יעד</string>
+    <string name="post_rules_mb_value">%d MB</string>
+    <string name="post_rules_replace_original">החלף את הקובץ המקורי</string>
+    <string name="post_rules_replace_original_subtitle">שמור רק את העותק הקטן יותר במקום את שניהם</string>
+    <string name="post_rules_image_convert_title">המר תמונות סטילס אוטומטית</string>
+    <string name="post_rules_image_convert_subtitle">המר תמונות שהורדו אוטומטית; קובצי GIF ו-WebP מונפשים נשמרים</string>
+    <string name="post_rules_site_overrides">כללים לפי אתר</string>
+    <string name="post_rules_inherit">כללי</string>
+    <string name="post_rules_keep_original">שמור מקור</string>
+    <string name="post_rules_images_to_x">תמונות ← %s</string>
+    <string name="post_rules_compress_on">דחיסה פעילה</string>
+    <string name="post_rules_compress_off">דחיסה כבויה</string>
+    <string name="post_rules_compressing">דוחס סרטון…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="one">כלל אחד פעיל</item>
+        <item quantity="two">%d כללים פעילים</item>
+        <item quantity="other">%d כללים פעילים</item>
+    </plurals>
 </resources>

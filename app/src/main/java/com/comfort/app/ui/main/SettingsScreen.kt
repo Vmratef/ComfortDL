@@ -319,6 +319,7 @@ internal val SUBPAGE_SEARCH_INDEX = listOf(
     SubpageSearchEntry(R.string.format_id_override, R.string.yt_dlp_only_a_raw_format, SettingsRoute.PROCESSING),
     SubpageSearchEntry(R.string.music_tags, R.string.music_tags_subtitle, SettingsRoute.PROCESSING),
     SubpageSearchEntry(R.string.save_chapters_as_cbz, R.string.save_chapters_as_cbz_subtitle, SettingsRoute.PROCESSING),
+    SubpageSearchEntry(R.string.post_rules_title, R.string.post_rules_subtitle, SettingsRoute.PROCESSING),
 
     // Advanced
     SubpageSearchEntry(R.string.extra_arguments, R.string.raw_gallery_dl_command_line_arguments, SettingsRoute.UPDATES),

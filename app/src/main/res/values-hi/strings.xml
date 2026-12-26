@@ -1930,4 +1930,26 @@
         <item quantity="one">%d गाना</item>
         <item quantity="other">%d गाने</item>
     </plurals>
+    <string name="post_rules_title">डाउनलोड के बाद ऑटोमेशन</string>
+    <string name="post_rules_subtitle">बड़े वीडियो अपने आप कंप्रेस करें और हर साइट के लिए इमेज बदलें</string>
+    <string name="post_rules_compress_title">बड़े वीडियो अपने आप कंप्रेस करें</string>
+    <string name="post_rules_compress_subtitle">चुने गए आकार से बड़े डाउनलोड वीडियो छोटा करें</string>
+    <string name="post_rules_compress_threshold">इससे बड़े वीडियो कंप्रेस करें</string>
+    <string name="post_rules_compress_resolution">लक्ष्य रिज़ॉल्यूशन</string>
+    <string name="post_rules_mb_value">%d MB</string>
+    <string name="post_rules_replace_original">मूल फ़ाइल बदलें</string>
+    <string name="post_rules_replace_original_subtitle">दोनों रखने के बजाय केवल छोटी कॉपी सहेजें</string>
+    <string name="post_rules_image_convert_title">स्थिर इमेज अपने आप बदलें</string>
+    <string name="post_rules_image_convert_subtitle">डाउनलोड फ़ोटो अपने आप बदलें; एनिमेटेड GIF और WebP वैसे ही रहते हैं</string>
+    <string name="post_rules_site_overrides">प्रति-साइट नियम</string>
+    <string name="post_rules_inherit">ग्लोबल</string>
+    <string name="post_rules_keep_original">मूल रखें</string>
+    <string name="post_rules_images_to_x">इमेज → %s</string>
+    <string name="post_rules_compress_on">कंप्रेस चालू</string>
+    <string name="post_rules_compress_off">कंप्रेस बंद</string>
+    <string name="post_rules_compressing">वीडियो कंप्रेस हो रहा है…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="one">%d नियम सक्रिय</item>
+        <item quantity="other">%d नियम सक्रिय</item>
+    </plurals>
 </resources>

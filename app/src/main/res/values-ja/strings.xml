@@ -1879,4 +1879,25 @@
     <plurals name="playlist_songs_count">
         <item quantity="other">%d 曲</item>
     </plurals>
+    <string name="post_rules_title">ダウンロード後の自動化</string>
+    <string name="post_rules_subtitle">大きな動画の自動圧縮やサイト別の画像変換</string>
+    <string name="post_rules_compress_title">大きな動画を自動圧縮</string>
+    <string name="post_rules_compress_subtitle">指定サイズを超える動画を自動で小さくします</string>
+    <string name="post_rules_compress_threshold">圧縮する動画サイズの下限</string>
+    <string name="post_rules_compress_resolution">目標解像度</string>
+    <string name="post_rules_mb_value">%d MB</string>
+    <string name="post_rules_replace_original">元のファイルを置き換える</string>
+    <string name="post_rules_replace_original_subtitle">両方残さず、圧縮後のファイルのみ保存します</string>
+    <string name="post_rules_image_convert_title">静止画を自動変換</string>
+    <string name="post_rules_image_convert_subtitle">ダウンロードした画像を自動変換します（アニメーション GIF・WebP は保持）</string>
+    <string name="post_rules_site_overrides">サイト別ルール</string>
+    <string name="post_rules_inherit">全体設定</string>
+    <string name="post_rules_keep_original">元の形式を保持</string>
+    <string name="post_rules_images_to_x">画像 → %s</string>
+    <string name="post_rules_compress_on">圧縮オン</string>
+    <string name="post_rules_compress_off">圧縮オフ</string>
+    <string name="post_rules_compressing">動画を圧縮中…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="other">%d 件のルールが有効</item>
+    </plurals>
 </resources>

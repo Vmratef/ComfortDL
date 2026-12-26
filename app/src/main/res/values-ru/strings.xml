@@ -2034,4 +2034,28 @@
         <item quantity="many">%d треков</item>
         <item quantity="other">%d треков</item>
     </plurals>
+    <string name="post_rules_title">Автоматизация после загрузки</string>
+    <string name="post_rules_subtitle">Автосжатие больших видео и конвертация изображений по сайтам</string>
+    <string name="post_rules_compress_title">Автосжатие больших видео</string>
+    <string name="post_rules_compress_subtitle">Уменьшать скачанные видео крупнее выбранного размера</string>
+    <string name="post_rules_compress_threshold">Сжимать видео больше</string>
+    <string name="post_rules_compress_resolution">Целевое разрешение</string>
+    <string name="post_rules_mb_value">%d МБ</string>
+    <string name="post_rules_replace_original">Заменять исходный файл</string>
+    <string name="post_rules_replace_original_subtitle">Сохранять только сжатую копию, не оставляя оба файла</string>
+    <string name="post_rules_image_convert_title">Автоконвертация изображений</string>
+    <string name="post_rules_image_convert_subtitle">Автоматически конвертировать скачанные фото; анимированные GIF и WebP сохраняются</string>
+    <string name="post_rules_site_overrides">Правила по сайтам</string>
+    <string name="post_rules_inherit">Общие</string>
+    <string name="post_rules_keep_original">Как в оригинале</string>
+    <string name="post_rules_images_to_x">Фото → %s</string>
+    <string name="post_rules_compress_on">Сжатие вкл.</string>
+    <string name="post_rules_compress_off">Сжатие выкл.</string>
+    <string name="post_rules_compressing">Сжатие видео…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="one">Активно %d правило</item>
+        <item quantity="few">Активно %d правила</item>
+        <item quantity="many">Активно %d правил</item>
+        <item quantity="other">Активно %d правил</item>
+    </plurals>
 </resources>

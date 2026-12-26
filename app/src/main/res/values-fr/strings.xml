@@ -1981,4 +1981,26 @@
         <item quantity="one">%d titre</item>
         <item quantity="other">%d titres</item>
     </plurals>
+    <string name="post_rules_title">Automatisation post-téléchargement</string>
+    <string name="post_rules_subtitle">Compresser les grandes vidéos et convertir les images par site automatiquement</string>
+    <string name="post_rules_compress_title">Compresser les grandes vidéos</string>
+    <string name="post_rules_compress_subtitle">Réduire les vidéos téléchargées au-delà d\'une taille choisie</string>
+    <string name="post_rules_compress_threshold">Compresser les vidéos dépassant</string>
+    <string name="post_rules_compress_resolution">Résolution cible</string>
+    <string name="post_rules_mb_value">%d Mo</string>
+    <string name="post_rules_replace_original">Remplacer le fichier original</string>
+    <string name="post_rules_replace_original_subtitle">Enregistrer uniquement la copie plus légère au lieu de garder les deux</string>
+    <string name="post_rules_image_convert_title">Convertir les images fixes</string>
+    <string name="post_rules_image_convert_subtitle">Convertit automatiquement les photos ; les GIF et WebP animés sont conservés</string>
+    <string name="post_rules_site_overrides">Règles par site</string>
+    <string name="post_rules_inherit">Global</string>
+    <string name="post_rules_keep_original">Garder l\'original</string>
+    <string name="post_rules_images_to_x">Images → %s</string>
+    <string name="post_rules_compress_on">Compression activée</string>
+    <string name="post_rules_compress_off">Compression désactivée</string>
+    <string name="post_rules_compressing">Compression de la vidéo…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="one">%d règle active</item>
+        <item quantity="other">%d règles actives</item>
+    </plurals>
 </resources>

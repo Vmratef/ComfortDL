@@ -1981,4 +1981,26 @@
         <item quantity="one">%d canción</item>
         <item quantity="other">%d canciones</item>
     </plurals>
+    <string name="post_rules_title">Automatización tras descargar</string>
+    <string name="post_rules_subtitle">Comprime videos grandes y convierte imágenes por sitio automáticamente</string>
+    <string name="post_rules_compress_title">Comprimir videos grandes automáticamente</string>
+    <string name="post_rules_compress_subtitle">Reduce los videos descargados que superen el tamaño elegido</string>
+    <string name="post_rules_compress_threshold">Comprimir videos mayores de</string>
+    <string name="post_rules_compress_resolution">Resolución objetivo</string>
+    <string name="post_rules_mb_value">%d MB</string>
+    <string name="post_rules_replace_original">Reemplazar archivo original</string>
+    <string name="post_rules_replace_original_subtitle">Guarda solo la copia más pequeña en lugar de conservar ambos</string>
+    <string name="post_rules_image_convert_title">Convertir imágenes fijas automáticamente</string>
+    <string name="post_rules_image_convert_subtitle">Convierte fotos descargadas automáticamente; los GIF y WebP animados se conservan</string>
+    <string name="post_rules_site_overrides">Reglas por sitio</string>
+    <string name="post_rules_inherit">Global</string>
+    <string name="post_rules_keep_original">Conservar original</string>
+    <string name="post_rules_images_to_x">Imágenes → %s</string>
+    <string name="post_rules_compress_on">Compresión activada</string>
+    <string name="post_rules_compress_off">Compresión desactivada</string>
+    <string name="post_rules_compressing">Comprimiendo video…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="one">%d regla activa</item>
+        <item quantity="other">%d reglas activas</item>
+    </plurals>
 </resources>

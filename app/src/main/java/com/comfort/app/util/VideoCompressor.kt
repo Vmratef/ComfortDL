@@ -158,6 +158,75 @@ object VideoCompressor {
         }
     }
 
+    /** Re-encodes a local staging video [input] to at most [target] (short side, px) without
+     * upscaling, writing a sibling `.mp4` next to [input]. Returns the new file only when ffmpeg
+     * succeeds AND the compressed file is strictly smaller than [input]; otherwise cleans up and
+     * returns null so the caller keeps the original untouched. */
+    suspend fun compressFile(
+        context: Context,
+        input: File,
+        target: Int,
+        onProgress: (Float) -> Unit = {},
+    ): File? = withContext(Dispatchers.IO) {
+        if (!input.isFile || input.length() <= 0L) return@withContext null
+        val ffmpeg = FfmpegRuntime.getExecutablePath(context) ?: return@withContext null
+        val info = info(context, Uri.fromFile(input)) ?: return@withContext null
+        if (info.shortSide <= 0 || info.width <= 0 || info.height <= 0) return@withContext null
+        val effectiveTarget = minOf(target, info.shortSide).coerceAtLeast(144)
+        val output = File(input.parentFile, "${input.nameWithoutExtension} (${effectiveTarget}p).mp4")
+        if (output.absolutePath == input.absolutePath) return@withContext null
+        output.delete()
+        try {
+            val scale = if (info.width >= info.height) "scale=-2:$effectiveTarget" else "scale=$effectiveTarget:-2"
+            val kbps = videoKbps(info, target)
+            val cmd = listOf(
+                ffmpeg, "-hide_banner", "-nostats", "-y", "-i", input.absolutePath,
+                "-map", "0:v:0", "-map", "0:a:0?",
+                "-vf", "$scale,crop=trunc(iw/16)*16:trunc(ih/16)*16",
+                "-c:v", "h264_mediacodec", "-b:v", "${kbps}k", "-pix_fmt", "nv12",
+                "-c:a", "aac", "-b:a", "${AUDIO_KBPS}k",
+                "-movflags", "+faststart",
+                "-progress", "pipe:1",
+                output.absolutePath,
+            )
+            val process = ProcessBuilder(cmd).redirectErrorStream(false).apply {
+                environment().remove("LD_LIBRARY_PATH")
+            }.start()
+            val errors = StringBuilder()
+            val errReader = Thread {
+                runCatching { process.errorStream.bufferedReader().forEachLine { if (errors.length < 4000) errors.appendLine(it) } }
+            }.apply { start() }
+            try {
+                process.inputStream.bufferedReader().useLines { lines ->
+                    for (line in lines) {
+                        coroutineContext.ensureActive()
+                        if (line.startsWith("out_time_us=") && info.durationMs > 0) {
+                            val us = line.substringAfter('=').toLongOrNull() ?: continue
+                            onProgress((us / 1000f / info.durationMs).coerceIn(0f, 1f))
+                        }
+                    }
+                }
+                val code = process.waitFor()
+                errReader.join(2000)
+                if (code != 0 || !output.isFile || output.length() <= 0L || output.length() >= input.length()) {
+                    if (code != 0) {
+                        android.util.Log.w("VideoCompressor", "auto-compress exited $code: ${errors.takeLast(1500)}")
+                    }
+                    output.delete()
+                    return@withContext null
+                }
+            } finally {
+                process.destroy()
+            }
+            onProgress(1f)
+            output
+        } catch (e: Throwable) {
+            output.delete()
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            null
+        }
+    }
+
     private fun queryName(context: Context, uri: Uri): String? = runCatching {
         context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null }

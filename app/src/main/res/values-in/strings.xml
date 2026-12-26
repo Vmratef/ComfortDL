@@ -1910,4 +1910,25 @@
     <plurals name="playlist_songs_count">
         <item quantity="other">%d lagu</item>
     </plurals>
+    <string name="post_rules_title">Otomatisasi pasca-unduh</string>
+    <string name="post_rules_subtitle">Kompres video besar otomatis dan ubah format gambar per situs</string>
+    <string name="post_rules_compress_title">Kompres video besar otomatis</string>
+    <string name="post_rules_compress_subtitle">Perkecil video yang diunduh di atas ukuran tertentu</string>
+    <string name="post_rules_compress_threshold">Kompres video lebih besar dari</string>
+    <string name="post_rules_compress_resolution">Resolusi target</string>
+    <string name="post_rules_mb_value">%d MB</string>
+    <string name="post_rules_replace_original">Ganti file asli</string>
+    <string name="post_rules_replace_original_subtitle">Simpan salinan yang lebih kecil saja alih-alih menyimpan keduanya</string>
+    <string name="post_rules_image_convert_title">Ubah gambar diam otomatis</string>
+    <string name="post_rules_image_convert_subtitle">Ubah foto yang diunduh otomatis; GIF dan WebP animasi tetap utuh</string>
+    <string name="post_rules_site_overrides">Aturan per situs</string>
+    <string name="post_rules_inherit">Global</string>
+    <string name="post_rules_keep_original">Simpan asli</string>
+    <string name="post_rules_images_to_x">Gambar → %s</string>
+    <string name="post_rules_compress_on">Kompres aktif</string>
+    <string name="post_rules_compress_off">Kompres nonaktif</string>
+    <string name="post_rules_compressing">Mengompres video…</string>
+    <plurals name="post_rules_active_count">
+        <item quantity="other">%d aturan aktif</item>
+    </plurals>
 </resources>
