@@ -76,7 +76,8 @@ object PythonRuntime {
     // Which app install the wrapper scripts were copied from (versionCode + install time).
     private const val SCRIPTS_MARKER = "scripts.txt"
     private val SCRIPTS = listOf(
-        "gallery_dl_wrapper.py", "yt_dlp_wrapper.py", "spotify_wrapper.py", "instaloader_wrapper.py",
+        "gallery_dl_wrapper.py", "yt_dlp_wrapper.py", "yt_dlp_patches.py", "yt_dlp_postprocessors.py",
+        "yt_dlp_extras.py", "yt_dlp_listing.py", "spotify_wrapper.py", "instaloader_wrapper.py",
         "py_server.py", "net_resilience.py", "comfort_events.py", "engine_sites.py", "lyrics.py", "music_tags.py", "cacert.pem",
         "custom_names.py", "engine_check.py", "browser_tls.py",
     )
