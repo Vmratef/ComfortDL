@@ -56,7 +56,7 @@
 46. ~~**Restored CBZ downloads missing thumbnails and failing to open:** after restoring a backup into a fresh install, `.cbz` downloads don't show their cover thumbnails and don't open in the comic reader.~~ *(done 2026-12-26)*
 47. ~~**Per-site download profiles / rules:** let users save automatic defaults per site (quality, output format, audio format, Private vault, filename template, SponsorBlock, image format) instead of changing options per download.~~ *(done 2026-12-26)*
 48. ~~**Batch link import from `.txt` file:** import a text file of URLs (or paste a multi-line list) into a review sheet where users can pick shared quality/format/schedule and enqueue them all at once.~~ *(done 2026-12-26)*
-49. **Download archive management:** let users import an existing desktop `yt-dlp`/`gallery-dl` `archive.txt`, or inspect and clear saved download archives per site/item.
+49. ~~**Download archive management:** let users import an existing desktop `yt-dlp`/`gallery-dl` `archive.txt`, or inspect and clear saved download archives per site/item.~~ *(done 2026-12-26)*
 50. **Scheduled automatic backups:** auto-export a Comfort backup on a schedule (e.g., weekly) to a chosen SAF folder so history, settings, subscriptions, and logins are backed up automatically.
 51. **Custom Library collections & Music Player playlists:** let users organize videos, photos, and comics into custom collections/tags beyond Favorites and Private, and create custom playlists in the Music Player.
 52. **Post-download automation rules:** optional rules such as auto-compressing videos above a chosen file size threshold or auto-converting downloaded images to a preferred format per site.
