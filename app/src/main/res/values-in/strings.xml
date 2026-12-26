@@ -1418,6 +1418,9 @@
     <string name="media_access_title">Tampilkan unduhan yang dipulihkan</string>
     <string name="media_access_body">Unduhan ini disimpan oleh instalasi Comfort sebelumnya, jadi Android menutupnya untuk instalasi ini. Izinkan akses ke foto, video, dan musik untuk membukanya di sini.</string>
     <string name="media_access_allow">Izinkan akses</string>
+    <string name="comics_access_title">Tampilkan komik yang dipulihkan</string>
+    <string name="comics_access_body">Android tetap mengunci file .cbz dari instalasi sebelumnya meski akses media diizinkan. Pilih folder Comics (Download/Comfort/Comics) untuk memulihkan sampulnya dan membukanya di sini.</string>
+    <string name="comics_access_allow">Pilih folder Comics</string>
     <string name="comic_converting">Mengonversi ke .cbz…</string>
     <string name="reader_settings">Setelan pembaca</string>
     <string name="page_scale">Skala halaman</string>

@@ -1421,6 +1421,9 @@
     <string name="media_access_title">Geri yüklenen indirmeleri göster</string>
     <string name="media_access_body">Bunlar Comfort\'un önceki bir kurulumu tarafından kaydedildi, bu yüzden Android onları bu kuruluma kapalı tutuyor. Burada açmak için fotoğraf, video ve müziğe erişime izin verin.</string>
     <string name="media_access_allow">Erişime izin ver</string>
+    <string name="comics_access_title">Geri yüklenen çizgi romanları göster</string>
+    <string name="comics_access_body">Android, medya izni olsa bile önceki kurulumdan kalan .cbz dosyalarını kapalı tutar. Kapaklarını geri yüklemek ve burada açmak için Comics klasörünü (Download/Comfort/Comics) seçin.</string>
+    <string name="comics_access_allow">Comics klasörünü seç</string>
     <string name="comic_converting">.cbz\'ye dönüştürülüyor…</string>
     <string name="reader_settings">Okuyucu ayarları</string>
     <string name="page_scale">Sayfa ölçeği</string>

@@ -1421,6 +1421,9 @@
     <string name="media_access_title">Wiederhergestellte Downloads anzeigen</string>
     <string name="media_access_body">Sie wurden von einer früheren Comfort-Installation gespeichert, daher hält Android sie für diese verschlossen. Erlaube den Zugriff auf Fotos, Videos und Musik, um sie hier zu öffnen.</string>
     <string name="media_access_allow">Zugriff erlauben</string>
+    <string name="comics_access_title">Wiederhergestellte Comics anzeigen</string>
+    <string name="comics_access_body">Android sperrt .cbz-Dateien aus einer früheren Installation selbst mit Medienzugriff. Wähle deinen Comics-Ordner (Download/Comfort/Comics), um die Cover wiederherzustellen und sie hier zu öffnen.</string>
+    <string name="comics_access_allow">Comics-Ordner wählen</string>
     <string name="comic_converting">Wird in .cbz umgewandelt…</string>
     <string name="reader_settings">Leser-Einstellungen</string>
     <string name="page_scale">Seitengröße</string>

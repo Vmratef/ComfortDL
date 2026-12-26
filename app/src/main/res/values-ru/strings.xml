@@ -1489,6 +1489,9 @@
     <string name="media_access_title">Показать восстановленные загрузки</string>
     <string name="media_access_body">Их сохранила прежняя установка Comfort, поэтому Android закрывает их для этой. Разрешите доступ к фото, видео и музыке, чтобы открывать их здесь.</string>
     <string name="media_access_allow">Разрешить доступ</string>
+    <string name="comics_access_title">Показать восстановленные комиксы</string>
+    <string name="comics_access_body">Android ограничивает доступ к файлам .cbz от предыдущей установки даже при наличии разрешения на медиафайлы. Выберите папку Comics (Download/Comfort/Comics), чтобы восстановить обложки и открывать их здесь.</string>
+    <string name="comics_access_allow">Выбрать папку Comics</string>
     <string name="comic_converting">Преобразование в .cbz…</string>
     <string name="reader_settings">Настройки читалки</string>
     <string name="page_scale">Масштаб страницы</string>

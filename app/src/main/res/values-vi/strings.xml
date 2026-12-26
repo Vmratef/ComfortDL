@@ -1387,6 +1387,9 @@
     <string name="media_access_title">Hiện các bản tải đã khôi phục</string>
     <string name="media_access_body">Chúng được lưu bởi bản cài Comfort trước đó, nên Android không cho bản này mở. Hãy cho phép truy cập ảnh, video và nhạc để mở chúng tại đây.</string>
     <string name="media_access_allow">Cho phép truy cập</string>
+    <string name="comics_access_title">Hiển thị truyện tranh đã khôi phục</string>
+    <string name="comics_access_body">Android vẫn khóa các tệp .cbz từ bản cài đặt trước ngay cả khi đã cấp quyền phương tiện. Hãy chọn thư mục Comics (Download/Comfort/Comics) để khôi phục ảnh bìa và mở chúng tại đây.</string>
+    <string name="comics_access_allow">Chọn thư mục Comics</string>
     <string name="comic_converting">Đang chuyển sang .cbz…</string>
     <string name="reader_settings">Cài đặt trình đọc</string>
     <string name="page_scale">Tỷ lệ trang</string>

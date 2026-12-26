@@ -1455,6 +1455,9 @@
     <string name="media_access_title">Mostre seus downloads restaurados</string>
     <string name="media_access_body">Eles foram salvos por uma instalação anterior do Comfort, então o Android não deixa esta abri-los. Permita o acesso a fotos, vídeos e músicas para abri-los aqui.</string>
     <string name="media_access_allow">Permitir acesso</string>
+    <string name="comics_access_title">Mostrar seus quadrinhos restaurados</string>
+    <string name="comics_access_body">O Android mantém arquivos .cbz de uma instalação anterior bloqueados mesmo com acesso à mídia. Selecione a pasta Comics (Download/Comfort/Comics) para restaurar as capas e abri-los aqui.</string>
+    <string name="comics_access_allow">Selecionar pasta Comics</string>
     <string name="comic_converting">Convertendo para .cbz…</string>
     <string name="reader_settings">Configurações do leitor</string>
     <string name="page_scale">Escala da página</string>

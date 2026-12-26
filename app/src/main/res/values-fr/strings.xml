@@ -1455,6 +1455,9 @@
     <string name="media_access_title">Afficher vos téléchargements restaurés</string>
     <string name="media_access_body">Ils ont été enregistrés par une installation précédente de Comfort, donc Android ne les ouvre pas à celle-ci. Autorisez l\'accès à vos photos, vidéos et musique pour les ouvrir ici.</string>
     <string name="media_access_allow">Autoriser l\'accès</string>
+    <string name="comics_access_title">Afficher vos BD restaurées</string>
+    <string name="comics_access_body">Android garde les fichiers .cbz d\'une installation précédente verrouillés même avec l\'accès aux médias. Choisissez votre dossier Comics (Download/Comfort/Comics) pour restaurer leurs couvertures et les ouvrir ici.</string>
+    <string name="comics_access_allow">Choisir le dossier Comics</string>
     <string name="comic_converting">Conversion en .cbz…</string>
     <string name="reader_settings">Réglages du lecteur</string>
     <string name="page_scale">Échelle de la page</string>

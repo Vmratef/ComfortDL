@@ -1557,6 +1557,9 @@
     <string name="media_access_title">اعرض تنزيلاتك المستعادة</string>
     <string name="media_access_body">حُفظت بواسطة تثبيت سابق لـ Comfort، لذا يُبقيها Android مغلقة أمام هذا التثبيت. اسمح بالوصول إلى صورك وفيديوهاتك وموسيقاك لفتحها هنا.</string>
     <string name="media_access_allow">السماح بالوصول</string>
+    <string name="comics_access_title">إظهار القصص المصورة المستعادة</string>
+    <string name="comics_access_body">يمنع Android الوصول إلى ملفات .cbz من تثبيت سابق حتى مع إذن الوسائط. اختر مجلد Comics (Download/Comfort/Comics) لاستعادة أغلفتها وفتحها هنا.</string>
+    <string name="comics_access_allow">اختيار مجلد Comics</string>
     <string name="comic_converting">جارٍ التحويل إلى ‎.cbz…</string>
     <string name="reader_settings">إعدادات القارئ</string>
     <string name="page_scale">حجم الصفحة</string>

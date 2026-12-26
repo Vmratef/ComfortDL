@@ -1387,6 +1387,9 @@
     <string name="media_access_title">復元したダウンロードを表示</string>
     <string name="media_access_body">以前にインストールした Comfort が保存したため、Android はこのアプリから開けないようにしています。ここで開くには、写真・動画・音楽へのアクセスを許可してください。</string>
     <string name="media_access_allow">アクセスを許可</string>
+    <string name="comics_access_title">復元したコミックを表示</string>
+    <string name="comics_access_body">メディアへのアクセスを許可しても、以前のインストールで保存された .cbz ファイルは Android により保護されたままになります。カバーを復元してここで開くには、Comics フォルダ（Download/Comfort/Comics）を選択してください。</string>
+    <string name="comics_access_allow">Comics フォルダを選択</string>
     <string name="comic_converting">.cbz に変換中…</string>
     <string name="reader_settings">リーダー設定</string>
     <string name="page_scale">ページの表示サイズ</string>

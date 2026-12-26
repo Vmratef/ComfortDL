@@ -1421,6 +1421,9 @@
     <string name="media_access_title">अपने पुनर्स्थापित डाउनलोड दिखाएँ</string>
     <string name="media_access_body">इन्हें Comfort के पिछले इंस्टॉल ने सेव किया था, इसलिए Android इन्हें इस इंस्टॉल के लिए बंद रखता है। इन्हें यहाँ खोलने के लिए अपनी फ़ोटो, वीडियो और संगीत तक पहुँच की अनुमति दें।</string>
     <string name="media_access_allow">पहुँच की अनुमति दें</string>
+    <string name="comics_access_title">रीस्टोर की गई कॉमिक्स दिखाएँ</string>
+    <string name="comics_access_body">मीडिया अनुमति के बावजूद Android पिछले इंस्टॉल की .cbz फ़ाइलों को बंद रखता है। उनके कवर वापस लाने और यहाँ खोलने के लिए अपना Comics फ़ोल्डर (Download/Comfort/Comics) चुनें।</string>
+    <string name="comics_access_allow">Comics फ़ोल्डर चुनें</string>
     <string name="comic_converting">.cbz में बदला जा रहा है…</string>
     <string name="reader_settings">रीडर सेटिंग्स</string>
     <string name="page_scale">पेज का आकार</string>

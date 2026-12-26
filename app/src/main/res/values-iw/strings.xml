@@ -1455,6 +1455,9 @@
     <string name="media_access_title">הצגת ההורדות ששוחזרו</string>
     <string name="media_access_body">הן נשמרו בהתקנה קודמת של Comfort, ולכן Android סוגר אותן בפני ההתקנה הזו. אפשרו גישה לתמונות, לסרטונים ולמוזיקה כדי לפתוח אותן כאן.</string>
     <string name="media_access_allow">מתן גישה</string>
+    <string name="comics_access_title">הצג את הקומיקס ששוחזר</string>
+    <string name="comics_access_body">Android משאיר קובצי .cbz מהתקנה קודמת חסומים גם עם גישה למדיה. בחר את תיקיית Comics (Download/Comfort/Comics) כדי לשחזר את העטיפות ולפתוח אותם כאן.</string>
+    <string name="comics_access_allow">בחר תיקיית Comics</string>
     <string name="comic_converting">ממיר ל-‎.cbz…</string>
     <string name="reader_settings">הגדרות הקורא</string>
     <string name="page_scale">קנה מידה של עמוד</string>
