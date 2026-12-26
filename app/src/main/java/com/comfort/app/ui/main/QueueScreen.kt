@@ -139,19 +139,21 @@ fun QueueScreen(
     // better-interface review: the scroll rise motion and the wavy progress indicator's wave
     // motion in QueueItemCard respect the OS-level reduce-motion setting.
     val reducedMotion = rememberIsReducedMotionEnabled()
-    // Starts the delete exit animation immediately on tap (before hideForDeletion's 120 ms delay)
-    // so the card responds on frame 0 instead of pausing before fading/collapsing out.
-    val deleteAnimScope = rememberCoroutineScope()
-    var pendingDeleteIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // Starts the Library-style exit animation on frame 0 (before DB/Undo updates settle) for
+    // single or batch removals (delete, pause, cancel, resume, retry, schedule, Retry/Pause/Resume All).
+    val exitAnimScope = rememberCoroutineScope()
+    var pendingExitIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    fun animateOut(ids: Set<String>) {
+        if (ids.isEmpty() || reducedMotion) return
+        pendingExitIds = pendingExitIds + ids
+        exitAnimScope.launch {
+            delay(900L)
+            pendingExitIds = pendingExitIds - ids
+        }
+    }
     fun deleteWithAnimation(ids: Set<String>) {
         if (ids.isEmpty()) return
-        if (!reducedMotion) {
-            pendingDeleteIds = pendingDeleteIds + ids
-            deleteAnimScope.launch {
-                delay(600L)
-                pendingDeleteIds = pendingDeleteIds - ids
-            }
-        }
+        animateOut(ids)
         requestDelete(ids)
     }
     var selectedFilter by remember { mutableStateOf("Running") }
@@ -252,8 +254,20 @@ fun QueueScreen(
             // Their time when they all have the same one.
             initial = startAtRows.map { it.scheduledAt }.distinct().singleOrNull().takeIf { !anyRunning },
             onDismiss = { startAtIds = emptySet() },
-            onPicked = { at -> viewModel.scheduleAt(startAtRows.map { it.id }, at); startAtIds = emptySet(); selectedIds = emptySet() },
-            onRemove = if (timed.isEmpty()) null else ({ viewModel.scheduleAt(timed.map { it.id }, null); startAtIds = emptySet(); selectedIds = emptySet() }),
+            onPicked = { at ->
+                val ids = startAtRows.map { it.id }
+                if (selectedFilter != "Scheduled") animateOut(ids.toSet())
+                viewModel.scheduleAt(ids, at)
+                startAtIds = emptySet()
+                selectedIds = emptySet()
+            },
+            onRemove = if (timed.isEmpty()) null else ({
+                val ids = timed.map { it.id }
+                if (selectedFilter == "Scheduled") animateOut(ids.toSet())
+                viewModel.scheduleAt(ids, null)
+                startAtIds = emptySet()
+                selectedIds = emptySet()
+            }),
             note = if (anyRunning) stringResource(R.string.start_at_running_note) else null,
         )
     }
@@ -269,9 +283,17 @@ fun QueueScreen(
         StartAtDialog(
             initial = item.scheduledAt.takeIf { !running },
             onDismiss = { startAtItemId = null },
-            onPicked = { at -> startAtItemId = null; viewModel.scheduleAt(item.id, at) },
+            onPicked = { at ->
+                startAtItemId = null
+                if (selectedFilter != "Scheduled") animateOut(setOf(item.id))
+                viewModel.scheduleAt(item.id, at)
+            },
             // A running one has no time of its own to take off.
-            onRemove = if (item.scheduledAt != null && !running) ({ startAtItemId = null; viewModel.scheduleAt(item.id, null) }) else null,
+            onRemove = if (item.scheduledAt != null && !running) ({
+                startAtItemId = null
+                if (selectedFilter == "Scheduled") animateOut(setOf(item.id))
+                viewModel.scheduleAt(item.id, null)
+            }) else null,
             note = if (running) stringResource(R.string.start_at_running_note) else null,
         )
     }
@@ -359,11 +381,11 @@ fun QueueScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     // One bulk action each, not one per selected download: those ran all at once, in
                     // no particular order, and the cards moved a few at a time.
-                    onPause = { queueHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOff); viewModel.pauseDownloads(selection); selectedIds = emptySet() },
-                    onCancel = { queueHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); viewModel.cancelDownloads(selection); selectedIds = emptySet() },
-                    onResume = { queueHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOn); viewModel.retryDownloads(selection); selectedIds = emptySet() },
-                    onRetry = { queueHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); viewModel.retryDownloads(selection); selectedIds = emptySet() },
-                    onStartNow = { queueHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); viewModel.startNow(selection); selectedIds = emptySet() },
+                    onPause = { queueHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOff); animateOut(selection); viewModel.pauseDownloads(selection); selectedIds = emptySet() },
+                    onCancel = { queueHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); animateOut(selection); viewModel.cancelDownloads(selection); selectedIds = emptySet() },
+                    onResume = { queueHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOn); animateOut(selection); viewModel.retryDownloads(selection); selectedIds = emptySet() },
+                    onRetry = { queueHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); animateOut(selection); viewModel.retryDownloads(selection); selectedIds = emptySet() },
+                    onStartNow = { queueHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); if (selectedFilter == "Scheduled") animateOut(selection); viewModel.startNow(selection); selectedIds = emptySet() },
                     onStartAt = { queueHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick); startAtIds = selection },
                     // Not cancelled first: the delete that runs once the Undo snackbar passes
                     // (DownloadDispatcher.deleteDownload) stops each one's job itself. Cancelling
@@ -377,6 +399,7 @@ fun QueueScreen(
                     ExtendedFloatingActionButton(
                         onClick = {
                             fabHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+                            animateOut(filteredItems.mapTo(HashSet()) { it.id })
                             viewModel.retryAll(retryAllStatus)
                         },
                         icon = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
@@ -396,7 +419,15 @@ fun QueueScreen(
                                 if (showResumeAction) androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOn
                                 else androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOff,
                             )
-                            if (showResumeAction) viewModel.resumeAll() else viewModel.pauseAll()
+                            if (showResumeAction) {
+                                if (selectedFilter == "Paused") animateOut(filteredItems.mapTo(HashSet()) { it.id })
+                                viewModel.resumeAll()
+                            } else {
+                                if (selectedFilter == "Running" || selectedFilter == "In Queue" || selectedFilter == "Scheduled") {
+                                    animateOut(filteredItems.mapTo(HashSet()) { it.id })
+                                }
+                                viewModel.pauseAll()
+                            }
                         },
                         icon = {
                             Icon(
@@ -752,7 +783,7 @@ fun QueueScreen(
                 } else {
                     val removed = if (exitTracker.initialized) exitTracker.lastLiveIds - currentLiveIds else emptySet()
                     val returned = if (exitTracker.initialized) (currentLiveIds - exitTracker.lastLiveIds) intersect exitingIds else emptySet()
-                    val hasPendingForTab = pendingDeleteIds.isNotEmpty() && pendingDeleteIds.any { it in currentLiveIds }
+                    val hasPendingForTab = pendingExitIds.isNotEmpty() && pendingExitIds.any { it in currentLiveIds }
                     val visibleKeys = if (removed.isNotEmpty() || hasPendingForTab) {
                         Snapshot.withoutReadObservation {
                             pageListState.layoutInfo.visibleItemsInfo.mapTo(HashSet()) { it.key }
@@ -761,12 +792,12 @@ fun QueueScreen(
                         emptySet()
                     }
                     val newlyExiting = removed.filterTo(HashSet()) { it in visibleKeys }
-                    val startingDelete = if (hasPendingForTab) {
-                        pendingDeleteIds.filterTo(HashSet()) { it in currentLiveIds && it in visibleKeys }
+                    val startingExit = if (hasPendingForTab) {
+                        pendingExitIds.filterTo(HashSet()) { it in currentLiveIds && it in visibleKeys }
                     } else {
                         emptySet()
                     }
-                    (exitingIds - returned) + newlyExiting + startingDelete
+                    (exitingIds - returned) + newlyExiting + startingExit
                 }
                 val displayItems = mergeQueueDisplayItems(exitTracker.lastDisplay, pageItems, effectiveExitingIds)
                 SideEffect {
@@ -881,14 +912,14 @@ fun QueueScreen(
                                 if (reducedMotion) {
                                     exitProgress.snapTo(0f)
                                 } else if (isExiting) {
-                                    exitProgress.animateTo(1f, tween(QUEUE_EXIT_DURATION_MS, easing = FastOutSlowInEasing))
+                                    exitProgress.animateTo(1f, tween(QUEUE_EXIT_DURATION_MS, easing = androidx.compose.animation.core.LinearEasing))
                                     if (inLiveItemsState.value) {
                                         kotlinx.coroutines.withTimeoutOrNull(400L) {
                                             snapshotFlow { inLiveItemsState.value }.first { !it }
                                         }
                                     }
                                     exitingIds = exitingIds - item.id
-                                    pendingDeleteIds = pendingDeleteIds - item.id
+                                    pendingExitIds = pendingExitIds - item.id
                                 } else if (exitProgress.value > 0f) {
                                     // Restored mid-exit (e.g. Undo): smoothly expand and fade back in.
                                     exitProgress.animateTo(0f, tween(QUEUE_ENTER_DURATION_MS, easing = FastOutSlowInEasing))
@@ -942,8 +973,8 @@ fun QueueScreen(
                                 if (stopped) {
                                     StoppedRow(
                                         item = item,
-                                        onResume = { if (!isExiting) viewModel.retryDownload(item.id) },
-                                        onStartNow = { if (!isExiting) viewModel.startNow(item.id) },
+                                        onResume = { if (!isExiting) { animateOut(setOf(item.id)); viewModel.retryDownload(item.id) } },
+                                        onStartNow = { if (!isExiting) { animateOut(setOf(item.id)); viewModel.startNow(item.id) } },
                                         onStartAt = { if (!isExiting) startAtItemId = item.id },
                                         onDelete = { if (!isExiting) deleteWithAnimation(setOf(item.id)) },
                                         selecting = selecting,
@@ -958,11 +989,11 @@ fun QueueScreen(
                                         reducedMotion = reducedMotion,
                                         currentItemName = downloadItemNames[item.id]?.takeIf { privateUnlocked || !item.isPrivate },
                                         downloadNote = downloadNotes[item.id]?.takeIf { privateUnlocked || !item.isPrivate },
-                                        onCancel = { if (!isExiting) viewModel.cancelDownload(item.id) },
+                                        onCancel = { if (!isExiting) { animateOut(setOf(item.id)); viewModel.cancelDownload(item.id) } },
                                         onDelete = { if (!isExiting) deleteWithAnimation(setOf(item.id)) },
-                                        onPauseResume = { if (!isExiting) viewModel.pauseDownload(item.id) },
-                                        onRetry = { if (!isExiting) viewModel.retryDownload(item.id) },
-                                        onStartNow = { if (!isExiting) viewModel.startNow(item.id) },
+                                        onPauseResume = { if (!isExiting) { animateOut(setOf(item.id)); viewModel.pauseDownload(item.id) } },
+                                        onRetry = { if (!isExiting) { animateOut(setOf(item.id)); viewModel.retryDownload(item.id) } },
+                                        onStartNow = { if (!isExiting) { if (selectedFilter == "Scheduled") animateOut(setOf(item.id)); viewModel.startNow(item.id) } },
                                         onStartAt = { if (!isExiting) startAtItemId = item.id },
                                         onAddCookies = {
                                             if (!isExiting) {
@@ -1168,9 +1199,11 @@ private fun queueFilterLabel(filter: String): String = stringResource(
     }
 )
 
-private const val QUEUE_EXIT_DURATION_MS = 260
+// Matches Library's two-phase leave cadence (LibraryLeaveAnimator / HomeScreen):
+// 0..220ms fade out cleanly in place, 120..440ms (320ms) smooth glide-up gap close.
+private const val QUEUE_EXIT_DURATION_MS = 440
 private const val QUEUE_ENTER_DURATION_MS = 220
-private const val QUEUE_FALLBACK_FADE_OUT_MS = 180
+private const val QUEUE_FALLBACK_FADE_OUT_MS = 220
 
 private class QueueExitTracker {
     var lastDisplay: List<DownloadEntity> = emptyList()
@@ -1213,9 +1246,10 @@ internal fun mergeQueueDisplayItems(
     return merged
 }
 
-/** Smooth exit animation for a Queue card leaving its tab: fades out, lifts slightly, and subtly
- * scales down while smoothly collapsing its full height (including bottom spacing) to zero so
- * remaining cards below glide upward in lockstep without overlap or snapping. */
+/** Two-phase exit animation matching the Library's leave cadence: removed cards fade out
+ * cleanly in place over 220 ms (with a subtle 0.96x scale), then smoothly collapse their full
+ * height over 320 ms (120..440 ms, FastOutSlowInEasing) so remaining cards below glide upward
+ * together as one block without clipping or snapping. */
 internal fun Modifier.queueCardExit(
     exitProgress: () -> Float,
     isExiting: Boolean,
@@ -1227,8 +1261,9 @@ internal fun Modifier.queueCardExit(
         if (p <= 0f) {
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         } else {
-            val collapseT = ((p - 0.15f) / 0.85f).coerceIn(0f, 1f)
-            val eased = collapseT * collapseT * (3f - 2f * collapseT)
+            val collapseStart = 120f / QUEUE_EXIT_DURATION_MS
+            val collapseT = ((p - collapseStart) / (1f - collapseStart)).coerceIn(0f, 1f)
+            val eased = FastOutSlowInEasing.transform(collapseT)
             val h = (placeable.height * (1f - eased)).toInt().coerceAtLeast(0)
             layout(placeable.width, h) {
                 if (h > 0) placeable.place(0, 0)
@@ -1238,13 +1273,12 @@ internal fun Modifier.queueCardExit(
     .graphicsLayer {
         val p = exitProgress().coerceIn(0f, 1f)
         if (p > 0f) {
-            val fadeT = (p / 0.65f).coerceIn(0f, 1f)
+            val fadeEnd = 220f / QUEUE_EXIT_DURATION_MS
+            val fadeT = (p / fadeEnd).coerceIn(0f, 1f)
             alpha = 1f - fadeT
-            val scaleT = (p / 0.70f).coerceIn(0f, 1f)
-            val s = 1f - 0.06f * scaleT
+            val s = 1f - 0.04f * FastOutSlowInEasing.transform(fadeT)
             scaleX = s
             scaleY = s
-            translationY = -6.dp.toPx() * fadeT
         }
     }
 
