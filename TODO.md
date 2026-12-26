@@ -54,7 +54,7 @@
 44. ~~Move Library FAB to bottom-left so the fast scroller can extend further down.~~ *(done 2026-12-21)*
 45. ~~**ART Baseline Profile & startup benchmarks:** add a baseline profile and macrobenchmark setup to speed up cold startup and scrolling (Home, Library, Queue, Settings, and Now Playing) in release builds, and measure before/after startup times.~~ *(done 2026-12-26 in PR #11)*
 46. ~~**Restored CBZ downloads missing thumbnails and failing to open:** after restoring a backup into a fresh install, `.cbz` downloads don't show their cover thumbnails and don't open in the comic reader.~~ *(done 2026-12-26)*
-47. **Per-site download profiles / rules:** let users save automatic defaults per site (quality, output format, audio format, Private vault, filename template, SponsorBlock, image format) instead of changing options per download.
+47. ~~**Per-site download profiles / rules:** let users save automatic defaults per site (quality, output format, audio format, Private vault, filename template, SponsorBlock, image format) instead of changing options per download.~~ *(done 2026-12-26)*
 48. **Batch link import from `.txt` file:** import a text file of URLs (or paste a multi-line list) into a review sheet where users can pick shared quality/format/schedule and enqueue them all at once.
 49. **Download archive management:** let users import an existing desktop `yt-dlp`/`gallery-dl` `archive.txt`, or inspect and clear saved download archives per site/item.
 50. **Scheduled automatic backups:** auto-export a Comfort backup on a schedule (e.g., weekly) to a chosen SAF folder so history, settings, subscriptions, and logins are backed up automatically.
