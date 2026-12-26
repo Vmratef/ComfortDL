@@ -454,7 +454,7 @@ private fun ShareChoiceSheet(title: String, start: ShareChoice, end: ShareChoice
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth().fillBelow(MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                shape = com.comfort.app.theme.SheetTopShape,
                 color = MaterialTheme.colorScheme.surface,
             ) {
                 // Above the navigation bar: the window is edge to edge, and the buttons sat under
@@ -629,7 +629,7 @@ private fun LoadingSheet(onDismiss: () -> Unit, isDuplicate: Boolean, onDownload
                         }
                     )
                 },
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                shape = com.comfort.app.theme.SheetTopShape,
                 color = MaterialTheme.colorScheme.surface,
             ) {
                 // Its 280dp above the navigation bar: the window is edge to edge, and the Download
@@ -737,7 +737,7 @@ private fun SharePickerSheet(
                         }
                     )
                 },
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                shape = com.comfort.app.theme.SheetTopShape,
                 color = MaterialTheme.colorScheme.surface,
             ) {
                 SharePickerScreen(

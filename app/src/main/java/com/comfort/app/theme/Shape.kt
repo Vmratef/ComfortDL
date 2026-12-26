@@ -223,3 +223,45 @@ class ContinuousRoundedRectShape(private val radius: androidx.compose.ui.unit.Dp
         return androidx.compose.ui.graphics.Outline.Generic(path)
     }
 }
+
+/** A rectangle with continuous (superellipse) squircle corners along the top edge only and a flat
+ * bottom edge — for bottom sheets so their top corners flow smoothly out of the vertical sides
+ * without the circular-arc kink of [androidx.compose.foundation.shape.RoundedCornerShape]. */
+data class ContinuousTopRoundedRectShape(private val radius: androidx.compose.ui.unit.Dp) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        density: androidx.compose.ui.unit.Density,
+    ): androidx.compose.ui.graphics.Outline {
+        val w = size.width
+        val h = size.height
+        val e = minOf(with(density) { radius.toPx() } * 1.5f, w / 2f, h)
+        if (e <= 0f) return androidx.compose.ui.graphics.Outline.Rectangle(androidx.compose.ui.geometry.Rect(0f, 0f, w, h))
+        val path = androidx.compose.ui.graphics.Path()
+        val steps = 24
+        val exp = 2.0 / 5.0
+        val cs = FloatArray(steps + 1)
+        val sn = FloatArray(steps + 1)
+        for (i in 0..steps) {
+            val t = i * Math.PI / 2 / steps
+            cs[i] = (e * (1 - Math.pow(Math.cos(t), exp))).toFloat()
+            sn[i] = (e * (1 - Math.pow(Math.sin(t), exp))).toFloat()
+        }
+        // Top-left corner: (0, e) -> (e, 0)
+        for (i in 0..steps) {
+            val x = cs[i]
+            val y = sn[i]
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        // Top-right corner: (w - e, 0) -> (w, e)
+        for (i in 0..steps) path.lineTo(w - sn[i], cs[i])
+        // Flat bottom edge
+        path.lineTo(w, h)
+        path.lineTo(0f, h)
+        path.close()
+        return androidx.compose.ui.graphics.Outline.Generic(path)
+    }
+}
+
+/** Shared continuous-corner top shape for Comfort's bottom sheets. */
+val SheetTopShape: androidx.compose.ui.graphics.Shape = ContinuousTopRoundedRectShape(28.dp)
