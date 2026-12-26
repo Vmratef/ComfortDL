@@ -1424,6 +1424,40 @@
     <string name="comics_access_title">रीस्टोर की गई कॉमिक्स दिखाएँ</string>
     <string name="comics_access_body">मीडिया अनुमति के बावजूद Android पिछले इंस्टॉल की .cbz फ़ाइलों को बंद रखता है। उनके कवर वापस लाने और यहाँ खोलने के लिए अपना Comics फ़ोल्डर (Download/Comfort/Comics) चुनें।</string>
     <string name="comics_access_allow">Comics फ़ोल्डर चुनें</string>
+    <string name="site_profiles_title">प्रति-साइट डाउनलोड नियम</string>
+    <string name="site_profiles_subtitle">प्रत्येक साइट के लिए स्वचालित डिफ़ॉल्ट सेट करें (गुणवत्ता, प्रारूप, निजी, SponsorBlock, फ़ाइल नाम)</string>
+    <string name="site_profiles_add_site">साइट नियम जोड़ें</string>
+    <string name="site_profiles_editor_hint">अपनी वैश्विक सेटिंग उपयोग करने के लिए किसी भी विकल्प को डिफ़ॉल्ट पर छोड़ दें</string>
+    <string name="site_profiles_default">डिफ़ॉल्ट</string>
+    <string name="site_profiles_video_format">वीडियो कंटेनर</string>
+    <string name="site_profiles_image_format">छवि प्रारूप</string>
+    <string name="site_profiles_private">निजी वॉल्ट</string>
+    <string name="site_profiles_always_private">हमेशा निजी</string>
+    <string name="site_profiles_never_private">कभी निजी नहीं</string>
+    <string name="site_profiles_filename_placeholder">डिफ़ॉल्ट के लिए खाली छोड़ें</string>
+    <plurals name="site_profiles_count">
+        <item quantity="one">%d साइट कॉन्फ़िगर की गई</item>
+        <item quantity="other">%d साइटें कॉन्फ़िगर की गईं</item>
+    </plurals>
+    <string name="batch_import_title">बैच लिंक आयात</string>
+    <string name="batch_import_subtitle">एक .txt फ़ाइल आयात करें या कई लिंक पेस्ट करें, साझा विकल्प चुनें, और सभी को एक साथ कतार में जोड़ें</string>
+    <string name="batch_import_pick_file">.txt आयात करें</string>
+    <string name="batch_import_paste_list">सूची पेस्ट करें</string>
+    <string name="batch_import_text_placeholder">प्रति पंक्ति एक लिंक पेस्ट करें (# पंक्तियाँ अनदेखी की जाती हैं)…</string>
+    <string name="batch_import_add_links">लिंक जोड़ें</string>
+    <string name="batch_import_paste_more">और लिंक पेस्ट या टाइप करें</string>
+    <string name="batch_import_no_links">कोई लिंक नहीं मिला</string>
+    <string name="batch_import_already_downloaded">पहले से डाउनलोड किया गया</string>
+    <string name="batch_import_shared_options">साझा विकल्प (डिफ़ॉल्ट वैश्विक और साइट नियमों का पालन करता है)</string>
+    <string name="start_at_time_chip">%s पर शुरू करें</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="one">%d लिंक डाउनलोड करें</item>
+        <item quantity="other">%d लिंक डाउनलोड करें</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="one">%d लिंक शेड्यूल करें</item>
+        <item quantity="other">%d लिंक शेड्यूल करें</item>
+    </plurals>
     <string name="comic_converting">.cbz में बदला जा रहा है…</string>
     <string name="reader_settings">रीडर सेटिंग्स</string>
     <string name="page_scale">पेज का आकार</string>

@@ -1421,6 +1421,37 @@
     <string name="comics_access_title">Tampilkan komik yang dipulihkan</string>
     <string name="comics_access_body">Android tetap mengunci file .cbz dari instalasi sebelumnya meski akses media diizinkan. Pilih folder Comics (Download/Comfort/Comics) untuk memulihkan sampulnya dan membukanya di sini.</string>
     <string name="comics_access_allow">Pilih folder Comics</string>
+    <string name="site_profiles_title">Aturan unduhan per situs</string>
+    <string name="site_profiles_subtitle">Atur default otomatis per situs (kualitas, format, Pribadi, SponsorBlock, nama file)</string>
+    <string name="site_profiles_add_site">Tambah aturan situs</string>
+    <string name="site_profiles_editor_hint">Biarkan opsi pada Default untuk mengikuti pengaturan global</string>
+    <string name="site_profiles_default">Default</string>
+    <string name="site_profiles_video_format">Wadah video</string>
+    <string name="site_profiles_image_format">Format gambar</string>
+    <string name="site_profiles_private">Brankas pribadi</string>
+    <string name="site_profiles_always_private">Selalu Pribadi</string>
+    <string name="site_profiles_never_private">Tidak Pernah Pribadi</string>
+    <string name="site_profiles_filename_placeholder">Kosongkan untuk default</string>
+    <plurals name="site_profiles_count">
+        <item quantity="other">%d situs dikonfigurasi</item>
+    </plurals>
+    <string name="batch_import_title">Impor tautan massal</string>
+    <string name="batch_import_subtitle">Impor file .txt atau tempel banyak tautan, pilih opsi bersama, dan antrekan sekaligus</string>
+    <string name="batch_import_pick_file">Impor .txt</string>
+    <string name="batch_import_paste_list">Tempel daftar</string>
+    <string name="batch_import_text_placeholder">Tempel satu tautan per baris (baris # diabaikan)…</string>
+    <string name="batch_import_add_links">Tambah tautan</string>
+    <string name="batch_import_paste_more">Tempel atau ketik tautan lainnya</string>
+    <string name="batch_import_no_links">Tidak ada tautan ditemukan</string>
+    <string name="batch_import_already_downloaded">Sudah diunduh</string>
+    <string name="batch_import_shared_options">Opsi bersama (Default mengikuti aturan global &amp; situs)</string>
+    <string name="start_at_time_chip">Mulai pukul %s</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="other">Unduh %d tautan</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="other">Jadwalkan %d tautan</item>
+    </plurals>
     <string name="comic_converting">Mengonversi ke .cbz…</string>
     <string name="reader_settings">Setelan pembaca</string>
     <string name="page_scale">Skala halaman</string>

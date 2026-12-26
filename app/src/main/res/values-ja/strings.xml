@@ -1390,6 +1390,37 @@
     <string name="comics_access_title">復元したコミックを表示</string>
     <string name="comics_access_body">メディアへのアクセスを許可しても、以前のインストールで保存された .cbz ファイルは Android により保護されたままになります。カバーを復元してここで開くには、Comics フォルダ（Download/Comfort/Comics）を選択してください。</string>
     <string name="comics_access_allow">Comics フォルダを選択</string>
+    <string name="site_profiles_title">サイト別ダウンロード設定</string>
+    <string name="site_profiles_subtitle">サイトごとの自動デフォルトを設定（画質、形式、非公開、SponsorBlock、ファイル名）</string>
+    <string name="site_profiles_add_site">サイトルールを追加</string>
+    <string name="site_profiles_editor_hint">デフォルトのままにすると全体設定が使用されます</string>
+    <string name="site_profiles_default">デフォルト</string>
+    <string name="site_profiles_video_format">動画コンテナ</string>
+    <string name="site_profiles_image_format">画像形式</string>
+    <string name="site_profiles_private">プライベート保管庫</string>
+    <string name="site_profiles_always_private">常に非公開</string>
+    <string name="site_profiles_never_private">非公開にしない</string>
+    <string name="site_profiles_filename_placeholder">空欄でデフォルト</string>
+    <plurals name="site_profiles_count">
+        <item quantity="other">%d 件のサイトを設定済み</item>
+    </plurals>
+    <string name="batch_import_title">リンク一括インポート</string>
+    <string name="batch_import_subtitle">.txt ファイルの読み込みまたは複数リンクの貼り付けで、共通オプションを選んで一括キュー登録できます</string>
+    <string name="batch_import_pick_file">.txt を読み込む</string>
+    <string name="batch_import_paste_list">一覧を貼り付け</string>
+    <string name="batch_import_text_placeholder">1 行に 1 リンクを貼り付け（# 行は無視されます）…</string>
+    <string name="batch_import_add_links">リンクを追加</string>
+    <string name="batch_import_paste_more">リンクを追加で貼り付けまたは入力</string>
+    <string name="batch_import_no_links">リンクが見つかりません</string>
+    <string name="batch_import_already_downloaded">ダウンロード済み</string>
+    <string name="batch_import_shared_options">共通オプション（デフォルトは全体・サイト設定に従います）</string>
+    <string name="start_at_time_chip">%s に開始</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="other">%d 件のリンクをダウンロード</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="other">%d 件のリンクを予約</item>
+    </plurals>
     <string name="comic_converting">.cbz に変換中…</string>
     <string name="reader_settings">リーダー設定</string>
     <string name="page_scale">ページの表示サイズ</string>

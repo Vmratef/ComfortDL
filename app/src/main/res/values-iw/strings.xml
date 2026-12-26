@@ -1458,6 +1458,43 @@
     <string name="comics_access_title">הצג את הקומיקס ששוחזר</string>
     <string name="comics_access_body">Android משאיר קובצי .cbz מהתקנה קודמת חסומים גם עם גישה למדיה. בחר את תיקיית Comics (Download/Comfort/Comics) כדי לשחזר את העטיפות ולפתוח אותם כאן.</string>
     <string name="comics_access_allow">בחר תיקיית Comics</string>
+    <string name="site_profiles_title">כללי הורדה לפי אתר</string>
+    <string name="site_profiles_subtitle">הגדר ברירות מחדל אוטומטיות לכל אתר (איכות, פורמט, פרטי, SponsorBlock, שם קובץ)</string>
+    <string name="site_profiles_add_site">הוספת כלל לאתר</string>
+    <string name="site_profiles_editor_hint">השאר כל אפשרות על ברירת מחדל כדי להשתמש בהגדרה הכללית</string>
+    <string name="site_profiles_default">ברירת מחדל</string>
+    <string name="site_profiles_video_format">פורמט וידאו</string>
+    <string name="site_profiles_image_format">פורמט תמונה</string>
+    <string name="site_profiles_private">כספת פרטית</string>
+    <string name="site_profiles_always_private">תמיד פרטי</string>
+    <string name="site_profiles_never_private">לעולם לא פרטי</string>
+    <string name="site_profiles_filename_placeholder">השאר ריק לברירת מחדל</string>
+    <plurals name="site_profiles_count">
+        <item quantity="one">אתר אחד מוגדר</item>
+        <item quantity="two">%d אתרים מוגדרים</item>
+        <item quantity="other">%d אתרים מוגדרים</item>
+    </plurals>
+    <string name="batch_import_title">ייבוא קישורים בקבוצה</string>
+    <string name="batch_import_subtitle">ייבא קובץ ‎.txt או הדבק כמה קישורים, בחר אפשרויות משותפות והוסף את כולם לתור בבת אחת</string>
+    <string name="batch_import_pick_file">ייבוא ‎.txt</string>
+    <string name="batch_import_paste_list">הדבקת רשימה</string>
+    <string name="batch_import_text_placeholder">הדבק קישור אחד בכל שורה (שורות # מתעלמות)…</string>
+    <string name="batch_import_add_links">הוספת קישורים</string>
+    <string name="batch_import_paste_more">הדבק או הקלד קישורים נוספים</string>
+    <string name="batch_import_no_links">לא נמצאו קישורים</string>
+    <string name="batch_import_already_downloaded">כבר הורד</string>
+    <string name="batch_import_shared_options">אפשרויות משותפות (ברירת מחדל פועלת לפי הכללים הכלליים וכללי האתר)</string>
+    <string name="start_at_time_chip">התחלה ב-%s</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="one">הורדת קישור אחד</item>
+        <item quantity="two">הורדת %d קישורים</item>
+        <item quantity="other">הורדת %d קישורים</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="one">תזמון קישור אחד</item>
+        <item quantity="two">תזמון %d קישורים</item>
+        <item quantity="other">תזמון %d קישורים</item>
+    </plurals>
     <string name="comic_converting">ממיר ל-‎.cbz…</string>
     <string name="reader_settings">הגדרות הקורא</string>
     <string name="page_scale">קנה מידה של עמוד</string>

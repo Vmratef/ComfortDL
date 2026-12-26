@@ -1390,6 +1390,37 @@
     <string name="comics_access_title">Hiển thị truyện tranh đã khôi phục</string>
     <string name="comics_access_body">Android vẫn khóa các tệp .cbz từ bản cài đặt trước ngay cả khi đã cấp quyền phương tiện. Hãy chọn thư mục Comics (Download/Comfort/Comics) để khôi phục ảnh bìa và mở chúng tại đây.</string>
     <string name="comics_access_allow">Chọn thư mục Comics</string>
+    <string name="site_profiles_title">Quy tắc tải xuống theo trang web</string>
+    <string name="site_profiles_subtitle">Đặt mặc định tự động cho từng trang (chất lượng, định dạng, Riêng tư, SponsorBlock, tên tệp)</string>
+    <string name="site_profiles_add_site">Thêm quy tắc trang web</string>
+    <string name="site_profiles_editor_hint">Để bất kỳ tùy chọn nào ở Mặc định để dùng cài đặt chung</string>
+    <string name="site_profiles_default">Mặc định</string>
+    <string name="site_profiles_video_format">Định dạng video</string>
+    <string name="site_profiles_image_format">Định dạng ảnh</string>
+    <string name="site_profiles_private">Kho riêng tư</string>
+    <string name="site_profiles_always_private">Luôn riêng tư</string>
+    <string name="site_profiles_never_private">Không bao giờ riêng tư</string>
+    <string name="site_profiles_filename_placeholder">Để trống để dùng mặc định</string>
+    <plurals name="site_profiles_count">
+        <item quantity="other">Đã cấu hình %d trang web</item>
+    </plurals>
+    <string name="batch_import_title">Nhập liên kết hàng loạt</string>
+    <string name="batch_import_subtitle">Nhập tệp .txt hoặc dán nhiều liên kết, chọn tùy chọn chung và thêm tất cả vào hàng đợi cùng lúc</string>
+    <string name="batch_import_pick_file">Nhập .txt</string>
+    <string name="batch_import_paste_list">Dán danh sách</string>
+    <string name="batch_import_text_placeholder">Dán mỗi dòng một liên kết (bỏ qua dòng #)…</string>
+    <string name="batch_import_add_links">Thêm liên kết</string>
+    <string name="batch_import_paste_more">Dán hoặc nhập thêm liên kết</string>
+    <string name="batch_import_no_links">Không tìm thấy liên kết nào</string>
+    <string name="batch_import_already_downloaded">Đã tải xuống</string>
+    <string name="batch_import_shared_options">Tùy chọn chung (Mặc định tuân theo quy tắc chung và theo trang)</string>
+    <string name="start_at_time_chip">Bắt đầu lúc %s</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="other">Tải xuống %d liên kết</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="other">Lên lịch %d liên kết</item>
+    </plurals>
     <string name="comic_converting">Đang chuyển sang .cbz…</string>
     <string name="reader_settings">Cài đặt trình đọc</string>
     <string name="page_scale">Tỷ lệ trang</string>

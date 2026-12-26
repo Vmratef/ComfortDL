@@ -1492,6 +1492,46 @@
     <string name="comics_access_title">Показать восстановленные комиксы</string>
     <string name="comics_access_body">Android ограничивает доступ к файлам .cbz от предыдущей установки даже при наличии разрешения на медиафайлы. Выберите папку Comics (Download/Comfort/Comics), чтобы восстановить обложки и открывать их здесь.</string>
     <string name="comics_access_allow">Выбрать папку Comics</string>
+    <string name="site_profiles_title">Правила загрузки по сайтам</string>
+    <string name="site_profiles_subtitle">Автоматические настройки по умолчанию для сайта (качество, формат, Приватные, SponsorBlock, имя файла)</string>
+    <string name="site_profiles_add_site">Добавить правило сайта</string>
+    <string name="site_profiles_editor_hint">Оставьте «По умолчанию», чтобы использовать общую настройку</string>
+    <string name="site_profiles_default">По умолчанию</string>
+    <string name="site_profiles_video_format">Контейнер видео</string>
+    <string name="site_profiles_image_format">Формат изображений</string>
+    <string name="site_profiles_private">Приватное хранилище</string>
+    <string name="site_profiles_always_private">Всегда приватно</string>
+    <string name="site_profiles_never_private">Никогда не приватно</string>
+    <string name="site_profiles_filename_placeholder">Оставьте пустым для значения по умолчанию</string>
+    <plurals name="site_profiles_count">
+        <item quantity="one">Настроен %d сайт</item>
+        <item quantity="few">Настроено %d сайта</item>
+        <item quantity="many">Настроено %d сайтов</item>
+        <item quantity="other">Настроено %d сайтов</item>
+    </plurals>
+    <string name="batch_import_title">Пакетный импорт ссылок</string>
+    <string name="batch_import_subtitle">Импортируйте файл .txt или вставьте список ссылок, выберите общие параметры и добавьте всё в очередь сразу</string>
+    <string name="batch_import_pick_file">Импорт .txt</string>
+    <string name="batch_import_paste_list">Вставить список</string>
+    <string name="batch_import_text_placeholder">Вставьте по одной ссылке на строку (строки с # пропускаются)…</string>
+    <string name="batch_import_add_links">Добавить ссылки</string>
+    <string name="batch_import_paste_more">Вставить или ввести ещё ссылки</string>
+    <string name="batch_import_no_links">Ссылки не найдены</string>
+    <string name="batch_import_already_downloaded">Уже скачано</string>
+    <string name="batch_import_shared_options">Общие параметры («По умолчанию» следует общим правилам и правилам сайта)</string>
+    <string name="start_at_time_chip">Запуск в %s</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="one">Скачать %d ссылку</item>
+        <item quantity="few">Скачать %d ссылки</item>
+        <item quantity="many">Скачать %d ссылок</item>
+        <item quantity="other">Скачать %d ссылок</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="one">Запланировать %d ссылку</item>
+        <item quantity="few">Запланировать %d ссылки</item>
+        <item quantity="many">Запланировать %d ссылок</item>
+        <item quantity="other">Запланировать %d ссылок</item>
+    </plurals>
     <string name="comic_converting">Преобразование в .cbz…</string>
     <string name="reader_settings">Настройки читалки</string>
     <string name="page_scale">Масштаб страницы</string>

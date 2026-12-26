@@ -1424,6 +1424,40 @@
     <string name="comics_access_title">نمایش کمیک‌های بازیابی‌شده</string>
     <string name="comics_access_body">اندروید حتی با دسترسی رسانه، فایل‌های .cbz نصب قبلی را بسته نگه می‌دارد. پوشهٔ Comics (Download/Comfort/Comics) را انتخاب کنید تا جلدها بازیابی شوند و اینجا باز شوند.</string>
     <string name="comics_access_allow">انتخاب پوشهٔ Comics</string>
+    <string name="site_profiles_title">قوانین بارگیری هر سایت</string>
+    <string name="site_profiles_subtitle">تنظیم پیش‌فرض‌های خودکار برای هر سایت (کیفیت، قالب، خصوصی، SponsorBlock، نام فایل)</string>
+    <string name="site_profiles_add_site">افزودن قانون سایت</string>
+    <string name="site_profiles_editor_hint">هر گزینه‌ای را روی پیش‌فرض بگذارید تا از تنظیم سراسری استفاده شود</string>
+    <string name="site_profiles_default">پیش‌فرض</string>
+    <string name="site_profiles_video_format">قالب ویدیو</string>
+    <string name="site_profiles_image_format">قالب تصویر</string>
+    <string name="site_profiles_private">خزانه خصوصی</string>
+    <string name="site_profiles_always_private">همیشه خصوصی</string>
+    <string name="site_profiles_never_private">هرگز خصوصی نباشد</string>
+    <string name="site_profiles_filename_placeholder">برای پیش‌فرض خالی بگذارید</string>
+    <plurals name="site_profiles_count">
+        <item quantity="one">%d سایت پیکربندی شده</item>
+        <item quantity="other">%d سایت پیکربندی شده</item>
+    </plurals>
+    <string name="batch_import_title">وارد کردن گروهی پیوندها</string>
+    <string name="batch_import_subtitle">یک فایل ‎.txt وارد کنید یا چند پیوند بچسبانید، گزینه‌های مشترک را انتخاب کنید و همه را یکجا در صف بگذارید</string>
+    <string name="batch_import_pick_file">وارد کردن ‎.txt</string>
+    <string name="batch_import_paste_list">چسباندن فهرست</string>
+    <string name="batch_import_text_placeholder">در هر خط یک پیوند بچسبانید (خطوط # نادیده گرفته می‌شوند)…</string>
+    <string name="batch_import_add_links">افزودن پیوندها</string>
+    <string name="batch_import_paste_more">چسباندن یا نوشتن پیوندهای بیشتر</string>
+    <string name="batch_import_no_links">پیوندی یافت نشد</string>
+    <string name="batch_import_already_downloaded">قبلاً بارگیری شده</string>
+    <string name="batch_import_shared_options">گزینه‌های مشترک (پیش‌فرض از قوانین سراسری و سایت پیروی می‌کند)</string>
+    <string name="start_at_time_chip">شروع در %s</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="one">بارگیری %d پیوند</item>
+        <item quantity="other">بارگیری %d پیوند</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="one">زمان‌بندی %d پیوند</item>
+        <item quantity="other">زمان‌بندی %d پیوند</item>
+    </plurals>
     <string name="comic_converting">در حال تبدیل به ‎.cbz…</string>
     <string name="reader_settings">تنظیمات خواننده</string>
     <string name="page_scale">اندازهٔ صفحه</string>

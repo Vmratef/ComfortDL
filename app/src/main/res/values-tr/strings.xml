@@ -1424,6 +1424,40 @@
     <string name="comics_access_title">Geri yüklenen çizgi romanları göster</string>
     <string name="comics_access_body">Android, medya izni olsa bile önceki kurulumdan kalan .cbz dosyalarını kapalı tutar. Kapaklarını geri yüklemek ve burada açmak için Comics klasörünü (Download/Comfort/Comics) seçin.</string>
     <string name="comics_access_allow">Comics klasörünü seç</string>
+    <string name="site_profiles_title">Siteye göre indirme kuralları</string>
+    <string name="site_profiles_subtitle">Site bazında otomatik varsayılanlar belirle (kalite, biçim, Gizli, SponsorBlock, dosya adı)</string>
+    <string name="site_profiles_add_site">Site kuralı ekle</string>
+    <string name="site_profiles_editor_hint">Genel ayarını kullanmak için seçenekleri Varsayılan olarak bırak</string>
+    <string name="site_profiles_default">Varsayılan</string>
+    <string name="site_profiles_video_format">Video kapsayıcısı</string>
+    <string name="site_profiles_image_format">Görsel biçimi</string>
+    <string name="site_profiles_private">Gizli kasa</string>
+    <string name="site_profiles_always_private">Her zaman Gizli</string>
+    <string name="site_profiles_never_private">Asla Gizli değil</string>
+    <string name="site_profiles_filename_placeholder">Varsayılan için boş bırak</string>
+    <plurals name="site_profiles_count">
+        <item quantity="one">%d site yapılandırıldı</item>
+        <item quantity="other">%d site yapılandırıldı</item>
+    </plurals>
+    <string name="batch_import_title">Toplu bağlantı içe aktarma</string>
+    <string name="batch_import_subtitle">Bir .txt dosyası içe aktar veya birden fazla bağlantı yapıştır, ortak seçenekleri seç ve hepsini tek seferde sıraya ekle</string>
+    <string name="batch_import_pick_file">.txt içe aktar</string>
+    <string name="batch_import_paste_list">Listeyi yapıştır</string>
+    <string name="batch_import_text_placeholder">Her satıra bir bağlantı yapıştır (# satırları yoksayılır)…</string>
+    <string name="batch_import_add_links">Bağlantıları ekle</string>
+    <string name="batch_import_paste_more">Daha fazla bağlantı yapıştır veya yaz</string>
+    <string name="batch_import_no_links">Bağlantı bulunamadı</string>
+    <string name="batch_import_already_downloaded">Zaten indirildi</string>
+    <string name="batch_import_shared_options">Ortak seçenekler (Varsayılan genel ve site kurallarını izler)</string>
+    <string name="start_at_time_chip">Başlangıç: %s</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="one">%d bağlantıyı indir</item>
+        <item quantity="other">%d bağlantıyı indir</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="one">%d bağlantıyı zamanla</item>
+        <item quantity="other">%d bağlantıyı zamanla</item>
+    </plurals>
     <string name="comic_converting">.cbz\'ye dönüştürülüyor…</string>
     <string name="reader_settings">Okuyucu ayarları</string>
     <string name="page_scale">Sayfa ölçeği</string>

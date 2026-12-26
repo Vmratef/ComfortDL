@@ -1390,6 +1390,37 @@
     <string name="comics_access_title">显示已恢复的漫画</string>
     <string name="comics_access_body">即使授予了媒体权限，Android 仍会限制访问先前安装保存的 .cbz 文件。请选择 Comics 文件夹（Download/Comfort/Comics）以恢复封面并在此打开。</string>
     <string name="comics_access_allow">选择 Comics 文件夹</string>
+    <string name="site_profiles_title">按网站下载规则</string>
+    <string name="site_profiles_subtitle">为每个网站设置自动默认值（画质、格式、私密、SponsorBlock、文件名）</string>
+    <string name="site_profiles_add_site">添加网站规则</string>
+    <string name="site_profiles_editor_hint">保持“默认”以使用全局设置</string>
+    <string name="site_profiles_default">默认</string>
+    <string name="site_profiles_video_format">视频容器</string>
+    <string name="site_profiles_image_format">图片格式</string>
+    <string name="site_profiles_private">私密空间</string>
+    <string name="site_profiles_always_private">始终私密</string>
+    <string name="site_profiles_never_private">从不私密</string>
+    <string name="site_profiles_filename_placeholder">留空使用默认格式</string>
+    <plurals name="site_profiles_count">
+        <item quantity="other">已配置 %d 个网站</item>
+    </plurals>
+    <string name="batch_import_title">批量导入链接</string>
+    <string name="batch_import_subtitle">导入 .txt 文件或粘贴多个链接，选择共用选项并一次全部加入队列</string>
+    <string name="batch_import_pick_file">导入 .txt</string>
+    <string name="batch_import_paste_list">粘贴列表</string>
+    <string name="batch_import_text_placeholder">每行粘贴一个链接（自动忽略 # 开头的行）…</string>
+    <string name="batch_import_add_links">添加链接</string>
+    <string name="batch_import_paste_more">粘贴或输入更多链接</string>
+    <string name="batch_import_no_links">未找到链接</string>
+    <string name="batch_import_already_downloaded">已下载</string>
+    <string name="batch_import_shared_options">共用选项（“默认”遵循全局与网站规则）</string>
+    <string name="start_at_time_chip">于 %s 开始</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="other">下载 %d 个链接</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="other">定时 %d 个链接</item>
+    </plurals>
     <string name="comic_converting">正在转换为 .cbz…</string>
     <string name="reader_settings">阅读器设置</string>
     <string name="page_scale">页面缩放</string>

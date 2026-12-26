@@ -1458,6 +1458,43 @@
     <string name="comics_access_title">Mostrar tus cómics restaurados</string>
     <string name="comics_access_body">Android mantiene cerrados los archivos .cbz de una instalación anterior incluso con acceso multimedia. Selecciona tu carpeta Comics (Download/Comfort/Comics) para restaurar sus portadas y abrirlos aquí.</string>
     <string name="comics_access_allow">Seleccionar carpeta Comics</string>
+    <string name="site_profiles_title">Reglas de descarga por sitio</string>
+    <string name="site_profiles_subtitle">Configura valores predeterminados automáticos por sitio (calidad, formato, Privado, SponsorBlock, nombre de archivo)</string>
+    <string name="site_profiles_add_site">Añadir regla de sitio</string>
+    <string name="site_profiles_editor_hint">Deja cualquier opción en Predeterminado para usar tu ajuste global</string>
+    <string name="site_profiles_default">Predeterminado</string>
+    <string name="site_profiles_video_format">Contenedor de vídeo</string>
+    <string name="site_profiles_image_format">Formato de imagen</string>
+    <string name="site_profiles_private">Bóveda privada</string>
+    <string name="site_profiles_always_private">Siempre privado</string>
+    <string name="site_profiles_never_private">Nunca privado</string>
+    <string name="site_profiles_filename_placeholder">Dejar vacío para el predeterminado</string>
+    <plurals name="site_profiles_count">
+        <item quantity="one">%d sitio configurado</item>
+        <item quantity="many">%d sitios configurados</item>
+        <item quantity="other">%d sitios configurados</item>
+    </plurals>
+    <string name="batch_import_title">Importación por lotes</string>
+    <string name="batch_import_subtitle">Importa un archivo .txt o pega varios enlaces, elige opciones compartidas y ponlos todos en cola a la vez</string>
+    <string name="batch_import_pick_file">Importar .txt</string>
+    <string name="batch_import_paste_list">Pegar lista</string>
+    <string name="batch_import_text_placeholder">Pega un enlace por línea (se ignoran las líneas con #)…</string>
+    <string name="batch_import_add_links">Añadir enlaces</string>
+    <string name="batch_import_paste_more">Pegar o escribir más enlaces</string>
+    <string name="batch_import_no_links">No se encontraron enlaces</string>
+    <string name="batch_import_already_downloaded">Ya descargado</string>
+    <string name="batch_import_shared_options">Opciones compartidas (Predeterminado sigue las reglas globales y del sitio)</string>
+    <string name="start_at_time_chip">Iniciar a las %s</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="one">Descargar %d enlace</item>
+        <item quantity="many">Descargar %d enlaces</item>
+        <item quantity="other">Descargar %d enlaces</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="one">Programar %d enlace</item>
+        <item quantity="many">Programar %d enlaces</item>
+        <item quantity="other">Programar %d enlaces</item>
+    </plurals>
     <string name="comic_converting">Convirtiendo a .cbz…</string>
     <string name="reader_settings">Ajustes del lector</string>
     <string name="page_scale">Escala de página</string>

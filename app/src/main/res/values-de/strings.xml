@@ -1424,6 +1424,40 @@
     <string name="comics_access_title">Wiederhergestellte Comics anzeigen</string>
     <string name="comics_access_body">Android sperrt .cbz-Dateien aus einer früheren Installation selbst mit Medienzugriff. Wähle deinen Comics-Ordner (Download/Comfort/Comics), um die Cover wiederherzustellen und sie hier zu öffnen.</string>
     <string name="comics_access_allow">Comics-Ordner wählen</string>
+    <string name="site_profiles_title">Download-Regeln pro Website</string>
+    <string name="site_profiles_subtitle">Automatische Standardwerte pro Website festlegen (Qualität, Format, Privat, SponsorBlock, Dateiname)</string>
+    <string name="site_profiles_add_site">Website-Regel hinzufügen</string>
+    <string name="site_profiles_editor_hint">Lasse Optionen auf Standard, um deine globale Einstellung zu verwenden</string>
+    <string name="site_profiles_default">Standard</string>
+    <string name="site_profiles_video_format">Videocontainer</string>
+    <string name="site_profiles_image_format">Bildformat</string>
+    <string name="site_profiles_private">Privater Tresor</string>
+    <string name="site_profiles_always_private">Immer privat</string>
+    <string name="site_profiles_never_private">Nie privat</string>
+    <string name="site_profiles_filename_placeholder">Leer lassen für Standard</string>
+    <plurals name="site_profiles_count">
+        <item quantity="one">%d Website eingerichtet</item>
+        <item quantity="other">%d Websites eingerichtet</item>
+    </plurals>
+    <string name="batch_import_title">Stapel-Link-Import</string>
+    <string name="batch_import_subtitle">Importiere eine .txt-Datei oder füge mehrere Links ein, wähle gemeinsame Optionen und stelle alle auf einmal ein</string>
+    <string name="batch_import_pick_file">.txt importieren</string>
+    <string name="batch_import_paste_list">Liste einfügen</string>
+    <string name="batch_import_text_placeholder">Einen Link pro Zeile einfügen (#-Zeilen werden ignoriert)…</string>
+    <string name="batch_import_add_links">Links hinzufügen</string>
+    <string name="batch_import_paste_more">Weitere Links einfügen oder eingeben</string>
+    <string name="batch_import_no_links">Keine Links gefunden</string>
+    <string name="batch_import_already_downloaded">Bereits heruntergeladen</string>
+    <string name="batch_import_shared_options">Gemeinsame Optionen (Standard folgt globalen &amp; Website-Regeln)</string>
+    <string name="start_at_time_chip">Start um %s</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="one">%d Link herunterladen</item>
+        <item quantity="other">%d Links herunterladen</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="one">%d Link planen</item>
+        <item quantity="other">%d Links planen</item>
+    </plurals>
     <string name="comic_converting">Wird in .cbz umgewandelt…</string>
     <string name="reader_settings">Leser-Einstellungen</string>
     <string name="page_scale">Seitengröße</string>
