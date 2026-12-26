@@ -128,14 +128,19 @@ internal fun SiteProfilesSection() {
 
             Spacer(Modifier.height(18.dp))
             Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
                     Text(
                         stringResource(R.string.site_profiles_add_site),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
                     Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         OutlinedTextField(
                             value = input,
                             onValueChange = { input = it },
@@ -171,7 +176,10 @@ internal fun SiteProfilesSection() {
                     if (suggestions.isNotEmpty()) {
                         Spacer(Modifier.height(10.dp))
                         Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             suggestions.forEach { host ->
@@ -282,92 +290,104 @@ private fun SiteProfileEditorSheet(
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 16.dp)
-                .imePadding()
-                .verticalScroll(rememberScrollState()),
+                .fillMaxWidth()
+                .imePadding(),
         ) {
-            SheetHeader(
-                icon = Icons.Outlined.Public,
-                title = initial.host,
-                subtitle = stringResource(R.string.site_profiles_editor_hint),
-                modifier = Modifier.padding(top = 8.dp),
-            )
+            // Scrollable body — chip rows bleed edge-to-edge (padding inside horizontalScroll)
+            // so chips are never clipped by left/right margins.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 12.dp),
+            ) {
+                SheetHeader(
+                    icon = Icons.Outlined.Public,
+                    title = initial.host,
+                    subtitle = stringResource(R.string.site_profiles_editor_hint),
+                    modifier = Modifier.padding(horizontal = 20.dp).padding(top = 8.dp),
+                )
 
-            Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(16.dp))
 
-            ProfileChipGroup(
-                label = stringResource(R.string.video_quality),
-                options = listOf(null to defaultLabel) + VideoQuality.entries.map { it.name to it.label },
-                selected = videoQuality,
-                onSelect = { videoQuality = it },
-            )
+                ProfileChipGroup(
+                    label = stringResource(R.string.video_quality),
+                    options = listOf(null to defaultLabel) + VideoQuality.entries.map { it.name to it.label },
+                    selected = videoQuality,
+                    onSelect = { videoQuality = it },
+                )
 
-            ProfileChipGroup(
-                label = stringResource(R.string.site_profiles_video_format),
-                options = listOf(null to defaultLabel) + OutputFormat.entries.map { it.name to it.label },
-                selected = outputFormat,
-                onSelect = { outputFormat = it },
-            )
+                ProfileChipGroup(
+                    label = stringResource(R.string.site_profiles_video_format),
+                    options = listOf(null to defaultLabel) + OutputFormat.entries.map { it.name to it.label },
+                    selected = outputFormat,
+                    onSelect = { outputFormat = it },
+                )
 
-            ProfileChipGroup(
-                label = stringResource(R.string.audio_format),
-                options = listOf(null to defaultLabel) + AudioFormat.entries.map { it.name to it.label },
-                selected = audioFormat,
-                onSelect = { audioFormat = it },
-            )
+                ProfileChipGroup(
+                    label = stringResource(R.string.audio_format),
+                    options = listOf(null to defaultLabel) + AudioFormat.entries.map { it.name to it.label },
+                    selected = audioFormat,
+                    onSelect = { audioFormat = it },
+                )
 
-            ProfileChipGroup(
-                label = stringResource(R.string.site_profiles_image_format),
-                options = listOf(null to defaultLabel) + ImageSaveFormat.entries
-                    .filter { it != ImageSaveFormat.ORIGINAL }
-                    .map { it.storedValue to it.label },
-                selected = imageSaveFormat,
-                onSelect = { imageSaveFormat = it },
-            )
+                ProfileChipGroup(
+                    label = stringResource(R.string.site_profiles_image_format),
+                    options = listOf(null to defaultLabel) + ImageSaveFormat.entries
+                        .filter { it != ImageSaveFormat.ORIGINAL }
+                        .map { it.storedValue to it.label },
+                    selected = imageSaveFormat,
+                    onSelect = { imageSaveFormat = it },
+                )
 
-            ProfileChipGroup(
-                label = stringResource(R.string.site_profiles_private),
-                options = listOf(
-                    null to defaultLabel,
-                    true to stringResource(R.string.site_profiles_always_private),
-                    false to stringResource(R.string.site_profiles_never_private),
-                ),
-                selected = isPrivate,
-                onSelect = { isPrivate = it },
-            )
+                ProfileChipGroup(
+                    label = stringResource(R.string.site_profiles_private),
+                    options = listOf(
+                        null to defaultLabel,
+                        true to stringResource(R.string.site_profiles_always_private),
+                        false to stringResource(R.string.site_profiles_never_private),
+                    ),
+                    selected = isPrivate,
+                    onSelect = { isPrivate = it },
+                )
 
-            ProfileChipGroup(
-                label = stringResource(R.string.sponsorblock_section),
-                options = listOf(
-                    null to defaultLabel,
-                    GalleryDlPreferences.SPONSORBLOCK_OFF to stringResource(R.string.sponsorblock_off),
-                    GalleryDlPreferences.SPONSORBLOCK_MARK to stringResource(R.string.sponsorblock_mark),
-                    GalleryDlPreferences.SPONSORBLOCK_REMOVE to stringResource(R.string.sponsorblock_remove),
-                ),
-                selected = sponsorBlockMode,
-                onSelect = { sponsorBlockMode = it },
-            )
+                ProfileChipGroup(
+                    label = stringResource(R.string.sponsorblock_section),
+                    options = listOf(
+                        null to defaultLabel,
+                        GalleryDlPreferences.SPONSORBLOCK_OFF to stringResource(R.string.sponsorblock_off),
+                        GalleryDlPreferences.SPONSORBLOCK_MARK to stringResource(R.string.sponsorblock_mark),
+                        GalleryDlPreferences.SPONSORBLOCK_REMOVE to stringResource(R.string.sponsorblock_remove),
+                    ),
+                    selected = sponsorBlockMode,
+                    onSelect = { sponsorBlockMode = it },
+                )
 
-            Spacer(Modifier.height(12.dp))
-            Text(
-                stringResource(R.string.filename_format),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = filenameTemplate,
-                onValueChange = { filenameTemplate = it },
-                placeholder = { Text(stringResource(R.string.site_profiles_filename_placeholder)) },
-                singleLine = true,
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth(),
-            )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    stringResource(R.string.filename_format),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = filenameTemplate,
+                    onValueChange = { filenameTemplate = it },
+                    placeholder = { Text(stringResource(R.string.site_profiles_filename_placeholder)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                )
+            }
 
-            Spacer(Modifier.height(20.dp))
+            // Pinned action bar stays right above the keyboard when editing Filename format.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .navigationBarsPadding(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (isExisting) {
@@ -398,8 +418,6 @@ private fun SiteProfileEditorSheet(
                     Text(stringResource(R.string.action_save), fontFamily = HeaderFontFamily)
                 }
             }
-
-            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
     }
 }
@@ -416,10 +434,14 @@ private fun <T> ProfileChipGroup(
         label,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 20.dp),
     )
     Spacer(Modifier.height(6.dp))
     Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { (value, title) ->
