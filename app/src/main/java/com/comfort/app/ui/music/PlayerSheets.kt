@@ -189,7 +189,9 @@ private fun SheetLayer(host: PlayerSheetHost) {
                 }
             }
             lastTop = top
-            drags.keys.retainAll { it in host.entries || it === leaving }
+            // Keep the closing sheet's drag offset while AnimatedVisibility slides it out so it
+            // leaves from where the finger let go instead of jumping back up to 0 first.
+            drags.keys.retainAll { it in host.entries || it === leaving || it === shown }
         }
         AnimatedVisibility(
             visible = visible,
