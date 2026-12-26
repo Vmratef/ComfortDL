@@ -175,21 +175,6 @@ internal fun CoverCarousel(
     displayState: MusicState = MusicPlayer.state.collectAsState().value,
 ) {
     val context = LocalContext.current
-    val useNudge = remember(context) { deviceHasHaptics(context) }
-    if (!useNudge) {
-        SlidingCoverCarousel(
-            coverScale = coverScale,
-            settled = settled,
-            coverBackdrop = coverBackdrop,
-            horizontalPadding = horizontalPadding,
-            clipHorizontallyToBounds = clipHorizontallyToBounds,
-            coverModifier = coverModifier,
-            onCoverPositioned = onCoverPositioned,
-            modifier = modifier,
-            displayState = displayState,
-        )
-        return
-    }
     val liveState by MusicPlayer.state.collectAsState()
     val state = displayState
     val density = LocalDensity.current
