@@ -293,16 +293,18 @@ fun DownloadPreviewSheet(
 
     var screen by remember { mutableStateOf(PreviewScreen.MAIN) }
 
-    // Seeded from the global defaults, then only ever changed by this sheet's own controls — a
-    // per-download override, never a write back to the global Settings value.
+    // Seeded from any matching per-site download rule, then the global defaults — a per-download
+    // override, never a write back to Settings.
+    val siteProfile = remember(url) { com.comfort.app.data.SiteProfiles.forUrl(context, url) }
     // A blocked Instagram post can't be audio only: that's yt-dlp's (the sheet hides it).
     var quality by remember {
-        mutableStateOf(GalleryDlPreferences.getVideoQuality(context).let {
-            if (it == VideoQuality.AUDIO_ONLY && VideoSiteRouter.isInstaloaderOnly(context, url)) VideoQuality.BEST else it
-        })
+        val initial = siteProfile?.resolvedVideoQuality() ?: GalleryDlPreferences.getVideoQuality(context)
+        mutableStateOf(
+            if (initial == VideoQuality.AUDIO_ONLY && VideoSiteRouter.isInstaloaderOnly(context, url)) VideoQuality.BEST else initial,
+        )
     }
-    var outputFormat by remember { mutableStateOf(GalleryDlPreferences.getOutputFormat(context)) }
-    var audioFormat by remember { mutableStateOf(GalleryDlPreferences.getAudioFormat(context)) }
+    var outputFormat by remember { mutableStateOf(siteProfile?.resolvedOutputFormat() ?: GalleryDlPreferences.getOutputFormat(context)) }
+    var audioFormat by remember { mutableStateOf(siteProfile?.resolvedAudioFormat() ?: GalleryDlPreferences.getAudioFormat(context)) }
     // The audio track (a dub instead of the original); null follows Settings until one is picked.
     var audioLanguage by remember { mutableStateOf<String?>(null) }
     // The sheet's own subtitle pick ("" none); null until changed, following Settings.
@@ -313,7 +315,7 @@ fun DownloadPreviewSheet(
     val incognitoContext = androidx.compose.ui.platform.LocalContext.current
     // Saved privately (PrivateVault), from "Private by default" (Settings › Library › Private). Not
     // with Incognito: that one drops the download's record, the only way back to a private file.
-    var privateDownload by remember { mutableStateOf(com.comfort.app.data.PrivateVault.privateByDefault(incognitoContext)) }
+    var privateDownload by remember { mutableStateOf(siteProfile?.isPrivate ?: com.comfort.app.data.PrivateVault.privateByDefault(incognitoContext)) }
     var incognito by remember { mutableStateOf(!privateDownload && GalleryDlPreferences.isIncognitoDefault(incognitoContext)) }
     var privateWarning by remember { mutableStateOf(false) }
     if (privateWarning) {
@@ -339,7 +341,7 @@ fun DownloadPreviewSheet(
     // without this, opening "Trim Video" and tapping Done with zero edits silently clipped every
     // download to the untouched default's first 30 seconds — reproduced live.
     var segmentsEdited by remember { mutableStateOf(false) }
-    var filenameTemplate by remember { mutableStateOf<String?>(null) }
+    var filenameTemplate by remember { mutableStateOf<String?>(siteProfile?.filenameTemplate) }
 
     // Taken once, the moment MAIN opens a sub-screen (openOverlay below) — null again means
     // there's nothing open right now (or the last open/close cycle already resolved). Every

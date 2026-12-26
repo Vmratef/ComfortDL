@@ -146,8 +146,11 @@ private suspend fun DownloadWorker.lookUpLyricsInto(cache: File, title: String, 
                     com.comfort.app.music.lyrics.YouTubeLyricsAligner.Signals()
                 }
             val plainLrc = GalleryDlPreferences.isLyricsPlainLrc(applicationContext)
+            val effectiveSponsorBlock =
+                com.comfort.app.data.SiteProfiles.forUrl(applicationContext, videoId)?.sponsorBlockMode
+                    ?: GalleryDlPreferences.getSponsorBlockMode(applicationContext)
             val sponsorBlockRemovesOfftopic =
-                GalleryDlPreferences.getSponsorBlockMode(applicationContext) == GalleryDlPreferences.SPONSORBLOCK_REMOVE &&
+                effectiveSponsorBlock == GalleryDlPreferences.SPONSORBLOCK_REMOVE &&
                     "music_offtopic" in GalleryDlPreferences.getSponsorBlockCategories(applicationContext)
             val allowSponsorBlock = GalleryDlPreferences.isLyricsSponsorBlock(applicationContext) && !sponsorBlockRemovesOfftopic
             val aligned = com.comfort.app.music.lyrics.YouTubeLyricsAligner.align(

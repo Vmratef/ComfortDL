@@ -145,8 +145,10 @@ internal class EngineCommands(
     private val verboseLogging = GalleryDlPreferences.isVerboseLogging(context)
     private val embedChapters = GalleryDlPreferences.isEmbedChapters(context)
     private val splitChapters = GalleryDlPreferences.isSplitChapters(context)
-    // SponsorBlock: the categories to cut out or to mark as chapters (the other one stays blank).
-    private val sponsorBlockMode = GalleryDlPreferences.getSponsorBlockMode(context)
+    // SponsorBlock: per-site rule first, else the global setting.
+    private val sponsorBlockMode =
+        com.comfort.app.data.SiteProfiles.forUrl(context, url)?.sponsorBlockMode
+            ?: GalleryDlPreferences.getSponsorBlockMode(context)
     private val sponsorBlockCategories = GalleryDlPreferences.getSponsorBlockCategories(context).joinToString(",")
     val saveSubtitleFiles = GalleryDlPreferences.isSaveSubtitleFiles(context)
     private val restrictFilenames = GalleryDlPreferences.isRestrictFilenames(context)

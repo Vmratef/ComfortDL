@@ -157,6 +157,10 @@ internal fun DownloadsSettingsScreen(onBack: () -> Unit, highlightKey: String? =
         }
 
         item {
+            SiteProfilesSection()
+        }
+
+        item {
             SettingsSection(title = stringResource(R.string.concurrent_downloads), icon = Icons.Outlined.Layers) {
                 IconToggleRow(
                     icon = if (concurrentDownloadsEnabled) Icons.Outlined.Layers else Icons.Outlined.LayersClear,

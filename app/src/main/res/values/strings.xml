@@ -1465,6 +1465,21 @@
     <string name="comics_access_title">Show your restored comics</string>
     <string name="comics_access_body">Android keeps .cbz files from an earlier install closed even with media access. Pick your Comics folder (Download/Comfort/Comics) to restore their covers and open them here.</string>
     <string name="comics_access_allow">Select Comics folder</string>
+    <string name="site_profiles_title">Per-site download rules</string>
+    <string name="site_profiles_subtitle">Set automatic defaults per site (quality, format, Private, SponsorBlock, filename)</string>
+    <string name="site_profiles_add_site">Add a site rule</string>
+    <string name="site_profiles_editor_hint">Leave any option on Default to use your global setting</string>
+    <string name="site_profiles_default">Default</string>
+    <string name="site_profiles_video_format">Video container</string>
+    <string name="site_profiles_image_format">Image format</string>
+    <string name="site_profiles_private">Private vault</string>
+    <string name="site_profiles_always_private">Always Private</string>
+    <string name="site_profiles_never_private">Never Private</string>
+    <string name="site_profiles_filename_placeholder">Leave blank for default</string>
+    <plurals name="site_profiles_count">
+        <item quantity="one">%d site configured</item>
+        <item quantity="other">%d sites configured</item>
+    </plurals>
     <string name="comic_converting">Converting to .cbz…</string>
     <string name="reader_settings">Reader settings</string>
     <string name="page_scale">Page scale</string>

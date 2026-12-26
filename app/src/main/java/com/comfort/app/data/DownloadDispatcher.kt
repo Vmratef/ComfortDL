@@ -280,10 +280,16 @@ object DownloadDispatcher {
         isPrivate: Boolean? = null,
         forceDuplicate: Boolean = false,
     ): EnqueueResult {
-        val isPrivate = isPrivate ?: PrivateVault.privateByDefault(context)
         // "Clean links": what's saved and downloaded is the link without its share tracking (the
         // in-app browser, subscriptions and redownloads come here without the preview's open()).
         val trimmedUrl = LinkCleaner.cleanIfOn(context, url.trim())
+        val siteProfile = SiteProfiles.forUrl(context, trimmedUrl)
+        val isPrivate = isPrivate ?: siteProfile?.isPrivate ?: PrivateVault.privateByDefault(context)
+        val effectiveVideoQuality = videoQuality ?: siteProfile?.resolvedVideoQuality()
+        val effectiveOutputFormat = outputFormat ?: siteProfile?.resolvedOutputFormat()
+        val effectiveImageSaveFormat = imageSaveFormat ?: siteProfile?.resolvedImageSaveFormat()
+        val effectiveAudioFormat = audioFormat ?: siteProfile?.resolvedAudioFormat()
+        val effectiveFilenameTemplate = filenameTemplate ?: siteProfile?.filenameTemplate
         VideoSiteRouter.blockedSite(context, trimmedUrl)?.let { return EnqueueResult.Blocked(it) }
         // A blocked Instagram post goes to Instaloader alone, which only fetches the original
         // file: a clip, audio only or another engine would need the blocked ones.
@@ -291,7 +297,7 @@ object DownloadDispatcher {
         if (instaloaderOnly != null && (
                 !clipRange.isNullOrBlank() ||
                 (engineOverride != null && engineOverride != DownloadEngine.INSTALOADER) ||
-                (videoQuality ?: GalleryDlPreferences.getVideoQuality(context)) == VideoQuality.AUDIO_ONLY
+                (effectiveVideoQuality ?: GalleryDlPreferences.getVideoQuality(context)) == VideoQuality.AUDIO_ONLY
             )
         ) {
             return EnqueueResult.Blocked(instaloaderOnly)
@@ -355,16 +361,16 @@ object DownloadDispatcher {
                 errorMessage = null,
                 dateAdded = System.currentTimeMillis(),
                 itemFilter = itemFilter,
-                videoQuality = videoQuality?.name ?: if (VideoSiteRouter.isSongSource(trimmedUrl)) VideoQuality.AUDIO_ONLY.name else null,
+                videoQuality = effectiveVideoQuality?.name ?: if (VideoSiteRouter.isSongSource(trimmedUrl)) VideoQuality.AUDIO_ONLY.name else null,
                 clipRange = clipRange,
                 extraCommands = extraCommands,
-                outputFormat = outputFormat?.name ?: imageSaveFormat?.storedValue,
-                filenameTemplate = filenameTemplate,
+                outputFormat = effectiveOutputFormat?.name ?: effectiveImageSaveFormat?.storedValue,
+                filenameTemplate = effectiveFilenameTemplate,
                 saveThumbnail = saveThumbnail,
                 overrideTitle = overrideTitle?.trim()?.ifBlank { null },
                 overrideArtist = overrideArtist?.trim()?.ifBlank { null },
                 engineOverride = engineOverride?.name,
-                audioFormat = audioFormat?.name,
+                audioFormat = effectiveAudioFormat?.name,
                 audioLanguage = audioLanguage,
                 subtitleLanguages = subtitleLanguages,
                 itemSettings = itemSettings,

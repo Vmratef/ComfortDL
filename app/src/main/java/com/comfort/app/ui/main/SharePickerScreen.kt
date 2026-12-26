@@ -188,17 +188,17 @@ fun SharePickerScreen(
     var showLoginDialog by remember { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    // Seeded from the global Settings default once the listing loads, then only ever changed by
-    // the quality chips below — a per-download override, not a change to the global default.
+    // Seeded from any matching per-site download rule, then the global Settings defaults.
+    val siteProfile = remember(url) { com.comfort.app.data.SiteProfiles.forUrl(context, url) }
     var selectedQuality by remember { mutableStateOf<VideoQuality?>(null) }
     // Collapsible download options (matching DownloadPreviewSheet's defaults and mutual exclusion).
     var optionsExpanded by remember { mutableStateOf(false) }
-    var privateDownload by remember { mutableStateOf(PrivateVault.privateByDefault(context)) }
+    var privateDownload by remember { mutableStateOf(siteProfile?.isPrivate ?: PrivateVault.privateByDefault(context)) }
     var incognito by remember { mutableStateOf(!privateDownload && GalleryDlPreferences.isIncognitoDefault(context)) }
     var privateWarning by remember { mutableStateOf(false) }
-    var imageSaveFormat by remember { mutableStateOf(ImageSaveFormat.ORIGINAL) }
+    var imageSaveFormat by remember { mutableStateOf(siteProfile?.resolvedImageSaveFormat() ?: ImageSaveFormat.ORIGINAL) }
     var commands by remember { mutableStateOf<List<String>>(emptyList()) }
-    var filenameTemplate by remember { mutableStateOf<String?>(null) }
+    var filenameTemplate by remember { mutableStateOf<String?>(siteProfile?.filenameTemplate) }
     var subScreen by remember { mutableStateOf<SharePickerSubScreen?>(null) }
     var savedCommands by remember { mutableStateOf<List<String>>(emptyList()) }
     var savedTemplate by remember { mutableStateOf<String?>(null) }
@@ -260,7 +260,7 @@ fun SharePickerScreen(
 
     LaunchedEffect(hasVideoItems) {
         if (hasVideoItems && selectedQuality == null) {
-            selectedQuality = GalleryDlPreferences.getVideoQuality(context)
+            selectedQuality = siteProfile?.resolvedVideoQuality() ?: GalleryDlPreferences.getVideoQuality(context)
         }
     }
 
