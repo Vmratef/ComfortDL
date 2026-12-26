@@ -106,6 +106,8 @@ fun HomeScreen(
     var youtubeSearch by remember { mutableStateOf<String?>(null) }
     // Links saved to download later (SavedLinks): a card under Browse once there are any.
     var savedLinksOpen by remember { mutableStateOf(false) }
+    // Batch link import sheet (from .txt file or multi-line paste); non-null when open.
+    var batchImportUrls by remember { mutableStateOf<List<String>?>(null) }
     val savedLinks by com.comfort.app.data.SavedLinks.links.collectAsStateWithLifecycle()
     val homeContext = androidx.compose.ui.platform.LocalContext.current
     val homeHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -169,7 +171,12 @@ fun HomeScreen(
         if (pasteDownloadSignal == 0) return@LaunchedEffect
         snapshotFlow { windowInfo.isWindowFocused }.first { it }
         val clipText = readClipboardText()
-        if (!clipText.isNullOrBlank() && android.util.Patterns.WEB_URL.matcher(clipText).matches()) {
+        val multi = clipText?.let { com.comfort.app.data.BatchLinkParser.extractUrls(it) }.orEmpty()
+        if (multi.size > 1) {
+            ClipboardSuggestionState.lastHandled = clipText
+            clipboardSuggestion = null
+            batchImportUrls = multi
+        } else if (!clipText.isNullOrBlank() && android.util.Patterns.WEB_URL.matcher(clipText).matches()) {
             val target = normalizeInputUrl(clipText)
             ClipboardSuggestionState.lastHandled = target
             clipboardSuggestion = null
@@ -284,7 +291,20 @@ fun HomeScreen(
                     }
                     OutlinedTextField(
                         value = url,
-                        onValueChange = { url = it },
+                        onValueChange = { incoming ->
+                            val multi = if (incoming.contains('\n') || incoming.contains('\r') || incoming.indexOf("http", 8, ignoreCase = true) >= 0) {
+                                com.comfort.app.data.BatchLinkParser.extractUrls(incoming)
+                            } else {
+                                emptyList()
+                            }
+                            if (multi.size > 1) {
+                                fieldFocus.clearFocus()
+                                batchImportUrls = multi
+                                url = ""
+                            } else {
+                                url = incoming
+                            }
+                        },
                         // A plain placeholder (no floating label) so the field reads as one
                         // resting pill with "Paste a link" sitting centered inside it, rather than
                         // a caption perched above the field's own border.
@@ -329,6 +349,13 @@ fun HomeScreen(
                                     IconButton(onClick = { url = "" }) {
                                         Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.clear_link))
                                     }
+                                }
+                            } else {
+                                IconButton(onClick = {
+                                    fieldFocus.clearFocus()
+                                    batchImportUrls = emptyList()
+                                }) {
+                                    Icon(Icons.Outlined.FileOpen, contentDescription = stringResource(R.string.batch_import_title))
                                 }
                             }
                         },
@@ -518,6 +545,12 @@ fun HomeScreen(
                     onDownloadAll = { links -> router.downloadAll(links) { results -> addedSnackbars.showAdded(results, homeContext) } },
                     onOpenInBrowser = { link -> savedLinksOpen = false; browserUrl = link },
                     onDismiss = { savedLinksOpen = false },
+                )
+            }
+            batchImportUrls?.let { initial ->
+                BatchImportSheet(
+                    initialUrls = initial,
+                    onDismiss = { batchImportUrls = null },
                 )
             }
             browserUrl?.let { start ->
@@ -796,7 +829,12 @@ fun HomeScreen(
                         android.widget.Toast.makeText(homeContext, homeContext.getString(R.string.nothing_to_paste), android.widget.Toast.LENGTH_SHORT).show()
                     } else {
                         homeHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
-                        url = clipText
+                        val multi = com.comfort.app.data.BatchLinkParser.extractUrls(clipText)
+                        if (multi.size > 1) {
+                            batchImportUrls = multi
+                        } else {
+                            url = clipText
+                        }
                         ClipboardSuggestionState.lastHandled = clipText
                         clipboardSuggestion = null
                     }

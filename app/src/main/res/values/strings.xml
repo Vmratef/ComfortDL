@@ -1480,6 +1480,25 @@
         <item quantity="one">%d site configured</item>
         <item quantity="other">%d sites configured</item>
     </plurals>
+    <string name="batch_import_title">Batch link import</string>
+    <string name="batch_import_subtitle">Import a .txt file or paste multiple links, pick shared options, and queue them all at once</string>
+    <string name="batch_import_pick_file">Import .txt</string>
+    <string name="batch_import_paste_list">Paste list</string>
+    <string name="batch_import_text_placeholder">Paste one link per line (# lines are ignored)…</string>
+    <string name="batch_import_add_links">Add links</string>
+    <string name="batch_import_paste_more">Paste or type more links</string>
+    <string name="batch_import_no_links">No links found</string>
+    <string name="batch_import_already_downloaded">Already downloaded</string>
+    <string name="batch_import_shared_options">Shared options (Default follows global &amp; site rules)</string>
+    <string name="start_at_time_chip">Start at %s</string>
+    <plurals name="batch_import_download_count">
+        <item quantity="one">Download %d link</item>
+        <item quantity="other">Download %d links</item>
+    </plurals>
+    <plurals name="batch_import_schedule_count">
+        <item quantity="one">Schedule %d link</item>
+        <item quantity="other">Schedule %d links</item>
+    </plurals>
     <string name="comic_converting">Converting to .cbz…</string>
     <string name="reader_settings">Reader settings</string>
     <string name="page_scale">Page scale</string>

@@ -1,0 +1,499 @@
+package com.comfort.app.ui.main
+
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.comfort.app.R
+import com.comfort.app.data.AudioFormat
+import com.comfort.app.data.BatchLinkParser
+import com.comfort.app.data.DownloadDispatcher
+import com.comfort.app.data.ImageSaveFormat
+import com.comfort.app.data.LinkCleaner
+import com.comfort.app.data.OutputFormat
+import com.comfort.app.data.VideoQuality
+import com.comfort.app.data.VideoSiteRouter
+import com.comfort.app.theme.AppBottomSheet
+import com.comfort.app.theme.HeaderFontFamily
+import com.comfort.app.ui.icons.outlined.Checklist
+import com.comfort.app.ui.icons.outlined.ContentPaste
+import com.comfort.app.ui.icons.outlined.FileOpen
+import com.comfort.app.ui.icons.outlined.Schedule
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Batch link import review sheet: pick a `.txt` file of URLs or paste a multi-line list,
+ * review/select which links to download, choose shared quality/format/schedule options, and
+ * enqueue them all in one go.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun BatchImportSheet(
+    initialUrls: List<String> = emptyList(),
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboard.current
+    val snackbars = LocalAppSnackbars.current
+    val scope = rememberCoroutineScope()
+
+    var urls by remember {
+        mutableStateOf(
+            initialUrls
+                .map { LinkCleaner.cleanIfOn(context, it.trim()) }
+                .distinct(),
+        )
+    }
+    var selectedUrls by remember { mutableStateOf(urls.toSet()) }
+    var alreadyDownloaded by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var manualInput by remember { mutableStateOf("") }
+    var showManualInput by remember { mutableStateOf(initialUrls.isEmpty()) }
+
+    // Shared overrides (null = follow global / per-site download rule).
+    var videoQuality by remember { mutableStateOf<VideoQuality?>(null) }
+    var outputFormat by remember { mutableStateOf<OutputFormat?>(null) }
+    var audioFormat by remember { mutableStateOf<AudioFormat?>(null) }
+    var imageSaveFormat by remember { mutableStateOf<ImageSaveFormat?>(null) }
+    var isPrivate by remember { mutableStateOf<Boolean?>(null) }
+    var scheduledAt by remember { mutableStateOf<Long?>(null) }
+    var showSchedulePicker by remember { mutableStateOf(false) }
+    var enqueueing by remember { mutableStateOf(false) }
+
+    fun mergeUrls(incoming: List<String>, selectNew: Boolean = true) {
+        if (incoming.isEmpty()) {
+            Toast.makeText(context, context.getString(R.string.batch_import_no_links), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val cleaned = incoming.map { LinkCleaner.cleanIfOn(context, it.trim()) }.filter { it.isNotBlank() }
+        val existingSet = urls.toSet()
+        val added = cleaned.filter { it !in existingSet }.distinct()
+        if (added.isEmpty()) return
+        urls = urls + added
+        if (selectNew) selectedUrls = selectedUrls + added
+        showManualInput = false
+    }
+
+    LaunchedEffect(urls) {
+        if (urls.isEmpty()) {
+            alreadyDownloaded = emptySet()
+            return@LaunchedEffect
+        }
+        alreadyDownloaded = withContext(Dispatchers.IO) {
+            urls.filterTo(HashSet()) { url ->
+                runCatching { DownloadDispatcher.isDownloaded(context, url) }.getOrDefault(false)
+            }
+        }
+    }
+
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val extracted = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        BatchLinkParser.readFromStream(stream)
+                    }
+                }.getOrNull().orEmpty()
+            }
+            mergeUrls(extracted)
+        }
+    }
+
+    val defaultLabel = stringResource(R.string.site_profiles_default)
+    val selectedList = remember(urls, selectedUrls) { urls.filter { it in selectedUrls } }
+    val allSelected = urls.isNotEmpty() && selectedList.size == urls.size
+
+    AppBottomSheet(
+        onDismissRequest = { if (!enqueueing) onDismiss() },
+        sheetState = rememberSturdySheetState(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentWindowInsets = { WindowInsets(0) },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 12.dp),
+            ) {
+                SheetHeader(
+                    icon = Icons.Outlined.Checklist,
+                    title = stringResource(R.string.batch_import_title),
+                    subtitle = stringResource(R.string.batch_import_subtitle),
+                    modifier = Modifier.padding(horizontal = 20.dp).padding(top = 8.dp),
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                // Quick source actions: pick a .txt file or paste a multi-line list from clipboard.
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = { filePicker.launch(arrayOf("text/plain", "text/*", "*/*")) },
+                        modifier = Modifier.weight(1f).height(46.dp),
+                    ) {
+                        Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.batch_import_pick_file), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            scope.launch {
+                                val text = runCatching {
+                                    clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }
+                                        ?.getItemAt(0)?.coerceToText(context)?.toString()
+                                }.getOrNull().orEmpty()
+                                mergeUrls(BatchLinkParser.extractUrls(text))
+                            }
+                        },
+                        modifier = Modifier.weight(1f).height(46.dp),
+                    ) {
+                        Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.batch_import_paste_list), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+
+                if (showManualInput) {
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = manualInput,
+                        onValueChange = { manualInput = it },
+                        placeholder = { Text(stringResource(R.string.batch_import_text_placeholder)) },
+                        minLines = 3,
+                        maxLines = 6,
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    )
+                    if (manualInput.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterEnd) {
+                            TextButton(onClick = {
+                                val found = BatchLinkParser.extractUrls(manualInput)
+                                mergeUrls(found)
+                                if (found.isNotEmpty()) manualInput = ""
+                            }) {
+                                Text(stringResource(R.string.batch_import_add_links), fontFamily = HeaderFontFamily)
+                            }
+                        }
+                    }
+                } else {
+                    Spacer(Modifier.height(4.dp))
+                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterEnd) {
+                        TextButton(onClick = { showManualInput = true }) {
+                            Text(stringResource(R.string.batch_import_paste_more))
+                        }
+                    }
+                }
+
+                if (urls.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.x_of_x_selected, selectedList.size, urls.size),
+                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = HeaderFontFamily),
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = {
+                            selectedUrls = if (allSelected) emptySet() else urls.toSet()
+                        }) {
+                            Text(if (allSelected) stringResource(R.string.deselect_all) else stringResource(R.string.select_all))
+                        }
+                        TextButton(onClick = {
+                            urls = emptyList()
+                            selectedUrls = emptySet()
+                            showManualInput = true
+                        }) {
+                            Text(stringResource(R.string.clear_all))
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            urls.forEachIndexed { index, itemUrl ->
+                                if (index > 0) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                    )
+                                }
+                                val checked = itemUrl in selectedUrls
+                                val siteLabel = remember(itemUrl) {
+                                    VideoSiteRouter.siteName(itemUrl, context.getString(R.string.this_link))
+                                }
+                                val downloaded = itemUrl in alreadyDownloaded
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedUrls = if (checked) selectedUrls - itemUrl else selectedUrls + itemUrl
+                                        }
+                                        .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Checkbox(
+                                        checked = checked,
+                                        onCheckedChange = { isChecked ->
+                                            selectedUrls = if (isChecked) selectedUrls + itemUrl else selectedUrls - itemUrl
+                                        },
+                                    )
+                                    Column(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                siteLabel,
+                                                style = MaterialTheme.typography.labelLarge.copy(fontFamily = HeaderFontFamily),
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                            )
+                                            if (downloaded) {
+                                                Text(
+                                                    stringResource(R.string.batch_import_already_downloaded),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            itemUrl.removePrefix("https://").removePrefix("http://").removePrefix("www."),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            urls = urls.filterNot { it == itemUrl }
+                                            selectedUrls = selectedUrls - itemUrl
+                                        },
+                                        modifier = Modifier.size(36.dp),
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Close,
+                                            contentDescription = stringResource(R.string.delete),
+                                            modifier = Modifier.size(18.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Shared options (edge-to-edge scrolling chips).
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        stringResource(R.string.batch_import_shared_options),
+                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = HeaderFontFamily),
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+
+                    BatchChipRow(
+                        label = stringResource(R.string.video_quality),
+                        options = listOf(null to defaultLabel) + VideoQuality.entries.map { it to it.label },
+                        selected = videoQuality,
+                        onSelect = { videoQuality = it },
+                    )
+                    BatchChipRow(
+                        label = stringResource(R.string.site_profiles_video_format),
+                        options = listOf(null to defaultLabel) + OutputFormat.entries.map { it to it.label },
+                        selected = outputFormat,
+                        onSelect = { outputFormat = it },
+                    )
+                    BatchChipRow(
+                        label = stringResource(R.string.audio_format),
+                        options = listOf(null to defaultLabel) + AudioFormat.entries.map { it to it.label },
+                        selected = audioFormat,
+                        onSelect = { audioFormat = it },
+                    )
+                    BatchChipRow(
+                        label = stringResource(R.string.site_profiles_image_format),
+                        options = listOf(null to defaultLabel) + ImageSaveFormat.entries
+                            .filter { it != ImageSaveFormat.ORIGINAL }
+                            .map { it to it.label },
+                        selected = imageSaveFormat,
+                        onSelect = { imageSaveFormat = it },
+                    )
+                    BatchChipRow(
+                        label = stringResource(R.string.site_profiles_private),
+                        options = listOf(
+                            null to defaultLabel,
+                            true to stringResource(R.string.site_profiles_always_private),
+                            false to stringResource(R.string.site_profiles_never_private),
+                        ),
+                        selected = isPrivate,
+                        onSelect = { isPrivate = it },
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val schedLabel = scheduledAt?.let { at ->
+                            val clock = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(at))
+                            stringResource(R.string.start_at_time_chip, clock)
+                        } ?: stringResource(R.string.start_at)
+                        FilterChip(
+                            selected = scheduledAt != null,
+                            onClick = { showSchedulePicker = true },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
+                            },
+                            label = { Text(schedLabel) },
+                        )
+                    }
+                }
+            }
+
+            // Pinned enqueue button above keyboard / nav bar.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .navigationBarsPadding(),
+            ) {
+                Button(
+                    onClick = {
+                        if (selectedList.isEmpty() || enqueueing) return@Button
+                        enqueueing = true
+                        scope.launch {
+                            val results = withContext(Dispatchers.IO) {
+                                selectedList.map { link ->
+                                    val title = context.getString(
+                                        R.string.downloading_from_x,
+                                        VideoSiteRouter.siteName(link, context.getString(R.string.this_link)),
+                                    )
+                                    DownloadDispatcher.enqueueDownload(
+                                        context = context,
+                                        url = link,
+                                        title = title,
+                                        videoQuality = videoQuality,
+                                        outputFormat = outputFormat,
+                                        audioFormat = audioFormat,
+                                        imageSaveFormat = imageSaveFormat,
+                                        scheduledAt = scheduledAt,
+                                        isPrivate = isPrivate,
+                                    )
+                                }
+                            }
+                            snackbars.showAdded(results, context)
+                            enqueueing = false
+                            onDismiss()
+                        }
+                    },
+                    enabled = selectedList.isNotEmpty() && !enqueueing,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                ) {
+                    if (enqueueing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    } else {
+                        val count = selectedList.size
+                        val label = if (count == 0) {
+                            stringResource(R.string.batch_import_title)
+                        } else if (scheduledAt != null) {
+                            pluralStringResource(R.plurals.batch_import_schedule_count, count, count)
+                        } else {
+                            pluralStringResource(R.plurals.batch_import_download_count, count, count)
+                        }
+                        Text(label, fontFamily = HeaderFontFamily)
+                    }
+                }
+            }
+        }
+    }
+
+    if (showSchedulePicker) {
+        StartAtDialog(
+            initial = scheduledAt,
+            onDismiss = { showSchedulePicker = false },
+            onPicked = { at ->
+                scheduledAt = at
+                showSchedulePicker = false
+            },
+            onRemove = if (scheduledAt != null) {
+                {
+                    scheduledAt = null
+                    showSchedulePicker = false
+                }
+            } else null,
+        )
+    }
+}
+
+@Composable
+private fun <T> BatchChipRow(
+    label: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    Spacer(Modifier.height(10.dp))
+    Text(
+        label,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 20.dp),
+    )
+    Spacer(Modifier.height(6.dp))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { (value, title) ->
+            FilterChip(
+                selected = selected == value,
+                onClick = { onSelect(value) },
+                label = { Text(title) },
+            )
+        }
+    }
+}
