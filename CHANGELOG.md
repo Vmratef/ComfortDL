@@ -5,6 +5,7 @@ What's changed in each version of Comfort, newest first. **Unreleased** is what'
 ## Unreleased
 
 ### Added
+- **Scheduled automatic backups:** turn on automatic backups in **Settings › Backup & restore** to export your settings, Library history, subscriptions, and optional logins on a schedule (Daily, Weekly, Every 2 weeks, or Monthly) to a chosen folder, keep the last 3/5/10 or all backups with automatic cleanup of older auto-backups, and trigger an immediate **Back up now** export anytime.
 - **Download archive management:** import an existing desktop `yt-dlp` (`archive.txt`) or `gallery-dl` (`archive.sqlite3` / `.txt`) archive in **Settings › Downloads › Download archive**, inspect saved IDs grouped by site with search, remove individual entries or clear a site to redownload, export back to `.txt`, and automatically skip archived items on future downloads.
 - **Per-site download rules:** save automatic defaults per site (video quality, video container, audio format, image format, Private vault, SponsorBlock, and filename format) in **Settings › Downloads › Per-site download rules**, with edge-to-edge option chips and a Save bar pinned above the keyboard.
 - **Batch link import from `.txt` files & multi-line lists:** tap the file icon in the Home link box—or paste multiple links—to open a review sheet where you can select links, spot ones already downloaded, choose shared quality/format/Private options, pick an optional **Start at…** schedule on the Download split button, and queue them all at once (translated across all 15 languages).
