@@ -58,8 +58,8 @@
 48. ~~**Batch link import from `.txt` file:** import a text file of URLs (or paste a multi-line list) into a review sheet where users can pick shared quality/format/schedule and enqueue them all at once.~~ *(done 2026-12-26)*
 49. ~~**Download archive management:** let users import an existing desktop `yt-dlp`/`gallery-dl` `archive.txt`, or inspect and clear saved download archives per site/item.~~ *(done 2026-12-26)*
 50. ~~**Scheduled automatic backups:** auto-export a Comfort backup on a schedule (e.g., weekly) to a chosen SAF folder so history, settings, subscriptions, and logins are backed up automatically.~~ *(done 2026-12-26)*
-51. **Custom Library collections & Music Player playlists:** let users organize videos, photos, and comics into custom collections/tags beyond Favorites and Private, and create custom playlists in the Music Player.
-52. **Post-download automation rules:** optional rules such as auto-compressing videos above a chosen file size threshold or auto-converting downloaded images to a preferred format per site.
+51. ~~**Custom Library collections & Music Player playlists:** let users organize videos, photos, and comics into custom collections/tags beyond Favorites and Private, and create custom playlists in the Music Player.~~ *(done 2026-12-26)*
+52. ~~**Post-download automation rules:** optional rules such as auto-compressing videos above a chosen file size threshold or auto-converting downloaded images to a preferred format per site.~~ *(done 2026-12-26)*
 
 ## Features & Enhancements
 - [x] **Instagram File Sizes:** *(done in a914351 — sizes come from the media servers in parallel; shown on the picker/preview Download buttons, track rows and the single-item card, and Instaloader downloads report their total up front)* Add HTTP HEAD requests to instaloader_wrapper.py and gallery_dl_wrapper.py to fetch Content-Length of media files prior to downloading. This will allow the app to display file sizes for Instagram/Reddit links on the preview card and during the active download progress bar.
