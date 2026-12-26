@@ -142,6 +142,20 @@ fun DownloadsHistoryScreen(
     var showDeletedOnly by remember { mutableStateOf(false) }
     var showDuplicatesOnly by remember { mutableStateOf(false) }
     var audioOnly by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { com.comfort.app.data.LibraryCollections.ensureLoaded(context) }
+    val libraryCollections by com.comfort.app.data.LibraryCollections.collections.collectAsStateWithLifecycle()
+    var activeCollectionId by remember { mutableStateOf<String?>(null) }
+    var collectionsBrowserOpen by remember { mutableStateOf(false) }
+    var assignCollectionIds by remember { mutableStateOf<Set<String>?>(null) }
+    var assignPlaylistIds by remember { mutableStateOf<Set<String>?>(null) }
+    val activeCollection = remember(libraryCollections, activeCollectionId) {
+        activeCollectionId?.let { id -> libraryCollections.firstOrNull { it.id == id } }
+    }
+    LaunchedEffect(libraryCollections, activeCollectionId) {
+        if (activeCollectionId != null && libraryCollections.none { it.id == activeCollectionId }) {
+            activeCollectionId = null
+        }
+    }
     // The Private filter: private downloads (PrivateVault) only, after the phone's lock. Off, they
     // aren't in the Library at all; it locks them again as it's turned off or the Library is left.
     var privateOnly by remember { mutableStateOf(false) }
@@ -163,9 +177,9 @@ fun DownloadsHistoryScreen(
     val filterReveal = remember { Animatable(0f) }
     var headerBottomInRoot by remember { mutableFloatStateOf(0f) }
     var branchTopInRoot by remember { mutableFloatStateOf(0f) }
-    var filtersSeen by remember { mutableStateOf<List<Boolean>?>(null) }
-    LaunchedEffect(favoritesOnly, showDeletedOnly, showDuplicatesOnly, audioOnly, privateOnly) {
-        val now = listOf(favoritesOnly, showDeletedOnly, showDuplicatesOnly, audioOnly, privateOnly)
+    var filtersSeen by remember { mutableStateOf<List<Any?>?>(null) }
+    LaunchedEffect(favoritesOnly, showDeletedOnly, showDuplicatesOnly, audioOnly, privateOnly, activeCollectionId) {
+        val now = listOf<Any?>(favoritesOnly, showDeletedOnly, showDuplicatesOnly, audioOnly, privateOnly, activeCollectionId)
         val before = filtersSeen
         filtersSeen = now
         if (before == null || before == now) return@LaunchedEffect
@@ -440,9 +454,10 @@ fun DownloadsHistoryScreen(
 
     // Back turns an active filter chip off before it leaves the Library. Registered before the
     // selection handler, so with both active Back clears the selection first.
-    val chipActive = favoritesOnly || showDeletedOnly || showDuplicatesOnly || audioOnly || privateOnly
+    val chipActive = favoritesOnly || showDeletedOnly || showDuplicatesOnly || audioOnly || privateOnly || activeCollectionId != null
     BackHandler(enabled = isVisible && chipActive && !isQueueOpen && !isViewerOpen) {
         favoritesOnly = false; showDeletedOnly = false; showDuplicatesOnly = false; audioOnly = false
+        activeCollectionId = null
         if (privateOnly) setPrivateOnly(false)
     }
     BackHandler(enabled = isVisible && selectionMode && !isViewerOpen) { exitSelection() }
@@ -462,9 +477,10 @@ fun DownloadsHistoryScreen(
             // Back to the top only when the list itself is about to change (a filter, search or
             // sort put back); otherwise the next visit picks up where this one was scrolled to.
             val listChanges = favoritesOnly || showDeletedOnly || showDuplicatesOnly || audioOnly || privateOnly ||
-                searchQuery.isNotEmpty() || sortOption != LibrarySort.DATE_NEWEST
+                activeCollectionId != null || searchQuery.isNotEmpty() || sortOption != LibrarySort.DATE_NEWEST
             exitSelection()
             favoritesOnly = false; showDeletedOnly = false; showDuplicatesOnly = false; audioOnly = false
+            activeCollectionId = null
             if (privateOnly) setPrivateOnly(false)
             searchQuery = ""
             searchExpanded = false
@@ -493,13 +509,16 @@ fun DownloadsHistoryScreen(
         favoritesOnly,
         audioOnly,
         privateOnly,
+        activeCollection,
         searchQuery,
         sortOption,
         fileTypePicks,
         sortShapes,
     ) {
+        val collectionItemIds = activeCollection?.itemIds?.toHashSet()
         (if (showDeletedOnly) deletedItems else historyItems)
             .filter { it.isPrivate == privateOnly }
+            .let { if (collectionItemIds != null) it.filter { item -> item.id in collectionItemIds } else it }
             .let { if (favoritesOnly) it.filter { item -> item.isFavorite } else it }
             .let { if (audioOnly) it.filter { item -> item.isAudio } else it }
             .let { list ->
@@ -667,6 +686,8 @@ fun DownloadsHistoryScreen(
                             audioOnly = !audioOnly
                             if (audioOnly) { favoritesOnly = false; showDeletedOnly = false; showDuplicatesOnly = false }
                         },
+                        activeCollectionName = activeCollection?.name,
+                        onOpenCollections = { collectionsBrowserOpen = true },
                         privateOnly = privateOnly,
                         privateCount = privateCount,
                         onTogglePrivateOnly = { setPrivateOnly(!privateOnly) },
@@ -692,7 +713,11 @@ fun DownloadsHistoryScreen(
                     )
                     // Restored downloads saved by another install: closed to this app until allowed.
                     MediaAccessCard(historyItems)
-                    LibraryAudioActionsRow(visibleItems = visibleItems, audioOnly = audioOnly)
+                    LibraryAudioActionsRow(
+                        visibleItems = visibleItems,
+                        audioOnly = audioOnly,
+                        allAudioItems = historyItems.filter { it.isPrivate == privateOnly && it.isAudio },
+                    )
                 }
             }
             val fullHeaderContent: @Composable () -> Unit = { renderHeader(false) }
@@ -851,7 +876,42 @@ fun DownloadsHistoryScreen(
                 onDelete = { item -> requestDelete(setOf(item.id)) },
                 onDeleteFromPhone = { item -> requestDeleteFromPhone(setOf(item.id)) },
                 onTogglePrivate = { item -> movePrivate(setOf(item.id), !item.isPrivate) },
+                onAddToCollection = { item -> assignCollectionIds = setOf(item.id) },
+                onAddToPlaylist = { item -> assignPlaylistIds = setOf(item.id) },
             )
+
+            if (collectionsBrowserOpen) {
+                val availableIds = remember(historyItems, privateOnly) {
+                    historyItems.filter { it.isPrivate == privateOnly }.mapTo(HashSet()) { it.id }
+                }
+                LibraryCollectionsBrowserSheet(
+                    activeCollectionId = activeCollectionId,
+                    availableItemIds = availableIds,
+                    onSelectCollection = { picked ->
+                        activeCollectionId = picked
+                        if (picked != null) {
+                            showDeletedOnly = false
+                            showDuplicatesOnly = false
+                        }
+                    },
+                    onDismiss = { collectionsBrowserOpen = false },
+                )
+            }
+            assignCollectionIds?.let { ids ->
+                AssignCollectionsSheet(
+                    itemIds = ids,
+                    onDismiss = {
+                        assignCollectionIds = null
+                        if (selectionMode) exitSelection()
+                    },
+                )
+            }
+            assignPlaylistIds?.let { ids ->
+                com.comfort.app.ui.music.AddToPlaylistAppSheet(
+                    songIds = ids,
+                    onDismiss = { assignPlaylistIds = null },
+                )
+            }
 
             // The fade behind the floating nav pill is MainScreen's, shared by every page under it.
 
@@ -868,7 +928,7 @@ fun DownloadsHistoryScreen(
                         // a frame later, and the new list showed for that one frame first.
                         val seen = filtersSeen
                         val switching = seen != null &&
-                            seen != listOf(favoritesOnly, showDeletedOnly, showDuplicatesOnly, audioOnly, privateOnly)
+                            seen != listOf<Any?>(favoritesOnly, showDeletedOnly, showDuplicatesOnly, audioOnly, privateOnly, activeCollectionId)
                         val a = if (switching) 1f else filterReveal.value
                         if (a <= 0f) return@drawBehind
                         val top = (headerBottomInRoot - branchTopInRoot).coerceIn(0f, size.height)
@@ -1036,6 +1096,7 @@ fun DownloadsHistoryScreen(
                 onRedownloadDuplicates = { viewModel.redownloadDuplicates(it) },
                 onDismissDuplicateAttempts = { viewModel.dismissDuplicateAttempts(it) },
                 onSetFavorite = { id, fav -> viewModel.setFavorite(id, fav) },
+                onAddToCollection = { ids -> assignCollectionIds = ids },
                 onMovePrivate = movePrivate,
                 onRequestDelete = requestDeleteAsSet,
                 onHeightMeasured = { selectionBarHeightPx = it },

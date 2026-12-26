@@ -1958,4 +1958,27 @@
     <string name="lyrics_sponsorblock">Aligner les paroles avec SponsorBlock</string>
     <string name="lyrics_sponsorblock_subtitle">Interroger SponsorBlock (sponsor.ajay.app) pour les intros de clips quand les sous-titres YouTube ne sont pas disponibles</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock paroles aligner intro clip synchronisation</string>
+
+    <string name="collections_chip">Collections</string>
+    <string name="collections_title">Collections</string>
+    <string name="collections_subtitle">Organiser les téléchargements en groupes personnalisés</string>
+    <string name="collections_all_items">Tous les éléments</string>
+    <string name="collections_empty">Aucune collection pour l\'instant. Créez-en une ci-dessus pour classer vos vidéos, photos et BD.</string>
+    <string name="collection_new_hint">Nom de la nouvelle collection</string>
+    <string name="collection_create">Créer une collection</string>
+    <string name="add_to_collection">Ajouter à une collection</string>
+    <string name="playlists_title">Playlists</string>
+    <string name="playlists_subtitle">Créer et lire des listes de titres personnalisées</string>
+    <string name="playlists_empty">Aucune playlist pour l\'instant. Créez-en une ci-dessus ou enregistrez la file actuelle.</string>
+    <string name="playlist_new">Nouvelle playlist</string>
+    <string name="playlist_new_hint">Nom de la nouvelle playlist</string>
+    <string name="playlist_create">Créer</string>
+    <string name="playlist_save_queue">Enregistrer la file en playlist</string>
+    <string name="playlist_add_songs">Ajouter des titres</string>
+    <string name="playlist_no_songs">Aucun titre dans cette playlist.</string>
+    <string name="add_to_playlist">Ajouter à une playlist</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="one">%d titre</item>
+        <item quantity="other">%d titres</item>
+    </plurals>
 </resources>

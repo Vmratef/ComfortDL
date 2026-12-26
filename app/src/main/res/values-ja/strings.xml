@@ -1857,4 +1857,26 @@
     <string name="lyrics_sponsorblock">SponsorBlockで歌詞を同期</string>
     <string name="lyrics_sponsorblock_subtitle">YouTube字幕がない場合にMVのイントロ長をSponsorBlock (sponsor.ajay.app)に問い合わせる</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock 歌詞 同期 イントロ MV ずれ</string>
+
+    <string name="collections_chip">コレクション</string>
+    <string name="collections_title">コレクション</string>
+    <string name="collections_subtitle">ダウンロードをカスタムグループに整理</string>
+    <string name="collections_all_items">すべて表示</string>
+    <string name="collections_empty">コレクションはまだありません。上から作成して動画・写真・コミックを整理できます。</string>
+    <string name="collection_new_hint">新しいコレクション名</string>
+    <string name="collection_create">コレクションを作成</string>
+    <string name="add_to_collection">コレクションに追加</string>
+    <string name="playlists_title">プレイリスト</string>
+    <string name="playlists_subtitle">カスタムの曲リストを作成して再生</string>
+    <string name="playlists_empty">プレイリストはまだありません。上から作成するか、現在のキューを保存してください。</string>
+    <string name="playlist_new">新しいプレイリスト</string>
+    <string name="playlist_new_hint">新しいプレイリスト名</string>
+    <string name="playlist_create">作成</string>
+    <string name="playlist_save_queue">現在のキューをプレイリストに保存</string>
+    <string name="playlist_add_songs">曲を追加</string>
+    <string name="playlist_no_songs">このプレイリストにはまだ曲がありません。</string>
+    <string name="add_to_playlist">プレイリストに追加</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="other">%d 曲</item>
+    </plurals>
 </resources>

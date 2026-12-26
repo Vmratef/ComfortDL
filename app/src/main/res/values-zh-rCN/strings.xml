@@ -1857,4 +1857,26 @@
     <string name="lyrics_sponsorblock">使用 SponsorBlock 对齐歌词</string>
     <string name="lyrics_sponsorblock_subtitle">当 YouTube 字幕不可用时，向 SponsorBlock (sponsor.ajay.app) 查询 MV 片头时长</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock 歌词 对齐 片头 MV 同步</string>
+
+    <string name="collections_chip">收藏夹</string>
+    <string name="collections_title">收藏夹</string>
+    <string name="collections_subtitle">将下载内容整理到自定义分组</string>
+    <string name="collections_all_items">全部项目</string>
+    <string name="collections_empty">还没有收藏夹。在上方创建一个，用来整理视频、图片和漫画。</string>
+    <string name="collection_new_hint">新收藏夹名称</string>
+    <string name="collection_create">创建收藏夹</string>
+    <string name="add_to_collection">添加到收藏夹</string>
+    <string name="playlists_title">播放列表</string>
+    <string name="playlists_subtitle">创建并播放自定义歌曲列表</string>
+    <string name="playlists_empty">还没有播放列表。可在上方新建或保存当前播放队列。</string>
+    <string name="playlist_new">新建播放列表</string>
+    <string name="playlist_new_hint">新播放列表名称</string>
+    <string name="playlist_create">创建</string>
+    <string name="playlist_save_queue">将当前队列存为播放列表</string>
+    <string name="playlist_add_songs">添加歌曲</string>
+    <string name="playlist_no_songs">此播放列表中还没有歌曲。</string>
+    <string name="add_to_playlist">添加到播放列表</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="other">%d 首歌曲</item>
+    </plurals>
 </resources>

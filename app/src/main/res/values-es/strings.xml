@@ -1958,4 +1958,27 @@
     <string name="lyrics_sponsorblock">Alinear letras con SponsorBlock</string>
     <string name="lyrics_sponsorblock_subtitle">Consultar SponsorBlock (sponsor.ajay.app) para intros de videoclips cuando no haya subtítulos de YouTube</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock letras alinear intro videoclip sincronizar</string>
+
+    <string name="collections_chip">Colecciones</string>
+    <string name="collections_title">Colecciones</string>
+    <string name="collections_subtitle">Organiza descargas en grupos personalizados</string>
+    <string name="collections_all_items">Todos los elementos</string>
+    <string name="collections_empty">Aún no hay colecciones. Crea una arriba para organizar videos, fotos y cómics.</string>
+    <string name="collection_new_hint">Nombre de la nueva colección</string>
+    <string name="collection_create">Crear colección</string>
+    <string name="add_to_collection">Añadir a colección</string>
+    <string name="playlists_title">Listas de reproducción</string>
+    <string name="playlists_subtitle">Crea y reproduce listas de canciones personalizadas</string>
+    <string name="playlists_empty">Aún no hay listas. Crea una arriba o guarda la cola actual.</string>
+    <string name="playlist_new">Nueva lista</string>
+    <string name="playlist_new_hint">Nombre de la nueva lista</string>
+    <string name="playlist_create">Crear</string>
+    <string name="playlist_save_queue">Guardar cola actual como lista</string>
+    <string name="playlist_add_songs">Añadir canciones</string>
+    <string name="playlist_no_songs">Aún no hay canciones en esta lista.</string>
+    <string name="add_to_playlist">Añadir a lista</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="one">%d canción</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
 </resources>

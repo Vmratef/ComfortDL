@@ -1888,4 +1888,26 @@
     <string name="lyrics_sponsorblock">Selaraskan lirik dengan SponsorBlock</string>
     <string name="lyrics_sponsorblock_subtitle">Tanyakan SponsorBlock (sponsor.ajay.app) untuk intro video musik saat teks YouTube tidak tersedia</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock lirik selaraskan intro video musik sinkron</string>
+
+    <string name="collections_chip">Koleksi</string>
+    <string name="collections_title">Koleksi</string>
+    <string name="collections_subtitle">Atur unduhan ke dalam grup khusus</string>
+    <string name="collections_all_items">Semua item</string>
+    <string name="collections_empty">Belum ada koleksi. Buat satu di atas untuk mengatur video, foto, dan komik.</string>
+    <string name="collection_new_hint">Nama koleksi baru</string>
+    <string name="collection_create">Buat koleksi</string>
+    <string name="add_to_collection">Tambahkan ke koleksi</string>
+    <string name="playlists_title">Playlist</string>
+    <string name="playlists_subtitle">Buat dan putar daftar lagu khusus</string>
+    <string name="playlists_empty">Belum ada playlist. Buat di atas atau simpan antrean saat ini.</string>
+    <string name="playlist_new">Playlist baru</string>
+    <string name="playlist_new_hint">Nama playlist baru</string>
+    <string name="playlist_create">Buat</string>
+    <string name="playlist_save_queue">Simpan antrean saat ini sebagai playlist</string>
+    <string name="playlist_add_songs">Tambah lagu</string>
+    <string name="playlist_no_songs">Belum ada lagu di playlist ini.</string>
+    <string name="add_to_playlist">Tambahkan ke playlist</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="other">%d lagu</item>
+    </plurals>
 </resources>

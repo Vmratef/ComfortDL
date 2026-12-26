@@ -1958,4 +1958,28 @@
     <string name="lyrics_sponsorblock">יישור מילים עם SponsorBlock</string>
     <string name="lyrics_sponsorblock_subtitle">פנייה אל SponsorBlock (sponsor.ajay.app) לפתיחים של קליפים כשכתוביות YouTube אינן זמינות</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock מילים יישור פתיח קליפ סנכרון</string>
+
+    <string name="collections_chip">אוספים</string>
+    <string name="collections_title">אוספים</string>
+    <string name="collections_subtitle">ארגן הורדות בקבוצות מותאמות אישית</string>
+    <string name="collections_all_items">כל הפריטים</string>
+    <string name="collections_empty">אין עדיין אוספים. צור אחד למעלה כדי לארגן סרטונים, תמונות וקומיקס.</string>
+    <string name="collection_new_hint">שם האוסף החדש</string>
+    <string name="collection_create">צור אוסף</string>
+    <string name="add_to_collection">הוסף לאוסף</string>
+    <string name="playlists_title">פלייליסטים</string>
+    <string name="playlists_subtitle">צור ונגן רשימות שירים מותאמות אישית</string>
+    <string name="playlists_empty">אין עדיין פלייליסטים. צור אחד למעלה או שמור את התור הנוכחי.</string>
+    <string name="playlist_new">פלייליסט חדש</string>
+    <string name="playlist_new_hint">שם הפלייליסט החדש</string>
+    <string name="playlist_create">צור</string>
+    <string name="playlist_save_queue">שמור את התור הנוכחי כפלייליסט</string>
+    <string name="playlist_add_songs">הוסף שירים</string>
+    <string name="playlist_no_songs">אין עדיין שירים בפלייליסט הזה.</string>
+    <string name="add_to_playlist">הוסף לפלייליסט</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="one">שיר אחד</item>
+        <item quantity="two">%d שירים</item>
+        <item quantity="other">%d שירים</item>
+    </plurals>
 </resources>

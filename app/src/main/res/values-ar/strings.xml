@@ -2111,4 +2111,31 @@
     <string name="lyrics_sponsorblock">مزامنة الكلمات باستخدام SponsorBlock</string>
     <string name="lyrics_sponsorblock_subtitle">الاستعلام من SponsorBlock (sponsor.ajay.app) عن مقدمات الكليبات عند عدم توفر ترجمات YouTube</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock كلمات مزامنة مقدمة فيديو موسيقي توقيت</string>
+
+    <string name="collections_chip">المجموعات</string>
+    <string name="collections_title">المجموعات</string>
+    <string name="collections_subtitle">نظّم التنزيلات في مجموعات مخصصة</string>
+    <string name="collections_all_items">كل العناصر</string>
+    <string name="collections_empty">لا توجد مجموعات بعد. أنشئ مجموعة أعلاه لتنظيم الفيديوهات والصور والقصص المصوّرة.</string>
+    <string name="collection_new_hint">اسم المجموعة الجديدة</string>
+    <string name="collection_create">إنشاء مجموعة</string>
+    <string name="add_to_collection">إضافة إلى مجموعة</string>
+    <string name="playlists_title">قوائم التشغيل</string>
+    <string name="playlists_subtitle">أنشئ وشغّل قوائم أغاني مخصصة</string>
+    <string name="playlists_empty">لا توجد قوائم تشغيل بعد. أنشئ واحدة أعلاه أو احفظ قائمة الانتظار الحالية.</string>
+    <string name="playlist_new">قائمة تشغيل جديدة</string>
+    <string name="playlist_new_hint">اسم قائمة التشغيل</string>
+    <string name="playlist_create">إنشاء</string>
+    <string name="playlist_save_queue">حفظ قائمة الانتظار كقائمة تشغيل</string>
+    <string name="playlist_add_songs">إضافة أغاني</string>
+    <string name="playlist_no_songs">لا توجد أغاني في قائمة التشغيل هذه بعد.</string>
+    <string name="add_to_playlist">إضافة إلى قائمة تشغيل</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="zero">%d أغنية</item>
+        <item quantity="one">أغنية واحدة</item>
+        <item quantity="two">أغنيتان</item>
+        <item quantity="few">%d أغاني</item>
+        <item quantity="many">%d أغنية</item>
+        <item quantity="other">%d أغنية</item>
+    </plurals>
 </resources>

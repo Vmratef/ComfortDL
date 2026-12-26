@@ -1179,6 +1179,8 @@ private fun SongMenu(
     var sleepOpen by remember { mutableStateOf(false) }
     var speedOpen by remember { mutableStateOf(false) }
     var lyricsSourceOpen by remember { mutableStateOf(false) }
+    var addToPlaylistOpen by remember { mutableStateOf(false) }
+    var playlistsOpen by remember { mutableStateOf(false) }
     val hasFile = song != null && song.uri != android.net.Uri.EMPTY
     // Over the artwork's dark backdrop: a light fill while the menu is open, the dots stay white.
     IconButton(onClick = { open = true }, colors = com.comfort.app.ui.main.menuButtonColors(open, Ink.copy(alpha = 0.2f))) {
@@ -1218,6 +1220,8 @@ private fun SongMenu(
                 androidx.compose.material3.HorizontalDivider()
                 Spacer(Modifier.height(8.dp))
                 SongMenuOption(Icons.Outlined.Settings, stringResource(R.string.nav_settings)) { pick { settingsOpen = true } }
+                SongMenuOption(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.add_to_playlist)) { pick { addToPlaylistOpen = true } }
+                SongMenuOption(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.playlists_title)) { pick { playlistsOpen = true } }
                 SongMenuOption(Icons.Outlined.Bedtime, stringResource(R.string.sleep_timer), value = sleepTimerLabel()) { pick { sleepOpen = true } }
                 val speed by com.comfort.app.music.MusicSettings.speed.value.collectAsState()
                 val pitch by com.comfort.app.music.MusicSettings.pitch.value.collectAsState()
@@ -1255,6 +1259,13 @@ private fun SongMenu(
     if (speedOpen) SpeedPitchSheet(onDismiss = { speedOpen = false })
     if (propertiesOpen && song != null) SongPropertiesSheet(song, onDismiss = { propertiesOpen = false })
     if (lyricsSourceOpen && song != null) LyricsSourceSheet(song, onDismiss = { lyricsSourceOpen = false })
+    if (addToPlaylistOpen && song != null) AddToPlaylistInWindowSheet(
+        songIds = setOf(song.id),
+        onDismiss = { addToPlaylistOpen = false },
+    )
+    if (playlistsOpen) PlaylistsBrowserInWindowSheet(
+        onDismiss = { playlistsOpen = false },
+    )
 }
 
 /** One of the song menu's options: an icon and its name, the whole row a tap target. */

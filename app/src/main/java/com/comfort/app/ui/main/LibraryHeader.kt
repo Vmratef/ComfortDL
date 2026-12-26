@@ -146,6 +146,8 @@ internal fun LibraryHeader(
     onClearDeleted: () -> Unit,
     audioOnly: Boolean,
     onToggleAudioOnly: () -> Unit,
+    activeCollectionName: String? = null,
+    onOpenCollections: () -> Unit = {},
     // The Private filter (PrivateVault): shown once there are private downloads, opened with the
     // phone's lock.
     privateOnly: Boolean = false,
@@ -317,8 +319,9 @@ internal fun LibraryHeader(
                 // Private: once there are private downloads, or always (Settings › Library › Private).
                 val privateChipAlways by com.comfort.app.data.PrivateVault.chipAlways.collectAsState()
                 val withPrivate = privateChipAlways || privateCount > 0 || privateOnly
-                val chipCount = 2 + (if (withDeleted) 1 else 0) + (if (withDuplicates) 1 else 0) + (if (withPrivate) 1 else 0)
-                val duplicatesIndex = if (withDeleted) 2 else 1
+                val chipCount = 3 + (if (withDeleted) 1 else 0) + (if (withDuplicates) 1 else 0) + (if (withPrivate) 1 else 0)
+                val deletedIndex = 2
+                val duplicatesIndex = if (withDeleted) 3 else 2
                 Box {
                     LibraryToolbarChip(
                         icon = Icons.Outlined.Tune,
@@ -382,12 +385,19 @@ internal fun LibraryHeader(
                         }
                     }
                 }
+                LibraryToolbarChip(
+                    icon = Icons.Outlined.Bookmarks,
+                    label = activeCollectionName ?: stringResource(R.string.collections_chip),
+                    active = activeCollectionName != null,
+                    onClick = onOpenCollections,
+                    groupIndex = 1, groupSize = chipCount,
+                )
                 if (withDeleted) LibraryToolbarChip(
                     icon = Icons.Outlined.Delete,
                     label = stringResource(R.string.deleted),
                     active = showDeletedOnly,
                     onClick = onToggleShowDeletedOnly,
-                    groupIndex = 1, groupSize = chipCount,
+                    groupIndex = deletedIndex, groupSize = chipCount,
                 )
                 if (withDuplicates) LibraryToolbarChip(
                     icon = Icons.Outlined.ContentCopy,

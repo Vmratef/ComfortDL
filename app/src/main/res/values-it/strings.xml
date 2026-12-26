@@ -1927,4 +1927,27 @@
     <string name="lyrics_sponsorblock">Allinea i testi con SponsorBlock</string>
     <string name="lyrics_sponsorblock_subtitle">Interroga SponsorBlock (sponsor.ajay.app) per le intro dei video musicali quando i sottotitoli YouTube non sono disponibili</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock testi allinea intro video musicale sincronizza</string>
+
+    <string name="collections_chip">Raccolte</string>
+    <string name="collections_title">Raccolte</string>
+    <string name="collections_subtitle">Organizza i download in gruppi personalizzati</string>
+    <string name="collections_all_items">Tutti gli elementi</string>
+    <string name="collections_empty">Nessuna raccolta. Creane una sopra per organizzare video, foto e fumetti.</string>
+    <string name="collection_new_hint">Nome nuova raccolta</string>
+    <string name="collection_create">Crea raccolta</string>
+    <string name="add_to_collection">Aggiungi alla raccolta</string>
+    <string name="playlists_title">Playlist</string>
+    <string name="playlists_subtitle">Crea e riproduci elenchi personalizzati di brani</string>
+    <string name="playlists_empty">Nessuna playlist. Creane una sopra o salva la coda attuale.</string>
+    <string name="playlist_new">Nuova playlist</string>
+    <string name="playlist_new_hint">Nome nuova playlist</string>
+    <string name="playlist_create">Crea</string>
+    <string name="playlist_save_queue">Salva coda attuale come playlist</string>
+    <string name="playlist_add_songs">Aggiungi brani</string>
+    <string name="playlist_no_songs">Nessun brano in questa playlist.</string>
+    <string name="add_to_playlist">Aggiungi alla playlist</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="one">%d brano</item>
+        <item quantity="other">%d brani</item>
+    </plurals>
 </resources>

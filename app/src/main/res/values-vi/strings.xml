@@ -1857,4 +1857,26 @@
     <string name="lyrics_sponsorblock">Căn chỉnh lời bằng SponsorBlock</string>
     <string name="lyrics_sponsorblock_subtitle">Hỏi SponsorBlock (sponsor.ajay.app) về phần mở đầu MV khi không có phụ đề YouTube</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock loi bai hat can chinh mo dau mv dong bo</string>
+
+    <string name="collections_chip">Bộ sưu tập</string>
+    <string name="collections_title">Bộ sưu tập</string>
+    <string name="collections_subtitle">Sắp xếp mục tải về vào nhóm riêng</string>
+    <string name="collections_all_items">Tất cả mục</string>
+    <string name="collections_empty">Chưa có bộ sưu tập nào. Tạo một mục ở trên để sắp xếp video, ảnh và truyện tranh.</string>
+    <string name="collection_new_hint">Tên bộ sưu tập mới</string>
+    <string name="collection_create">Tạo bộ sưu tập</string>
+    <string name="add_to_collection">Thêm vào bộ sưu tập</string>
+    <string name="playlists_title">Danh sách phát</string>
+    <string name="playlists_subtitle">Tạo và phát danh sách bài hát tùy chỉnh</string>
+    <string name="playlists_empty">Chưa có danh sách phát nào. Tạo ở trên hoặc lưu hàng đợi hiện tại.</string>
+    <string name="playlist_new">Danh sách phát mới</string>
+    <string name="playlist_new_hint">Tên danh sách phát mới</string>
+    <string name="playlist_create">Tạo</string>
+    <string name="playlist_save_queue">Lưu hàng đợi hiện tại thành danh sách phát</string>
+    <string name="playlist_add_songs">Thêm bài hát</string>
+    <string name="playlist_no_songs">Chưa có bài hát nào trong danh sách phát này.</string>
+    <string name="add_to_playlist">Thêm vào danh sách phát</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="other">%d bài hát</item>
+    </plurals>
 </resources>

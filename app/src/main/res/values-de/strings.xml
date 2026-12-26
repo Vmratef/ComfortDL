@@ -1907,4 +1907,27 @@
     <string name="lyrics_sponsorblock">Liedtexte mit SponsorBlock ausrichten</string>
     <string name="lyrics_sponsorblock_subtitle">SponsorBlock (sponsor.ajay.app) für Musikvideo-Intros abfragen, wenn keine YouTube-Untertitel verfügbar sind</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock liedtexte ausrichten intro musikvideo sync</string>
+
+    <string name="collections_chip">Sammlungen</string>
+    <string name="collections_title">Sammlungen</string>
+    <string name="collections_subtitle">Downloads in eigene Gruppen sortieren</string>
+    <string name="collections_all_items">Alle Einträge</string>
+    <string name="collections_empty">Noch keine Sammlungen. Erstelle oben eine für Videos, Fotos und Comics.</string>
+    <string name="collection_new_hint">Name der neuen Sammlung</string>
+    <string name="collection_create">Sammlung erstellen</string>
+    <string name="add_to_collection">Zu Sammlung hinzufügen</string>
+    <string name="playlists_title">Playlists</string>
+    <string name="playlists_subtitle">Eigene Songlisten erstellen und abspielen</string>
+    <string name="playlists_empty">Noch keine Playlists. Erstelle oben eine oder speichere die aktuelle Warteschlange.</string>
+    <string name="playlist_new">Neue Playlist</string>
+    <string name="playlist_new_hint">Name der neuen Playlist</string>
+    <string name="playlist_create">Erstellen</string>
+    <string name="playlist_save_queue">Aktuelle Warteschlange als Playlist speichern</string>
+    <string name="playlist_add_songs">Songs hinzufügen</string>
+    <string name="playlist_no_songs">Noch keine Songs in dieser Playlist.</string>
+    <string name="add_to_playlist">Zu Playlist hinzufügen</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="one">%d Song</item>
+        <item quantity="other">%d Songs</item>
+    </plurals>
 </resources>

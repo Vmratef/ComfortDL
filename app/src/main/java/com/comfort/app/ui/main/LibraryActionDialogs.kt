@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import com.comfort.app.ui.icons.outlined.ArrowUpward
+import com.comfort.app.ui.icons.outlined.BookmarkAdd
 import com.comfort.app.ui.icons.outlined.ContentCopy
 import com.comfort.app.ui.icons.outlined.Deselect
 import com.comfort.app.ui.icons.outlined.Image
@@ -80,34 +81,41 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The Audio filter's songs, played in the music player: all in order, or shuffled. */
+/** The Audio filter's songs, played in the music player: all in order, or shuffled, plus custom playlists. */
 @Composable
 internal fun LibraryAudioActionsRow(
     visibleItems: List<DownloadEntity>,
     audioOnly: Boolean,
+    allAudioItems: List<DownloadEntity> = visibleItems,
 ) {
     val songs = remember(visibleItems) { visibleItems.filter { it.isAudio && it.status != DownloadStatus.DELETED } }
-    if (audioOnly && songs.isNotEmpty()) {
+    val allAudio = remember(allAudioItems) { allAudioItems.filter { it.isAudio && it.status != DownloadStatus.DELETED } }
+    if (audioOnly) {
         val playSongs = LocalPlaySongs.current
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            Row(
-                modifier = Modifier
-                    .widthIn(max = CONTENT_MAX_WIDTH)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Button(onClick = { playSongs(songs, false) }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.play_all))
-                }
-                FilledTonalButton(onClick = { playSongs(songs, true) }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.shuffle))
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (songs.isNotEmpty()) {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = CONTENT_MAX_WIDTH)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Button(onClick = { playSongs(songs, false) }, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.play_all))
+                        }
+                        FilledTonalButton(onClick = { playSongs(songs, true) }, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.shuffle))
+                        }
+                    }
                 }
             }
+            com.comfort.app.ui.music.LibraryMusicPlaylistsStrip(audioDownloads = allAudio)
         }
     }
 }
@@ -250,6 +258,8 @@ internal fun LibraryItemActionOverlays(
     onDelete: (DownloadEntity) -> Unit,
     onDeleteFromPhone: (DownloadEntity) -> Unit,
     onTogglePrivate: (DownloadEntity) -> Unit,
+    onAddToCollection: (DownloadEntity) -> Unit,
+    onAddToPlaylist: (DownloadEntity) -> Unit,
 ) {
     renameItem?.let { item ->
         RenameDialog(
@@ -272,6 +282,8 @@ internal fun LibraryItemActionOverlays(
                 onDelete = { onDelete(item) },
                 onDeleteFromPhone = { onDeleteFromPhone(item) },
                 onTogglePrivate = { onTogglePrivate(item) },
+                onAddToCollection = { onAddToCollection(item) },
+                onAddToPlaylist = { onAddToPlaylist(item) },
             )
         }
     }
@@ -321,6 +333,7 @@ internal fun LibrarySelectionTopBar(
     onRedownloadDuplicates: (List<DuplicateAttempt>) -> Unit,
     onDismissDuplicateAttempts: (Set<String>) -> Unit,
     onSetFavorite: (String, Boolean) -> Unit,
+    onAddToCollection: (Set<String>) -> Unit,
     onMovePrivate: (Set<String>, Boolean) -> Unit,
     onRequestDelete: (Set<String>) -> Unit,
     onHeightMeasured: (Float) -> Unit,
@@ -428,6 +441,15 @@ internal fun LibrarySelectionTopBar(
                     Icon(
                         if (allFavorites) Icons.Filled.Favorite else ImageVector.vectorResource(R.drawable.ic_ms_favorite),
                         contentDescription = stringResource(if (allFavorites) R.string.remove_selected_from_favorites else R.string.add_selected_to_favorites),
+                    )
+                }
+                IconButton(enabled = hasSelection, onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    onAddToCollection(selectedIds)
+                }) {
+                    Icon(
+                        Icons.Outlined.BookmarkAdd,
+                        contentDescription = stringResource(R.string.add_to_collection),
                     )
                 }
                 // Into the private folder, or (in the Private filter) back out of it.

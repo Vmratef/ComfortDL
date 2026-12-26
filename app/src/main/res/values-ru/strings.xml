@@ -2009,4 +2009,29 @@
     <string name="lyrics_sponsorblock">Выравнивать тексты через SponsorBlock</string>
     <string name="lyrics_sponsorblock_subtitle">Запрашивать интро клипов у SponsorBlock (sponsor.ajay.app), если субтитры YouTube недоступны</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock текст выравнивание интро клип синхронизация</string>
+
+    <string name="collections_chip">Коллекции</string>
+    <string name="collections_title">Коллекции</string>
+    <string name="collections_subtitle">Группируйте загрузки в свои подборки</string>
+    <string name="collections_all_items">Все файлы</string>
+    <string name="collections_empty">Коллекций пока нет. Создайте новую выше, чтобы разложить видео, фото и комиксы.</string>
+    <string name="collection_new_hint">Название новой коллекции</string>
+    <string name="collection_create">Создать коллекцию</string>
+    <string name="add_to_collection">Добавить в коллекцию</string>
+    <string name="playlists_title">Плейлисты</string>
+    <string name="playlists_subtitle">Создавайте и слушайте свои списки треков</string>
+    <string name="playlists_empty">Плейлистов пока нет. Создайте новый выше или сохраните текущую очередь.</string>
+    <string name="playlist_new">Новый плейлист</string>
+    <string name="playlist_new_hint">Название нового плейлиста</string>
+    <string name="playlist_create">Создать</string>
+    <string name="playlist_save_queue">Сохранить текущую очередь в плейлист</string>
+    <string name="playlist_add_songs">Добавить треки</string>
+    <string name="playlist_no_songs">В этом плейлисте пока нет треков.</string>
+    <string name="add_to_playlist">Добавить в плейлист</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="one">%d трек</item>
+        <item quantity="few">%d трека</item>
+        <item quantity="many">%d треков</item>
+        <item quantity="other">%d треков</item>
+    </plurals>
 </resources>

@@ -87,6 +87,7 @@ import com.comfort.app.util.thumbnailModel
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import com.comfort.app.ui.icons.automirrored.outlined.*
+import com.comfort.app.ui.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.outlined.*
 import com.comfort.app.ui.icons.outlined.*
 import com.comfort.app.viewmodel.DownloadsViewModel
@@ -869,6 +870,8 @@ internal fun DownloadActionsMenu(
     onDeleteFromPhone: () -> Unit,
     // Into private, or (a private one) back out: null where it isn't offered.
     onTogglePrivate: (() -> Unit)? = null,
+    onAddToCollection: (() -> Unit)? = null,
+    onAddToPlaylist: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
@@ -914,6 +917,20 @@ internal fun DownloadActionsMenu(
                 leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_ms_favorite), contentDescription = null) },
                 onClick = { onDismiss(); onToggleFavorite() },
             )
+            if (onAddToCollection != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.add_to_collection)) },
+                    leadingIcon = { Icon(Icons.Outlined.BookmarkAdd, contentDescription = null) },
+                    onClick = { onDismiss(); onAddToCollection() },
+                )
+            }
+            if (item.isAudio && onAddToPlaylist != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.add_to_playlist)) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null) },
+                    onClick = { onDismiss(); onAddToPlaylist() },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.rename)) },
                 leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },

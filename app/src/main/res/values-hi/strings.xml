@@ -1907,4 +1907,27 @@
     <string name="lyrics_sponsorblock">SponsorBlock से लिरिक्स अलाइन करें</string>
     <string name="lyrics_sponsorblock_subtitle">YouTube कैप्शन न होने पर म्यूज़िक वीडियो इंट्रो के लिए SponsorBlock (sponsor.ajay.app) से पूछें</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock लिरिक्स अलाइन इंट्रो म्यूजिक वीडियो सिंक</string>
+
+    <string name="collections_chip">कलेक्शन</string>
+    <string name="collections_title">कलेक्शन</string>
+    <string name="collections_subtitle">डाउनलोड को कस्टम समूहों में व्यवस्थित करें</string>
+    <string name="collections_all_items">सभी आइटम</string>
+    <string name="collections_empty">अभी कोई कलेक्शन नहीं है। वीडियो, फ़ोटो और कॉमिक्स व्यवस्थित करने के लिए ऊपर नया बनाएं।</string>
+    <string name="collection_new_hint">नए कलेक्शन का नाम</string>
+    <string name="collection_create">कलेक्शन बनाएं</string>
+    <string name="add_to_collection">कलेक्शन में जोड़ें</string>
+    <string name="playlists_title">प्लेलिस्ट</string>
+    <string name="playlists_subtitle">कस्टम गानों की सूची बनाएं और चलाएं</string>
+    <string name="playlists_empty">अभी कोई प्लेलिस्ट नहीं है। ऊपर नई बनाएं या मौजूदा कतार सहेजें।</string>
+    <string name="playlist_new">नई प्लेलिस्ट</string>
+    <string name="playlist_new_hint">नई प्लेलिस्ट का नाम</string>
+    <string name="playlist_create">बनाएं</string>
+    <string name="playlist_save_queue">मौजूदा कतार को प्लेलिस्ट में सहेजें</string>
+    <string name="playlist_add_songs">गाने जोड़ें</string>
+    <string name="playlist_no_songs">इस प्लेलिस्ट में अभी कोई गाना नहीं है।</string>
+    <string name="add_to_playlist">प्लेलिस्ट में जोड़ें</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="one">%d गाना</item>
+        <item quantity="other">%d गाने</item>
+    </plurals>
 </resources>

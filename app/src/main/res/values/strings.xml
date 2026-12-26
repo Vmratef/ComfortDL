@@ -1960,4 +1960,28 @@
     <string name="lyrics_sponsorblock">Align lyrics with SponsorBlock</string>
     <string name="lyrics_sponsorblock_subtitle">Ask SponsorBlock (sponsor.ajay.app) for music video intros when YouTube captions aren\'t available</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock lyrics align offset music video intro sync</string>
+
+    <!-- Library collections & Music Player playlists (#51) -->
+    <string name="collections_chip">Collections</string>
+    <string name="collections_title">Collections</string>
+    <string name="collections_subtitle">Organize downloads into custom groups</string>
+    <string name="collections_all_items">All items</string>
+    <string name="collections_empty">No collections yet. Create one above to organize videos, photos, and comics.</string>
+    <string name="collection_new_hint">New collection name</string>
+    <string name="collection_create">Create collection</string>
+    <string name="add_to_collection">Add to collection</string>
+    <string name="playlists_title">Playlists</string>
+    <string name="playlists_subtitle">Create and play custom song lists</string>
+    <string name="playlists_empty">No playlists yet. Create one above or save the current queue.</string>
+    <string name="playlist_new">New playlist</string>
+    <string name="playlist_new_hint">New playlist name</string>
+    <string name="playlist_create">Create</string>
+    <string name="playlist_save_queue">Save current queue as playlist</string>
+    <string name="playlist_add_songs">Add songs</string>
+    <string name="playlist_no_songs">No songs in this playlist yet.</string>
+    <string name="add_to_playlist">Add to playlist</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
 </resources>

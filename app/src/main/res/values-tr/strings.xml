@@ -1907,4 +1907,27 @@
     <string name="lyrics_sponsorblock">Şarkı sözlerini SponsorBlock ile hizala</string>
     <string name="lyrics_sponsorblock_subtitle">YouTube altyazısı yokken müzik videosu introları için SponsorBlock (sponsor.ajay.app) sorgula</string>
     <string name="clues_lyrics_sponsorblock">sponsorblock sarki sozu hizala intro klip senkron</string>
+
+    <string name="collections_chip">Koleksiyonlar</string>
+    <string name="collections_title">Koleksiyonlar</string>
+    <string name="collections_subtitle">İndirmeleri özel gruplara ayır</string>
+    <string name="collections_all_items">Tüm öğeler</string>
+    <string name="collections_empty">Henüz koleksiyon yok. Videoları, fotoğrafları ve çizgi romanları düzenlemek için yukarıdan oluştur.</string>
+    <string name="collection_new_hint">Yeni koleksiyon adı</string>
+    <string name="collection_create">Koleksiyon oluştur</string>
+    <string name="add_to_collection">Koleksiyona ekle</string>
+    <string name="playlists_title">Çalma listeleri</string>
+    <string name="playlists_subtitle">Özel şarkı listeleri oluştur ve çal</string>
+    <string name="playlists_empty">Henüz çalma listesi yok. Yukarıdan oluştur veya mevcut sırayı kaydet.</string>
+    <string name="playlist_new">Yeni çalma listesi</string>
+    <string name="playlist_new_hint">Yeni çalma listesi adı</string>
+    <string name="playlist_create">Oluştur</string>
+    <string name="playlist_save_queue">Mevcut sırayı çalma listesi olarak kaydet</string>
+    <string name="playlist_add_songs">Şarkı ekle</string>
+    <string name="playlist_no_songs">Bu çalma listesinde henüz şarkı yok.</string>
+    <string name="add_to_playlist">Çalma listesine ekle</string>
+    <plurals name="playlist_songs_count">
+        <item quantity="one">%d şarkı</item>
+        <item quantity="other">%d şarkı</item>
+    </plurals>
 </resources>
