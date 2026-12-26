@@ -90,6 +90,8 @@ fun VideoPlayerItem(
     onPlayPausePressed: () -> Unit = {},
     // Comfort: the audio and subtitle tracks of the video on screen, for the viewer's ⋮ menu.
     onTracksChange: (VideoTracks?) -> Unit = {},
+    /** Pre-measured aspect ratio from the neighbor thumbnail so the player surface attaches on frame 0. */
+    initialAspectRatio: Float? = null,
     /** The video's width / height, once known. */
     onAspectRatio: (Float) -> Unit = {},
     /** The controls' fade with the viewer's growth (and pull), read as they're drawn. */
@@ -114,6 +116,7 @@ fun VideoPlayerItem(
         onPlayingChange = onPlayingChange,
         onPlayPausePressed = onPlayPausePressed,
         onTracksChange = onTracksChange,
+        initialAspectRatio = initialAspectRatio,
         onAspectRatio = onAspectRatio,
         controlsAlpha = controlsAlpha,
         controlsBottomPadding = controlsBottomPadding,
@@ -139,6 +142,7 @@ fun VideoPlayerItemWithResolvedUri(
     onPlayingChange: (Boolean) -> Unit = {},
     onPlayPausePressed: () -> Unit = {},
     onTracksChange: (VideoTracks?) -> Unit = {},
+    initialAspectRatio: Float? = null,
     /** The video's width / height, once known. */
     onAspectRatio: (Float) -> Unit = {},
     /** The controls' fade with the viewer's growth (and pull), read as they're drawn. */
@@ -184,6 +188,65 @@ fun VideoPlayerItemWithResolvedUri(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            // Keep the bottom progress bar already present on incoming videos so it's there
+            // throughout the swipe without disappearing or sliding up after landing.
+            AnimatedVisibility(
+                visible = showControls,
+                enter = fadeIn(tween(150)),
+                exit = fadeOut(tween(150)),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBarsIgnoringVisibility)
+                    .padding(bottom = controlsBottomPadding, start = 16.dp, end = 16.dp)
+                    .graphicsLayer { alpha = controlsAlpha() },
+            ) {
+                Surface(
+                    shape = ShapeLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+                    tonalElevation = 3.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    com.comfort.app.ui.MediaLtr {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = formatTime(0L),
+                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = com.comfort.app.theme.HeaderFontFamily),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            PositionSlider(
+                                position = { 0L },
+                                onValueChange = {},
+                                onValueChangeFinished = {},
+                                valueRange = 0f..1f,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 8.dp),
+                            )
+                            Text(
+                                text = formatTime(0L),
+                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = com.comfort.app.theme.HeaderFontFamily),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            IconButton(
+                                onClick = { onMutedChange(!muted) },
+                                modifier = Modifier.size(36.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (muted) ImageVector.vectorResource(R.drawable.ic_ms_volume_off) else ImageVector.vectorResource(R.drawable.ic_ms_volume_up),
+                                    contentDescription = if (muted) stringResource(R.string.unmute) else stringResource(R.string.mute),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
         return
     }
@@ -198,6 +261,7 @@ fun VideoPlayerItemWithResolvedUri(
         onPlayingChange = onPlayingChange,
         onPlayPausePressed = onPlayPausePressed,
         onTracksChange = onTracksChange,
+        initialAspectRatio = initialAspectRatio,
         onAspectRatio = onAspectRatio,
         controlsAlpha = controlsAlpha,
         videoModifier = videoModifier,
@@ -221,6 +285,7 @@ private fun ActiveVideoPlayerItem(
     onPlayingChange: (Boolean) -> Unit = {},
     onPlayPausePressed: () -> Unit = {},
     onTracksChange: (VideoTracks?) -> Unit = {},
+    initialAspectRatio: Float? = null,
     onAspectRatio: (Float) -> Unit = {},
     controlsAlpha: () -> Float = { 1f },
     videoModifier: Modifier = Modifier,
@@ -274,7 +339,7 @@ private fun ActiveVideoPlayerItem(
             val rawH = if (isRotated) vs.width else vs.height
             (rawW.toFloat() * par) / rawH.toFloat()
         } else null
-        mutableStateOf(initialRatio)
+        mutableStateOf(initialRatio ?: initialAspectRatio?.takeIf { it > 0f })
     }
 
     LaunchedEffect(uri) {
@@ -549,7 +614,7 @@ private fun ActiveVideoPlayerItem(
             }
             // Comfort: the player's surface only once the video's shape is known (or after a
             // moment): a surface laid out full-screen first flashed black over the whole page.
-            var surfaceReady by remember(uri) { mutableStateOf(false) }
+            var surfaceReady by remember(uri) { mutableStateOf(videoAspectRatio != null) }
             LaunchedEffect(uri, videoAspectRatio) {
                 if (videoAspectRatio == null) delay(400)
                 surfaceReady = true
@@ -632,20 +697,11 @@ private fun ActiveVideoPlayerItem(
 
         if (sideControls != null && isCurrentPage) SideFeedback(sideControls, holdSpeed)
 
-        // Start hidden on initial mount and set targetState immediately so swiping onto a video
-        // begins gliding the controls in on the very first frame (no LaunchedEffect delay).
-        val controlsVisibleState = remember { MutableTransitionState(false) }
-        controlsVisibleState.targetState = showControls && isCurrentPage
-
         // Center Play/Pause button
         AnimatedVisibility(
-            visibleState = controlsVisibleState,
-            enter = fadeIn(tween(durationMillis = 170, easing = FastOutSlowInEasing)) +
-                scaleIn(
-                    initialScale = 0.9f,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f),
-                ),
-            exit = fadeOut(MotionTokens.gentleSpring()) + scaleOut(MotionTokens.gentleSpring()),
+            visible = showControls && isCurrentPage,
+            enter = fadeIn(tween(150)),
+            exit = fadeOut(tween(150)),
             modifier = Modifier.align(Alignment.Center).graphicsLayer { alpha = controlsAlpha() }
         ) {
             val playHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -676,25 +732,12 @@ private fun ActiveVideoPlayerItem(
             }
         }
 
-        // Bottom Controls Overlay
+        // Bottom Controls Overlay — stays in place across video swipes (no slide-up) and fades
+        // cleanly when toggling controls.
         AnimatedVisibility(
-            visibleState = controlsVisibleState,
-            enter = slideInVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = 420f,
-                    visibilityThreshold = androidx.compose.ui.unit.IntOffset(0, 1),
-                ),
-                initialOffsetY = { it / 2 },
-            ) + fadeIn(tween(durationMillis = 180, easing = FastOutSlowInEasing)),
-            exit = slideOutVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = 420f,
-                    visibilityThreshold = androidx.compose.ui.unit.IntOffset(0, 1),
-                ),
-                targetOffsetY = { it / 2 },
-            ) + fadeOut(tween(durationMillis = 150, easing = FastOutSlowInEasing)),
+            visible = showControls,
+            enter = fadeIn(tween(150)),
+            exit = fadeOut(tween(150)),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 // Comfort: measured from the top of the navigation bar, like the toolbar under it

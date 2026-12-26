@@ -1,5 +1,6 @@
 plugins {
   alias(libs.plugins.android.application)
+  alias(libs.plugins.baselineprofile)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.ksp)
@@ -161,6 +162,26 @@ kotlin {
     jvmToolchain(17)
 }
 
+baselineProfile {
+    // Generated profiles are committed under app/src/release/generated/baselineProfiles/
+    // so CI and release builds bundle them directly without needing a connected device.
+    saveInSrc = true
+    automaticGenerationDuringBuild = false
+}
+
+// Isolate the Baseline Profile generator and macrobenchmark variants under their own
+// applicationId so running them on a developer's everyday phone never overwrites or wipes
+// com.comfort.app or com.comfort.app.release. ART profiles record JVM class/method descriptors
+// (Lcom/comfort/app/...), which depend on the Kotlin package rather than applicationId.
+androidComponents {
+    onVariants(selector().withBuildType("nonMinifiedRelease")) { variant ->
+        variant.applicationId.set("com.comfort.app.baseline")
+    }
+    onVariants(selector().withBuildType("benchmarkRelease")) { variant ->
+        variant.applicationId.set("com.comfort.app.baseline")
+    }
+}
+
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
@@ -171,6 +192,8 @@ dependencies {
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.core.splashscreen)
+  implementation(libs.androidx.profileinstaller)
+  baselineProfile(project(":baselineprofile"))
   implementation("androidx.recyclerview:recyclerview:1.3.2")
 
   // Arch Components

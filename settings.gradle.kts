@@ -31,3 +31,4 @@ plugins {
 
 rootProject.name = "GalleryDL"
 include(":app")
+include(":baselineprofile")
