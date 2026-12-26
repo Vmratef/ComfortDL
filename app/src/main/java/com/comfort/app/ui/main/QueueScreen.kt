@@ -530,8 +530,11 @@ fun QueueScreen(
                     filterListState.animateScrollBy(-filterNudgePx, animationSpec = tween(450))
                 }
             }
-            LaunchedEffect(selectedFilter) {
-                val index = filters.indexOf(selectedFilter)
+            // Move the chip highlight and auto-scroll the moment a swipe is let go (matching the
+            // main nav bar), instead of waiting for the settle spring to come to a complete stop.
+            val highlightedFilter = filterSwipe.landing?.let { filters.getOrNull(it) } ?: selectedFilter
+            LaunchedEffect(highlightedFilter) {
+                val index = filters.indexOf(highlightedFilter)
                 val info = filterListState.layoutInfo
                 val chip = info.visibleItemsInfo.firstOrNull { it.index == index }
                 if (chip == null || chip.offset < info.viewportStartOffset || chip.offset + chip.size > info.viewportEndOffset) {
@@ -680,7 +683,7 @@ fun QueueScreen(
                         badge = {
                             if (count > 0) {
                                 Badge(
-                                    containerColor = if (selectedFilter == filter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                                    containerColor = if (highlightedFilter == filter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
                                     // A long count grows back over the chip, not past its
                                     // end: "1,234" on the last chip ran off the screen's edge.
                                     // placeRelative: rightward in a right-to-left language, where
@@ -703,7 +706,7 @@ fun QueueScreen(
                     ) {
                         val chipHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
                         FilterChip(
-                            selected = selectedFilter == filter,
+                            selected = highlightedFilter == filter,
                             onClick = {
                                 if (selectedFilter != filter) {
                                     chipHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
