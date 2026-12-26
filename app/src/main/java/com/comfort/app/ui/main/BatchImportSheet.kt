@@ -38,6 +38,7 @@ import com.comfort.app.data.VideoQuality
 import com.comfort.app.data.VideoSiteRouter
 import com.comfort.app.theme.AppBottomSheet
 import com.comfort.app.theme.HeaderFontFamily
+import com.comfort.app.ui.icons.outlined.ArrowDownward
 import com.comfort.app.ui.icons.outlined.Checklist
 import com.comfort.app.ui.icons.outlined.ContentPaste
 import com.comfort.app.ui.icons.outlined.FileOpen
@@ -83,6 +84,13 @@ internal fun BatchImportSheet(
     var scheduledAt by remember { mutableStateOf<Long?>(null) }
     var showSchedulePicker by remember { mutableStateOf(false) }
     var enqueueing by remember { mutableStateOf(false) }
+
+    // Drop a picked start time once it passes while the sheet stays open (matches DownloadPreviewSheet).
+    LaunchedEffect(scheduledAt) {
+        val at = scheduledAt ?: return@LaunchedEffect
+        kotlinx.coroutines.delay((at - System.currentTimeMillis()).coerceAtLeast(0L))
+        scheduledAt = null
+    }
 
     fun mergeUrls(incoming: List<String>, selectNew: Boolean = true) {
         if (incoming.isEmpty()) {
@@ -384,42 +392,32 @@ internal fun BatchImportSheet(
                         selected = isPrivate,
                         onSelect = { isPrivate = it },
                     )
-
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val schedLabel = scheduledAt?.let { at ->
-                            val clock = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(at))
-                            stringResource(R.string.start_at_time_chip, clock)
-                        } ?: stringResource(R.string.start_at)
-                        FilterChip(
-                            selected = scheduledAt != null,
-                            onClick = { showSchedulePicker = true },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
-                            },
-                            label = { Text(schedLabel) },
-                        )
-                    }
                 }
             }
 
-            // Pinned enqueue button above keyboard / nav bar.
+            // Pinned split Download + Start at… button above keyboard / nav bar (matches DownloadPreviewSheet).
+            val outer = 28.dp
+            val inner = 4.dp
+            val actionEnabled = selectedList.isNotEmpty() && !enqueueing
+            val startAtLabel = scheduledAt?.let { at ->
+                stringResource(
+                    R.string.starts_at_x,
+                    android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(at)),
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .navigationBarsPadding(),
+                    .navigationBarsPadding()
+                    .height(56.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Button(
                     onClick = {
                         if (selectedList.isEmpty() || enqueueing) return@Button
                         enqueueing = true
+                        val effectiveStartAt = scheduledAt?.takeIf { it > System.currentTimeMillis() }
                         scope.launch {
                             val results = withContext(Dispatchers.IO) {
                                 selectedList.map { link ->
@@ -435,7 +433,7 @@ internal fun BatchImportSheet(
                                         outputFormat = outputFormat,
                                         audioFormat = audioFormat,
                                         imageSaveFormat = imageSaveFormat,
-                                        scheduledAt = scheduledAt,
+                                        scheduledAt = effectiveStartAt,
                                         isPrivate = isPrivate,
                                     )
                                 }
@@ -445,8 +443,9 @@ internal fun BatchImportSheet(
                             onDismiss()
                         }
                     },
-                    enabled = selectedList.isNotEmpty() && !enqueueing,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    enabled = actionEnabled,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    shape = RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner),
                 ) {
                     if (enqueueing) {
                         CircularProgressIndicator(
@@ -455,16 +454,38 @@ internal fun BatchImportSheet(
                             color = MaterialTheme.colorScheme.onPrimary,
                         )
                     } else {
+                        Icon(
+                            if (scheduledAt != null) Icons.Outlined.Schedule else Icons.Outlined.ArrowDownward,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
                         val count = selectedList.size
-                        val label = if (count == 0) {
-                            stringResource(R.string.batch_import_title)
-                        } else if (scheduledAt != null) {
-                            pluralStringResource(R.plurals.batch_import_schedule_count, count, count)
-                        } else {
-                            pluralStringResource(R.plurals.batch_import_download_count, count, count)
+                        val label = when {
+                            count == 0 -> stringResource(R.string.batch_import_title)
+                            startAtLabel != null -> "$startAtLabel ($count)"
+                            else -> pluralStringResource(R.plurals.batch_import_download_count, count, count)
                         }
-                        Text(label, fontFamily = HeaderFontFamily)
+                        Text(
+                            label,
+                            fontFamily = HeaderFontFamily,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
+                }
+                Button(
+                    onClick = { showSchedulePicker = true },
+                    enabled = actionEnabled,
+                    modifier = Modifier.width(64.dp).fillMaxHeight(),
+                    shape = RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = outer, bottomEnd = outer),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Icon(
+                        Icons.Outlined.Schedule,
+                        contentDescription = stringResource(R.string.start_at),
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
             }
         }
