@@ -15,17 +15,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.comfort.app.R
 import com.comfort.app.data.AudioFormat
@@ -135,24 +130,13 @@ internal fun BatchImportSheet(
     val defaultLabel = stringResource(R.string.site_profiles_default)
     val selectedList = remember(urls, selectedUrls) { urls.filter { it in selectedUrls } }
     val allSelected = urls.isNotEmpty() && selectedList.size == urls.size
-    // Swallow leftover vertical scroll/fling inside the scrollable list so reaching the top
-    // of the links never yanks the sheet down. Dragging the handle/header still dismisses.
-    val keepSheetOpen = remember {
-        object : NestedScrollConnection {
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-                Offset(0f, available.y)
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-                Velocity(0f, available.y)
-        }
-    }
 
     AppBottomSheet(
         onDismissRequest = { if (!enqueueing) onDismiss() },
         modifier = Modifier.windowInsetsPadding(
             WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top),
         ),
-        sheetState = rememberSturdySheetState(minDismissDrag = 220.dp, resetKey = urls.size to showManualInput),
+        sheetState = rememberSturdySheetState(resetKey = urls.size to showManualInput),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentWindowInsets = { WindowInsets(0) },
     ) {
@@ -161,8 +145,6 @@ internal fun BatchImportSheet(
                 .fillMaxWidth()
                 .imePadding(),
         ) {
-            // Fixed header so the handle + title stay draggable to dismiss while scrolling the
-            // list below cannot pull the sheet down by accident.
             SheetHeader(
                 icon = Icons.Outlined.Checklist,
                 title = stringResource(R.string.batch_import_title),
@@ -174,7 +156,6 @@ internal fun BatchImportSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false)
-                    .nestedScroll(keepSheetOpen)
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 12.dp),
             ) {
