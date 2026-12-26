@@ -1415,7 +1415,7 @@ private fun QueueLayout(
         }
         // See-through: the queue stays on the player's own dark, blurred-cover backdrop.
         androidx.compose.material3.Surface(
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = com.comfort.app.theme.SheetTopShape,
             color = Ink.copy(alpha = 0.06f),
             contentColor = Ink,
             modifier = panelModifier.fillMaxSize().nestedScroll(pullToClose),

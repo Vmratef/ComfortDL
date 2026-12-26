@@ -418,7 +418,7 @@ internal fun BrowserHowToSheet(onDismiss: () -> Unit) {
     AppBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = com.comfort.app.theme.SheetTopShape,
     ) {
         Column(
             modifier = Modifier
@@ -676,7 +676,7 @@ internal fun BrowserLongPressSheet(
     AppBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = com.comfort.app.theme.SheetTopShape,
     ) {
         Column(
             modifier = Modifier

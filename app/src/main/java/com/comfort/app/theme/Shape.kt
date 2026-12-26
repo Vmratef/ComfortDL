@@ -264,4 +264,4 @@ data class ContinuousTopRoundedRectShape(private val radius: androidx.compose.ui
 }
 
 /** Shared continuous-corner top shape for Comfort's bottom sheets. */
-val SheetTopShape: androidx.compose.ui.graphics.Shape = ContinuousTopRoundedRectShape(44.dp)
+val SheetTopShape: androidx.compose.ui.graphics.Shape = ContinuousTopRoundedRectShape(50.dp)

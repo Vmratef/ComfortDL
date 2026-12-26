@@ -317,7 +317,7 @@ private fun SheetSurface(
                 scaleY = 1f - 0.05f * p
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
             }
-            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .clip(com.comfort.app.theme.SheetTopShape)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .then(if (interactive) Modifier.animateContentSize() else Modifier)
             .drawWithContent {

@@ -57,7 +57,7 @@ internal fun ViewerSheet(
     modal: Boolean,
     onDismiss: () -> Unit,
     containerColor: Color,
-    shape: Shape = BottomSheetDefaults.ExpandedShape,
+    shape: Shape = com.comfort.app.theme.SheetTopShape,
     // Slides up as it opens; a neighbouring page's (built during a swipe) is simply there.
     animateIn: Boolean = true,
     // The page on screen: only its sheet answers Back (see below).

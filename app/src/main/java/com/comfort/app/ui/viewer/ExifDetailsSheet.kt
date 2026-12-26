@@ -627,7 +627,7 @@ private fun DeepMetadataInspectorSheet(
         onDismissRequest = onDismiss,
         sheetState = deepSheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        shape = ShapeEdgeTop,
+        shape = com.comfort.app.theme.SheetTopShape,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         Column(
