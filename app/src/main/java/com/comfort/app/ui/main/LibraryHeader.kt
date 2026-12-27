@@ -660,7 +660,7 @@ private fun LibraryHeaderActions(
                 checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ),
         ) {
-            Icon(Icons.Outlined.Public, contentDescription = stringResource(R.string.site_filter_title))
+            Icon(Icons.Outlined.TravelExplore, contentDescription = stringResource(R.string.site_filter_title))
         }
         if (selectedSitesCount > 0) {
             Badge(

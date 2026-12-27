@@ -56,7 +56,7 @@ import com.comfort.app.data.DownloadEntity
 import com.comfort.app.data.VideoSiteRouter
 import com.comfort.app.theme.AppBottomSheet
 import com.comfort.app.theme.HeaderFontFamily
-import com.comfort.app.ui.icons.outlined.Public
+import com.comfort.app.ui.icons.outlined.TravelExplore
 import com.comfort.app.util.rememberIsReducedMotionEnabled
 
 internal data class LibrarySiteSummary(
@@ -151,7 +151,7 @@ internal fun LibrarySiteFilterSheet(
                 .padding(horizontal = 20.dp),
         ) {
             SheetHeader(
-                icon = Icons.Outlined.Public,
+                icon = Icons.Outlined.TravelExplore,
                 title = stringResource(R.string.site_filter_title),
                 subtitle = stringResource(R.string.site_filter_subtitle),
                 modifier = Modifier.padding(top = 8.dp),
@@ -210,7 +210,7 @@ internal fun LibrarySiteFilterSheet(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
-                                            Icons.Outlined.Public,
+                                            Icons.Outlined.TravelExplore,
                                             contentDescription = null,
                                             tint = if (allSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(22.dp),
