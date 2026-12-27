@@ -280,7 +280,12 @@ internal fun TrimVideoScreen(
     }
     val context = LocalContext.current
     val hasStreams = streamUrls.isNotEmpty()
+    var muted by remember { mutableStateOf(!com.comfort.app.data.GalleryDlPreferences.isViewerSound(context)) }
     var playerPlaying by remember { mutableStateOf(false) }
+    var playerPlayWhenReady by remember(hasStreams) { mutableStateOf(hasStreams) }
+    var playerPlaybackState by remember(hasStreams) {
+        androidx.compose.runtime.mutableIntStateOf(androidx.media3.common.Player.STATE_IDLE)
+    }
     // Until the video is ready (and while it buffers): the shape-changing loading indicator.
     var playerLoading by remember { mutableStateOf(hasStreams) }
     // 16:9 until the player reports the video's own size.
@@ -289,13 +294,30 @@ internal fun TrimVideoScreen(
     val exoPlayer = remember(hasStreams) {
         if (!hasStreams) null else {
             androidx.media3.exoplayer.ExoPlayer.Builder(context).build().apply {
+                // Manage audio focus explicitly (only when unmuted & playing) and disable the audio
+                // track while muted so the Trim preview never ducks or disrupts music in other apps.
+                setAudioAttributes(
+                    androidx.media3.common.AudioAttributes.Builder()
+                        .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                        .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
+                        .build(),
+                    /* handleAudioFocus = */ false,
+                )
+                volume = if (muted) 0f else 1f
+                trackSelectionParameters = trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, muted)
+                    .build()
                 playWhenReady = true
                 addListener(object : androidx.media3.common.Player.Listener {
                     override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                         android.util.Log.e("ExoPlayer", "Playback error", error)
                     }
                     override fun onIsPlayingChanged(isPlaying: Boolean) { playerPlaying = isPlaying }
+                    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                        playerPlayWhenReady = playWhenReady
+                    }
                     override fun onPlaybackStateChanged(state: Int) {
+                        playerPlaybackState = state
                         playerLoading = state == androidx.media3.common.Player.STATE_BUFFERING ||
                             state == androidx.media3.common.Player.STATE_IDLE
                     }
@@ -329,6 +351,58 @@ internal fun TrimVideoScreen(
     }
 
     var streamLoadFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(exoPlayer, muted) {
+        if (exoPlayer == null) return@LaunchedEffect
+        exoPlayer.volume = if (muted) 0f else 1f
+        val audioDisabled = androidx.media3.common.C.TRACK_TYPE_AUDIO in exoPlayer.trackSelectionParameters.disabledTrackTypes
+        if (audioDisabled != muted) {
+            exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, muted)
+                .build()
+        }
+    }
+    val wantsAudioFocus = exoPlayer != null && !muted && !streamLoadFailed &&
+        playerPlayWhenReady && playerPlaybackState != androidx.media3.common.Player.STATE_ENDED
+    DisposableEffect(exoPlayer, wantsAudioFocus) {
+        val player = exoPlayer ?: return@DisposableEffect onDispose {}
+        if (!wantsAudioFocus) return@DisposableEffect onDispose {}
+        val audioManager = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager
+            ?: return@DisposableEffect onDispose {}
+        val focusListener = android.media.AudioManager.OnAudioFocusChangeListener { change ->
+            when (change) {
+                android.media.AudioManager.AUDIOFOCUS_LOSS,
+                android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> player.pause()
+            }
+        }
+        val focusRequest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
+                        .build(),
+                )
+                .setOnAudioFocusChangeListener(focusListener)
+                .build()
+                .also { audioManager.requestAudioFocus(it) }
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.requestAudioFocus(
+                focusListener,
+                android.media.AudioManager.STREAM_MUSIC,
+                android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
+            )
+            null
+        }
+        onDispose {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && focusRequest != null) {
+                audioManager.abandonAudioFocusRequest(focusRequest)
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager.abandonAudioFocus(focusListener)
+            }
+        }
+    }
     fun seekPlayhead(ms: Long) {
         playheadMsState.longValue = ms
         if (exoPlayer != null && !streamLoadFailed) {
@@ -481,6 +555,25 @@ internal fun TrimVideoScreen(
                                     modifier = Modifier.size(28.dp),
                                 )
                             }
+                        }
+                    }
+                    Surface(
+                        onClick = { muted = !muted },
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(10.dp)
+                            .size(36.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = androidx.compose.ui.res.painterResource(
+                                    if (muted) R.drawable.ic_ms_volume_off else R.drawable.ic_ms_volume_up,
+                                ),
+                                contentDescription = stringResource(if (muted) R.string.unmute else R.string.mute),
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 } else if (thumbnail != null) {
