@@ -14,7 +14,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -45,8 +47,10 @@ import com.comfort.app.ui.icons.outlined.ArrowDownward
 import com.comfort.app.ui.icons.outlined.ArrowUpward
 import com.comfort.app.ui.icons.outlined.Checklist
 import com.comfort.app.ui.icons.outlined.ContentPaste
+import com.comfort.app.ui.icons.outlined.Deselect
 import com.comfort.app.ui.icons.outlined.FileOpen
 import com.comfort.app.ui.icons.outlined.Schedule
+import com.comfort.app.ui.icons.outlined.SelectAll
 import com.comfort.app.util.rememberIsReducedMotionEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -229,53 +233,101 @@ internal fun BatchImportSheet(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                     )
                     if (manualInput.isNotBlank()) {
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(10.dp))
                         Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterEnd) {
-                            TextButton(onClick = {
-                                val found = BatchLinkParser.extractUrls(manualInput)
-                                mergeUrls(found)
-                                if (found.isNotEmpty()) manualInput = ""
-                            }) {
+                            FilledTonalButton(
+                                onClick = {
+                                    val found = BatchLinkParser.extractUrls(manualInput)
+                                    mergeUrls(found)
+                                    if (found.isNotEmpty()) manualInput = ""
+                                },
+                                modifier = Modifier.height(40.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                            ) {
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text(stringResource(R.string.batch_import_add_links), fontFamily = HeaderFontFamily)
                             }
                         }
                     }
                 } else {
-                    Spacer(Modifier.height(4.dp))
-                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterEnd) {
-                        TextButton(onClick = { showManualInput = true }) {
-                            Text(stringResource(R.string.batch_import_paste_more))
-                        }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = { showManualInput = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .height(42.dp),
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(R.string.batch_import_paste_more),
+                            fontFamily = HeaderFontFamily,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
 
                 if (urls.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        stringResource(R.string.x_of_x_selected, selectedList.size, urls.size),
+                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = HeaderFontFamily),
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(
-                            stringResource(R.string.x_of_x_selected, selectedList.size, urls.size),
-                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = HeaderFontFamily),
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = {
-                            selectedUrls = if (allSelected) emptySet() else urls.toSet()
-                        }) {
-                            Text(if (allSelected) stringResource(R.string.deselect_all) else stringResource(R.string.select_all))
+                        FilledTonalButton(
+                            onClick = {
+                                selectedUrls = if (allSelected) emptySet() else urls.toSet()
+                            },
+                            modifier = Modifier.weight(1f).height(40.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        ) {
+                            Icon(
+                                if (allSelected) Icons.Outlined.Deselect else Icons.Outlined.SelectAll,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                if (allSelected) stringResource(R.string.deselect_all) else stringResource(R.string.select_all),
+                                fontFamily = HeaderFontFamily,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
-                        TextButton(onClick = {
-                            urls = emptyList()
-                            selectedUrls = emptySet()
-                            showManualInput = true
-                        }) {
-                            Text(stringResource(R.string.clear_all))
+                        FilledTonalButton(
+                            onClick = {
+                                urls = emptyList()
+                                selectedUrls = emptySet()
+                                showManualInput = true
+                            },
+                            modifier = Modifier.weight(1f).height(40.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            ),
+                        ) {
+                            Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                stringResource(R.string.clear_all),
+                                fontFamily = HeaderFontFamily,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
 
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(10.dp))
                     Surface(
                         shape = RoundedCornerShape(24.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
