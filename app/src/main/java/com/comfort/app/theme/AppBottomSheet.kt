@@ -26,11 +26,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import kotlinx.coroutines.delay
 
 /** How far a bottom sheet must be dragged down before letting go closes it (matches the music
  * player's ⋮ sheet: fast flicks under this distance always spring back). */
@@ -93,9 +96,12 @@ fun rememberAppBottomSheetState(
             }
         }
     }
-    // Re-sample the resting offset when sheet content changes size or the keyboard opens/closes.
-    val imeBottom = WindowInsets.ime.getBottom(density)
-    LaunchedEffect(state, resetKey, imeBottom) {
+    // Re-sample the resting offset after sheet content changes size or the keyboard finishes
+    // opening/closing (waiting for the IME animation to settle so we never overwrite expandedOffset
+    // mid-drag while the keyboard is closing alongside a pull-down).
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    LaunchedEffect(state, resetKey, imeVisible) {
+        delay(350)
         withFrameNanos { }
         if (state.currentValue == SheetValue.Expanded && !state.isAnimationRunning) {
             runCatching { state.requireOffset() }.getOrNull()?.let { expandedOffset.floatValue = it }
@@ -105,15 +111,54 @@ fun rememberAppBottomSheetState(
 }
 
 /** Configures the ModalBottomSheet dialog window for edge-to-edge animated IME insets so sheets
- * using `imePadding()` glide frame-by-frame in sync with the keyboard instead of snapping. */
+ * using `imePadding()` glide frame-by-frame in sync with the keyboard, and immediately hides the
+ * keyboard as soon as the user pulls the sheet downward or dismisses it so the keyboard moves
+ * down together with the sheet instead of staying pinned on screen. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SyncImeDialogWindow() {
+private fun SyncImeDialogWindow(sheetState: SheetState) {
     val view = LocalView.current
+    val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val imeOpen = WindowInsets.ime.getBottom(density) > 0
+
     SideEffect {
         val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
         WindowCompat.setDecorFitsSystemWindows(window, false)
         @Suppress("DEPRECATION")
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    }
+
+    val pullThresholdPx = with(density) { 12.dp.toPx() }
+    LaunchedEffect(sheetState, imeOpen) {
+        if (!imeOpen) return@LaunchedEffect
+        var restingOffset = Float.NaN
+        var dismissed = false
+        snapshotFlow {
+            Triple(
+                sheetState.currentValue,
+                sheetState.targetValue,
+                runCatching { sheetState.requireOffset() }.getOrNull(),
+            )
+        }.collect { (current, target, offset) ->
+            if (dismissed) return@collect
+            if (target == SheetValue.Hidden) {
+                dismissed = true
+                focusManager.clearFocus(force = true)
+                keyboardController?.hide()
+                return@collect
+            }
+            if (current == SheetValue.Expanded && offset != null) {
+                if (restingOffset.isNaN() || offset < restingOffset) {
+                    restingOffset = offset
+                } else if (offset - restingOffset >= pullThresholdPx) {
+                    dismissed = true
+                    focusManager.clearFocus(force = true)
+                    keyboardController?.hide()
+                }
+            }
+        }
     }
 }
 
@@ -154,7 +199,7 @@ fun AppBottomSheet(
             dragHandle = dragHandle,
             contentWindowInsets = contentWindowInsets,
         ) {
-            SyncImeDialogWindow()
+            SyncImeDialogWindow(sheetState)
             content()
         }
         return
@@ -170,7 +215,7 @@ fun AppBottomSheet(
             dragHandle = dragHandle,
             contentWindowInsets = contentWindowInsets,
         ) {
-            SyncImeDialogWindow()
+            SyncImeDialogWindow(sheetState)
             CompositionLocalProvider(LocalSheetBaseScheme provides base) {
                 MaterialTheme(colorScheme = base) { content() }
             }
@@ -188,7 +233,7 @@ fun AppBottomSheet(
         dragHandle = dragHandle,
         contentWindowInsets = contentWindowInsets,
     ) {
-        SyncImeDialogWindow()
+        SyncImeDialogWindow(sheetState)
         CompositionLocalProvider(LocalSheetBaseScheme provides base) {
             MaterialTheme(colorScheme = raised) { content() }
         }
