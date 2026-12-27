@@ -5,6 +5,7 @@ What's changed in each version of Comfort, newest first. **Unreleased** is what'
 ## Unreleased
 
 ### Added
+- **How to use Collections guide:** opening **Collections** for the first time now shows a quick 4-step guide popup, with a **?** button in the header to reopen it anytime.
 - **Filter Library by website:** tap the **Travel Explore** icon in the Library's top-right actions (and compact sticky bar) to filter downloads by one or more websites (grouping short links like `youtu.be` → **YouTube**, `twitter.com` / `fxtwitter.com` → **X**, and `instagr.am` → **Instagram**) with numbered priority order (**1**, **2**, **3**…, first selected stays `#1`), item counts, and quick search for large site lists.
 - **Interactive 1:1 keyboard dragging & smooth keyboard gliding:** screens and bottom sheets now glide frame-by-frame with the keyboard, and dragging slowly down on a bottom sheet moves the keyboard and sheet together pixel-for-pixel (and slides them back up if you reverse direction before letting go).
 - **Mute button on Trim video preview:** the Trim sheet's preview player now includes a mute/unmute toggle, follows your video sound setting, and uses temporary audio focus so it doesn't disrupt music from other apps.
@@ -22,6 +23,7 @@ What's changed in each version of Comfort, newest first. **Unreleased** is what'
 - **Richer haptic feedback across the app:** added crisp, tactile feedback to the CBZ viewer (page scrubber, reader settings, and distinct snap/break-free/boundary ticks on the 100% zoom detent), photo & video viewer (2× speed hold/unlock, double-tap skip, pinch/swipe-down dismiss, swipe-up info, zoom bounds, seekbar, play/pause, mute, and favorite toggle), Home (download, save, and paste), Library (grid pinch-to-resize, filters, sort, scroll-to-top, and selection bar), Queue (tabs, card actions, and bulk actions), in-app browser (movable FAB pickup/edge snap, media detected, and tab close), Music Player (play/pause, repeat-off, seekbar, and stop), and Settings / Private PIN unlock.
 
 ### Changed
+- **Compress video hidden in Library by default:** the **Compress video** option is now hidden from Library card `⋮` menus for everyone by default, with a new **Compress video in Library** switch in **Settings › Library › Players** to turn it back on anytime.
 - **Unified near-black dark bottom sheets:** all dark-mode bottom sheets across the app now share the same `#0A0A0A` surface color as the photo and video viewer info sheets.
 - **Cleaner Library toolbar defaults:** the **Deleted** and **Duplicates** chips are now hidden by default and can be turned back on anytime in **Settings › Library › Deleted and duplicates** (with **Duplicates** placed at the far right when enabled).
 - **Auto-closing empty search bars:** dismissing the keyboard without typing anything now automatically closes the expandable search bars in **Library** and **Settings**.
@@ -50,6 +52,7 @@ What's changed in each version of Comfort, newest first. **Unreleased** is what'
 - **Movable Extract cookies button:** the **Extract cookies** button in the in-app browser can now be dragged and snapped to the left or right edge just like the regular browser floating button.
 
 ### Fixed
+- **Save creates a typed collection directly:** in **Add to collection**, typing a new collection name and tapping **Save** without tapping **+** first now creates that collection and saves the selected item(s) instead of dismissing without saving.
 - **Move restored downloads to Private & immediate Private chip:** moving downloads from backups or earlier installs into Private now shows Android's delete-confirmation dialog (copying safely into Private first and cleaning up if denied) instead of failing, and fixed a deleted-files scan race so the **Private** chip appears immediately after moving your first item.
 - **Muted & paused videos no longer affect other apps' music:** muted videos (and the shifted-subtitles helper) now disable their audio track before playback starts so they never open an audio stream or hiccup music from other apps, and pausing or finishing an unmuted video releases audio focus right away so your music resumes.
 - **Opening items from Home no longer scrolls Library:** viewing and closing an item from Home's **Recently downloaded** strip no longer scrolls the Library behind it.
