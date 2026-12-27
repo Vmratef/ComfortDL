@@ -4,6 +4,8 @@ What's changed in each version of Comfort, newest first. **Unreleased** is what'
 
 ## Unreleased
 
+## 1.7.1 (2026-12-27)
+
 ### Added
 - **How to use Collections guide:** opening **Collections** for the first time now shows a quick 4-step guide popup, with a **?** button in the header to reopen it anytime.
 - **Filter Library by website:** tap the **Travel Explore** icon in the Library's top-right actions (and compact sticky bar) to filter downloads by one or more websites (grouping short links like `youtu.be` → **YouTube**, `twitter.com` / `fxtwitter.com` → **X**, and `instagr.am` → **Instagram**) with numbered priority order (**1**, **2**, **3**…, first selected stays `#1`), item counts, and quick search for large site lists.
