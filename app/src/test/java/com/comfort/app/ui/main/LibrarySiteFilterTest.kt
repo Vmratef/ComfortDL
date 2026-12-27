@@ -49,19 +49,19 @@ class LibrarySiteFilterTest {
     }
 
     @Test
-    fun toggleLibrarySiteSelection_placesLastSelectedFirstAndShiftsOnUnselect() {
+    fun toggleLibrarySiteSelection_keepsFirstSelectedFirstAndShiftsOnUnselect() {
         var picked = emptyList<String>()
         picked = toggleLibrarySiteSelection(picked, "YouTube")
         assertEquals(listOf("YouTube"), picked)
 
         picked = toggleLibrarySiteSelection(picked, "Instagram")
-        assertEquals(listOf("Instagram", "YouTube"), picked)
+        assertEquals(listOf("YouTube", "Instagram"), picked)
 
         picked = toggleLibrarySiteSelection(picked, "TikTok")
-        assertEquals(listOf("TikTok", "Instagram", "YouTube"), picked)
+        assertEquals(listOf("YouTube", "Instagram", "TikTok"), picked)
 
         picked = toggleLibrarySiteSelection(picked, "Instagram")
-        assertEquals(listOf("TikTok", "YouTube"), picked)
+        assertEquals(listOf("YouTube", "TikTok"), picked)
     }
 
     @Test

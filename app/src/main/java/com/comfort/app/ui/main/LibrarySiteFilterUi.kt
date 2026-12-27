@@ -82,10 +82,10 @@ internal fun summarizeLibrarySites(items: List<DownloadEntity>): List<LibrarySit
         .sortedWith(compareByDescending<LibrarySiteSummary> { it.count }.thenBy { it.name.lowercase() })
 }
 
-/** Toggles [site] in [current]: newly selected sites are placed first (#1) so the last site
- * picked always leads the order; unselecting removes it and shifts later numbers up. */
+/** Toggles [site] in [current]: newly selected sites are appended in pick order so the first
+ * site picked stays #1, the second is #2, etc.; unselecting removes it and shifts later numbers up. */
 internal fun toggleLibrarySiteSelection(current: List<String>, site: String): List<String> =
-    if (site in current) current.filterNot { it == site } else listOf(site) + current
+    if (site in current) current.filterNot { it == site } else current + site
 
 /** Places currently selected sites at the top of the sheet in their exact 1..N priority order,
  * followed by the remaining unselected sites. */
@@ -118,8 +118,7 @@ internal fun filterAndOrderByLibrarySites(
 /**
  * Sheet opened from the Library header's Sites button: pick one or more websites (Instagram,
  * YouTube, TikTok, X, Reddit, etc.) to filter and prioritize downloads by their source link.
- * The last site selected becomes #1 in order.
- */
+ * Sites stay in selection order (first picked is #1). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LibrarySiteFilterSheet(
