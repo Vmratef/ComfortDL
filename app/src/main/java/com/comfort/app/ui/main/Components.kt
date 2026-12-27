@@ -943,7 +943,8 @@ private fun DialogCheckRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit,
  * sheet or dialog is its own window, with its own insets and focus. Only acts after the keyboard
  * was actually seen for this focus, so focusing a field doesn't immediately unfocus it. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-fun Modifier.clearFocusOnKeyboardDismiss(): Modifier = composed {
+fun Modifier.clearFocusOnKeyboardDismiss(onDismiss: () -> Unit = {}): Modifier = composed {
+    val latestOnDismiss by androidx.compose.runtime.rememberUpdatedState(onDismiss)
     var isFocused by remember { mutableStateOf(false) }
     var keyboardShownSinceFocus by remember { mutableStateOf(false) }
     // Hidden at some point since it was focused: only a keyboard coming up after that is its own.
@@ -958,6 +959,7 @@ fun Modifier.clearFocusOnKeyboardDismiss(): Modifier = composed {
                 if (sawHiddenSinceFocus) keyboardShownSinceFocus = true
             } else if (keyboardShownSinceFocus) {
                 focusManager.clearFocus()
+                latestOnDismiss()
             } else {
                 sawHiddenSinceFocus = true
             }

@@ -211,6 +211,10 @@ internal fun LibraryHeader(
                         placeholder = stringResource(R.string.search_downloads),
                         modifier = Modifier.weight(1f),
                         autoFocus = true,
+                        onDismissEmpty = {
+                            onSearchExpandedChange(false)
+                            onSearchQueryChange("")
+                        },
                     )
                     Spacer(Modifier.width(8.dp))
                     IconButton(

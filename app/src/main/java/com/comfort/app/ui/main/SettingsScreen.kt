@@ -678,6 +678,7 @@ private fun SettingsRootHeader(
                         onQueryChange = onSearchQueryChange,
                         modifier = Modifier.weight(1f),
                         autoFocus = true,
+                        onDismissEmpty = onCloseSearch,
                     )
                     Spacer(Modifier.width(8.dp))
                     IconButton(
@@ -741,6 +742,9 @@ fun PillSearchBar(
     // Focus the field and bring up the keyboard as soon as the bar appears — for a bar opened by
     // tapping a search icon, which otherwise needed a second tap on the field itself.
     autoFocus: Boolean = false,
+    // Called when the user dismisses the keyboard without having typed anything, so collapsible
+    // header search bars (Library, Settings) close automatically instead of sitting open empty.
+    onDismissEmpty: (() -> Unit)? = null,
 ) {
     val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
@@ -792,7 +796,12 @@ fun PillSearchBar(
                     value = query,
                     onValueChange = onQueryChange,
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
-                        .onFocusChanged { fieldFocused = it.isFocused }.clearFocusOnKeyboardDismiss(),
+                        .onFocusChanged { fieldFocused = it.isFocused }
+                        .clearFocusOnKeyboardDismiss(
+                            onDismiss = {
+                                if (query.isBlank()) onDismissEmpty?.invoke()
+                            },
+                        ),
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
