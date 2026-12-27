@@ -399,7 +399,7 @@ internal fun PreviewSheetOverlayHost(
                 // stops flush with its last row of content, well short of the true screen edge,
                 // instead of bleeding its own surfaceContainerHigh color behind the bar the way
                 // MAIN's sheet background does.
-                Column(modifier = Modifier.navigationBarsPadding()) {
+                Column(modifier = Modifier.navigationBarsPadding().imePadding()) {
                     // A drag-handle-style bar, matching the outer sheet's own, so the panel reads
                     // as "another sheet" rather than an inline section of the first. Purely visual
                     // now — the drag handling above lives on the whole Surface.
@@ -479,7 +479,7 @@ internal fun PreviewSheetOverlayHost(
                 black = true,
             ) {
                 LightStatusIconsOnSheet()
-                Column(modifier = Modifier.navigationBarsPadding()) {
+                Column(modifier = Modifier.navigationBarsPadding().imePadding()) {
             TrimVideoScreen(
                 segments = segments,
                 onSegmentsChange = {

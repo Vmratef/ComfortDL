@@ -204,6 +204,7 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
     ) {
         // No background of its own: it scrolls with Home, nothing goes under it, and under it is

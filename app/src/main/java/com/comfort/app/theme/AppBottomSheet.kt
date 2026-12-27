@@ -1,7 +1,9 @@
 package com.comfort.app.theme
 
+import android.view.WindowManager
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -12,6 +14,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -23,8 +26,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 
 /** How far a bottom sheet must be dragged down before letting go closes it (matches the music
  * player's ⋮ sheet: fast flicks under this distance always spring back). */
@@ -87,14 +93,28 @@ fun rememberAppBottomSheetState(
             }
         }
     }
-    // Re-sample the resting offset when sheet content changes size (e.g. clearing a long list).
-    LaunchedEffect(state, resetKey) {
+    // Re-sample the resting offset when sheet content changes size or the keyboard opens/closes.
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    LaunchedEffect(state, resetKey, imeBottom) {
         withFrameNanos { }
         if (state.currentValue == SheetValue.Expanded && !state.isAnimationRunning) {
             runCatching { state.requireOffset() }.getOrNull()?.let { expandedOffset.floatValue = it }
         }
     }
     return state
+}
+
+/** Configures the ModalBottomSheet dialog window for edge-to-edge animated IME insets so sheets
+ * using `imePadding()` glide frame-by-frame in sync with the keyboard instead of snapping. */
+@Composable
+private fun SyncImeDialogWindow() {
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    }
 }
 
 /** The app's colours outside any sheet: a sheet opened from inside another isn't lifted twice. */
@@ -133,8 +153,10 @@ fun AppBottomSheet(
             containerColor = containerColor,
             dragHandle = dragHandle,
             contentWindowInsets = contentWindowInsets,
-            content = content,
-        )
+        ) {
+            SyncImeDialogWindow()
+            content()
+        }
         return
     }
     if (black) {
@@ -148,6 +170,7 @@ fun AppBottomSheet(
             dragHandle = dragHandle,
             contentWindowInsets = contentWindowInsets,
         ) {
+            SyncImeDialogWindow()
             CompositionLocalProvider(LocalSheetBaseScheme provides base) {
                 MaterialTheme(colorScheme = base) { content() }
             }
@@ -165,6 +188,7 @@ fun AppBottomSheet(
         dragHandle = dragHandle,
         contentWindowInsets = contentWindowInsets,
     ) {
+        SyncImeDialogWindow()
         CompositionLocalProvider(LocalSheetBaseScheme provides base) {
             MaterialTheme(colorScheme = raised) { content() }
         }
