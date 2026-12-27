@@ -2059,4 +2059,8 @@
         <item quantity="other">Активно %d правил</item>
     </plurals>
     <string name="scroll_to_bottom">Прокрутить вниз</string>
+    <string name="site_filter_title">Фильтр по сайту</string>
+    <string name="site_filter_subtitle">Показывать загрузки с выбранных сайтов</string>
+    <string name="site_filter_all">Все сайты</string>
+    <string name="site_filter_empty">Пока нет сайтов для фильтрации</string>
 </resources>

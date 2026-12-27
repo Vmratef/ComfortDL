@@ -2006,4 +2006,8 @@
         <item quantity="other">%d כללים פעילים</item>
     </plurals>
     <string name="scroll_to_bottom">גלול למטה</string>
+    <string name="site_filter_title">סינון לפי אתר</string>
+    <string name="site_filter_subtitle">הצג הורדות מאתרים מסוימים</string>
+    <string name="site_filter_all">כל האתרים</string>
+    <string name="site_filter_empty">אין עדיין אתרים לסינון</string>
 </resources>

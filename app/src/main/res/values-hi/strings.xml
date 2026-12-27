@@ -1953,4 +1953,8 @@
         <item quantity="other">%d नियम सक्रिय</item>
     </plurals>
     <string name="scroll_to_bottom">नीचे स्क्रॉल करें</string>
+    <string name="site_filter_title">साइट के अनुसार फ़िल्टर करें</string>
+    <string name="site_filter_subtitle">चुनिंदा वेबसाइटों के डाउनलोड दिखाएं</string>
+    <string name="site_filter_all">सभी साइटें</string>
+    <string name="site_filter_empty">फ़िल्टर करने के लिए अभी कोई वेबसाइट नहीं है</string>
 </resources>

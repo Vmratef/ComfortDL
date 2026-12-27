@@ -2004,4 +2004,8 @@
         <item quantity="other">%d reglas activas</item>
     </plurals>
     <string name="scroll_to_bottom">Ir al final</string>
+    <string name="site_filter_title">Filtrar por sitio</string>
+    <string name="site_filter_subtitle">Mostrar descargas de sitios web específicos</string>
+    <string name="site_filter_all">Todos los sitios</string>
+    <string name="site_filter_empty">Aún no hay sitios web para filtrar</string>
 </resources>

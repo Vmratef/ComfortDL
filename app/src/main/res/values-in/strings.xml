@@ -1932,4 +1932,8 @@
         <item quantity="other">%d aturan aktif</item>
     </plurals>
     <string name="scroll_to_bottom">Gulir ke bawah</string>
+    <string name="site_filter_title">Filter menurut situs</string>
+    <string name="site_filter_subtitle">Tampilkan unduhan dari situs web tertentu</string>
+    <string name="site_filter_all">Semua situs</string>
+    <string name="site_filter_empty">Belum ada situs web untuk difilter</string>
 </resources>

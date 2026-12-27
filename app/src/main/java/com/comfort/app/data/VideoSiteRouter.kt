@@ -423,6 +423,7 @@ object VideoSiteRouter {
 
     private val knownNames = mapOf(
         "youtu" to "YouTube", "youtube" to "YouTube", "redd" to "Reddit", "pin" to "Pinterest",
+        "instagr" to "Instagram", "instagram" to "Instagram",
         "tiktok" to "TikTok", "soundcloud" to "SoundCloud", "deviantart" to "DeviantArt",
         "bsky" to "Bluesky", "fxtwitter" to "X", "vxtwitter" to "X", "fixupx" to "X", "twitter" to "X",
     )

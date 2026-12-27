@@ -1953,4 +1953,8 @@
         <item quantity="other">%d Regeln aktiv</item>
     </plurals>
     <string name="scroll_to_bottom">Nach unten scrollen</string>
+    <string name="site_filter_title">Nach Website filtern</string>
+    <string name="site_filter_subtitle">Downloads von bestimmten Websites anzeigen</string>
+    <string name="site_filter_all">Alle Websites</string>
+    <string name="site_filter_empty">Noch keine Websites zum Filtern</string>
 </resources>

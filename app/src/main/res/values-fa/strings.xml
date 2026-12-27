@@ -1953,4 +1953,8 @@
         <item quantity="other">%d قانون فعال</item>
     </plurals>
     <string name="scroll_to_bottom">رفتن به پایین</string>
+    <string name="site_filter_title">فیلتر بر اساس وب‌سایت</string>
+    <string name="site_filter_subtitle">نمایش دانلودها از وب‌سایت‌های مشخص</string>
+    <string name="site_filter_all">همه وب‌سایت‌ها</string>
+    <string name="site_filter_empty">هنوز وب‌سایتی برای فیلتر وجود ندارد</string>
 </resources>

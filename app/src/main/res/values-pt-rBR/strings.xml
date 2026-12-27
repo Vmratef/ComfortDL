@@ -2004,4 +2004,8 @@
         <item quantity="other">%d regras ativas</item>
     </plurals>
     <string name="scroll_to_bottom">Rolar para baixo</string>
+    <string name="site_filter_title">Filtrar por site</string>
+    <string name="site_filter_subtitle">Mostrar downloads de sites específicos</string>
+    <string name="site_filter_all">Todos os sites</string>
+    <string name="site_filter_empty">Ainda não há sites para filtrar</string>
 </resources>

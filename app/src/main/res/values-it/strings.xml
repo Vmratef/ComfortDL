@@ -1973,4 +1973,8 @@
         <item quantity="other">%d regole attive</item>
     </plurals>
     <string name="scroll_to_bottom">Scorri in basso</string>
+    <string name="site_filter_title">Filtra per sito</string>
+    <string name="site_filter_subtitle">Mostra i download da siti web specifici</string>
+    <string name="site_filter_all">Tutti i siti</string>
+    <string name="site_filter_empty">Nessun sito web da filtrare ancora</string>
 </resources>

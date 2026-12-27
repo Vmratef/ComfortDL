@@ -1901,4 +1901,8 @@
         <item quantity="other">%d quy tắc đang bật</item>
     </plurals>
     <string name="scroll_to_bottom">Cuộn xuống cuối</string>
+    <string name="site_filter_title">Lọc theo trang web</string>
+    <string name="site_filter_subtitle">Hiển thị tệp tải xuống từ các trang web cụ thể</string>
+    <string name="site_filter_all">Tất cả trang web</string>
+    <string name="site_filter_empty">Chưa có trang web nào để lọc</string>
 </resources>

@@ -148,6 +148,8 @@ internal fun LibraryHeader(
     onToggleAudioOnly: () -> Unit,
     activeCollectionName: String? = null,
     onOpenCollections: () -> Unit = {},
+    selectedSites: Set<String> = emptySet(),
+    onOpenSiteFilter: () -> Unit = {},
     // The Private filter (PrivateVault): shown once there are private downloads, opened with the
     // phone's lock.
     privateOnly: Boolean = false,
@@ -172,12 +174,14 @@ internal fun LibraryHeader(
             .fillMaxWidth()
             .then(LocalStatusBarTop.current?.let { Modifier.padding(top = it) } ?: Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBarsIgnoringVisibility)),
     ) {
-        // Favorites/Grid-List/Queue, pinned at a fixed top=12dp position independent of the
+        // Sites/Favorites/Grid-List/Queue, pinned at a fixed top=12dp position independent of the
         // icon+title/search row below, same long-standing spot near the status bar as before.
-        // Kept while searching too: favourites and the grid/list switch apply to the results.
+        // Kept while searching too: site filter, favourites and the grid/list switch apply to the results.
         Box(modifier = Modifier.align(Alignment.TopEnd).graphicsLayer { alpha = if (hideTitleRow()) 0f else 1f }) {
             Row(modifier = Modifier.padding(end = 12.dp, top = 12.dp)) {
                 LibraryHeaderActions(
+                    selectedSitesCount = selectedSites.size,
+                    onOpenSiteFilter = onOpenSiteFilter,
                     favoritesOnly = favoritesOnly,
                     onFavoritesOnlyChange = onFavoritesOnlyChange,
                     gridView = gridView,
@@ -198,7 +202,7 @@ internal fun LibraryHeader(
                 modifier = Modifier
                     .fillMaxWidth()
                     .graphicsLayer { alpha = if (hideTitleRow() && !expanded) 0f else 1f }
-                    .padding(start = 20.dp, end = if (landscape) 176.dp else 12.dp, top = if (landscape) 8.dp else 76.dp, bottom = 2.dp),
+                    .padding(start = 20.dp, end = if (landscape) 224.dp else 12.dp, top = if (landscape) 8.dp else 76.dp, bottom = 2.dp),
             ) {
             // The title row and the search field cross-fade in the same place, as on Settings'
             // root page (they swapped in a single frame).
@@ -481,6 +485,8 @@ internal fun LibraryHeader(
 @Composable
 internal fun LibraryCompactBar(
     subtitle: String,
+    selectedSitesCount: Int = 0,
+    onOpenSiteFilter: () -> Unit = {},
     favoritesOnly: Boolean,
     onFavoritesOnlyChange: (Boolean) -> Unit,
     gridView: Boolean,
@@ -610,6 +616,8 @@ internal fun LibraryCompactBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LibraryHeaderActions(
+                selectedSitesCount = selectedSitesCount,
+                onOpenSiteFilter = onOpenSiteFilter,
                 favoritesOnly = favoritesOnly,
                 onFavoritesOnlyChange = onFavoritesOnlyChange,
                 gridView = gridView,
@@ -622,11 +630,13 @@ internal fun LibraryCompactBar(
     }
 }
 
-/** The Favorites toggle, Grid/List view toggle, and Queue button (with its active-downloads
- * badge) — shared between the full header's own title row and the compact header's title row so
- * the two stay pixel-identical and can't drift out of sync with each other. */
+/** The Sites filter button, Favorites toggle, Grid/List view toggle, and Queue button (with its
+ * active-downloads badge) — shared between the full header's own title row and the compact
+ * header's title row so the two stay pixel-identical and can't drift out of sync with each other. */
 @Composable
 private fun LibraryHeaderActions(
+    selectedSitesCount: Int,
+    onOpenSiteFilter: () -> Unit,
     favoritesOnly: Boolean,
     onFavoritesOnlyChange: (Boolean) -> Unit,
     gridView: Boolean,
@@ -635,8 +645,33 @@ private fun LibraryHeaderActions(
     activeDownloadsCount: Int,
     onOpenQueue: (() -> Unit)?,
 ) {
-    // On: a round highlight behind the heart, as the ⋮ buttons have while their menu is open.
+    // On: a round highlight behind the icon, as the ⋮ buttons have while their menu is open.
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Box {
+        IconToggleButton(
+            checked = selectedSitesCount > 0,
+            onCheckedChange = {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+                onOpenSiteFilter()
+            },
+            colors = IconButtonDefaults.iconToggleButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+        ) {
+            Icon(Icons.Outlined.Public, contentDescription = stringResource(R.string.site_filter_title))
+        }
+        if (selectedSitesCount > 0) {
+            Badge(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 2.dp),
+            ) {
+                Text(selectedSitesCount.toString(), fontFamily = com.comfort.app.theme.HeaderFontFamily)
+            }
+        }
+    }
     IconToggleButton(
         checked = favoritesOnly,
         onCheckedChange = {

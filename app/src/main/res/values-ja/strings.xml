@@ -1901,4 +1901,8 @@
         <item quantity="other">%d 件のルールが有効</item>
     </plurals>
     <string name="scroll_to_bottom">一番下へスクロール</string>
+    <string name="site_filter_title">サイトで絞り込む</string>
+    <string name="site_filter_subtitle">特定のウェブサイトのダウンロードを表示</string>
+    <string name="site_filter_all">すべてのサイト</string>
+    <string name="site_filter_empty">絞り込めるウェブサイトはまだありません</string>
 </resources>

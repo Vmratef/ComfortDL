@@ -2004,4 +2004,8 @@
         <item quantity="other">%d règles actives</item>
     </plurals>
     <string name="scroll_to_bottom">Faire défiler vers le bas</string>
+    <string name="site_filter_title">Filtrer par site</string>
+    <string name="site_filter_subtitle">Afficher les téléchargements de certains sites web</string>
+    <string name="site_filter_all">Tous les sites</string>
+    <string name="site_filter_empty">Aucun site web à filtrer pour l\'instant</string>
 </resources>

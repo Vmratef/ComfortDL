@@ -2165,4 +2165,8 @@
         <item quantity="other">%d قاعدة نشطة</item>
     </plurals>
     <string name="scroll_to_bottom">التمرير إلى الأسفل</string>
+    <string name="site_filter_title">التصفية حسب الموقع</string>
+    <string name="site_filter_subtitle">عرض التنزيلات من مواقع ويب محددة</string>
+    <string name="site_filter_all">كل المواقع</string>
+    <string name="site_filter_empty">لا توجد مواقع للتصفية بعد</string>
 </resources>

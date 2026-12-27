@@ -2008,4 +2008,8 @@
         <item quantity="other">%d rules active</item>
     </plurals>
     <string name="scroll_to_bottom">Scroll to bottom</string>
+    <string name="site_filter_title">Filter by site</string>
+    <string name="site_filter_subtitle">Show downloads from specific websites</string>
+    <string name="site_filter_all">All sites</string>
+    <string name="site_filter_empty">No websites to filter yet</string>
 </resources>

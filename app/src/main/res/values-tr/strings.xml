@@ -1953,4 +1953,8 @@
         <item quantity="other">%d kural etkin</item>
     </plurals>
     <string name="scroll_to_bottom">Alta kaydır</string>
+    <string name="site_filter_title">Siteye göre filtrele</string>
+    <string name="site_filter_subtitle">Belirli web sitelerinden indirilenleri göster</string>
+    <string name="site_filter_all">Tüm siteler</string>
+    <string name="site_filter_empty">Henüz filtrelenecek web sitesi yok</string>
 </resources>

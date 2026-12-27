@@ -1901,4 +1901,8 @@
         <item quantity="other">已启用 %d 条规则</item>
     </plurals>
     <string name="scroll_to_bottom">滚动到底部</string>
+    <string name="site_filter_title">按网站筛选</string>
+    <string name="site_filter_subtitle">仅显示来自指定网站的下载</string>
+    <string name="site_filter_all">全部网站</string>
+    <string name="site_filter_empty">暂无可筛选的网站</string>
 </resources>
