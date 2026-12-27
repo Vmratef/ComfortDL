@@ -3,15 +3,9 @@ package com.comfort.app.ui.main
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -25,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -406,42 +401,51 @@ internal fun BatchImportSheet(
                 }
             }
 
-            val fabEnter = if (reducedMotion) {
-                fadeIn(tween(200))
-            } else {
-                fadeIn(tween(260, easing = FastOutSlowInEasing)) +
-                    scaleIn(tween(260, easing = FastOutSlowInEasing), initialScale = 0.8f) +
-                    expandVertically(tween(280, easing = FastOutSlowInEasing), expandFrom = Alignment.Bottom, clip = false)
-            }
-            val fabExit = if (reducedMotion) {
-                fadeOut(tween(200))
-            } else {
-                fadeOut(tween(300, easing = FastOutSlowInEasing)) +
-                    scaleOut(tween(300, easing = FastOutSlowInEasing), targetScale = 0.8f) +
-                    shrinkVertically(tween(320, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Bottom, clip = false)
-            }
-            Column(
+            val animDuration = if (reducedMotion) 180 else 300
+            val upProgress by animateFloatAsState(
+                targetValue = if (canScrollUp) 1f else 0f,
+                animationSpec = tween(animDuration, easing = FastOutSlowInEasing),
+                label = "batchFabUp",
+            )
+            val downProgress by animateFloatAsState(
+                targetValue = if (canScrollDown) 1f else 0f,
+                animationSpec = tween(animDuration, easing = FastOutSlowInEasing),
+                label = "batchFabDown",
+            )
+            val stackGapPx = with(LocalDensity.current) { 52.dp.toPx() }
+            val fabElevation = FloatingActionButtonDefaults.elevation(
+                defaultElevation = 2.dp,
+                pressedElevation = 2.dp,
+                focusedElevation = 2.dp,
+                hoveredElevation = 2.dp,
+            )
+            Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 16.dp, bottom = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                contentAlignment = Alignment.BottomEnd,
             ) {
-                AnimatedVisibility(
-                    visible = canScrollUp,
-                    enter = fabEnter,
-                    exit = fabExit,
-                ) {
+                if (upProgress > 0.01f) {
                     SmallFloatingActionButton(
                         onClick = {
+                            if (!canScrollUp) return@SmallFloatingActionButton
                             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                             scope.launch {
                                 if (reducedMotion) scrollState.scrollTo(0)
                                 else scrollState.animateScrollTo(0, tween(380, easing = FastOutSlowInEasing))
                             }
                         },
+                        modifier = Modifier.graphicsLayer {
+                            translationY = -stackGapPx * downProgress
+                            alpha = upProgress
+                            val s = if (reducedMotion) 1f else 0.8f + 0.2f * upProgress
+                            scaleX = s
+                            scaleY = s
+                        },
                         shape = CircleShape,
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        elevation = fabElevation,
                     ) {
                         Icon(
                             Icons.Outlined.ArrowUpward,
@@ -450,23 +454,26 @@ internal fun BatchImportSheet(
                         )
                     }
                 }
-                AnimatedVisibility(
-                    visible = canScrollDown,
-                    enter = fabEnter,
-                    exit = fabExit,
-                ) {
+                if (downProgress > 0.01f) {
                     SmallFloatingActionButton(
                         onClick = {
+                            if (!canScrollDown) return@SmallFloatingActionButton
                             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                             scope.launch {
                                 if (reducedMotion) scrollState.scrollTo(scrollState.maxValue)
                                 else scrollState.animateScrollTo(scrollState.maxValue, tween(380, easing = FastOutSlowInEasing))
                             }
                         },
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.graphicsLayer {
+                            alpha = downProgress
+                            val s = if (reducedMotion) 1f else 0.8f + 0.2f * downProgress
+                            scaleX = s
+                            scaleY = s
+                        },
                         shape = CircleShape,
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        elevation = fabElevation,
                     ) {
                         Icon(
                             Icons.Outlined.ArrowDownward,
