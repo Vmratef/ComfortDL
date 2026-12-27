@@ -148,7 +148,7 @@ internal fun LibraryHeader(
     onToggleAudioOnly: () -> Unit,
     activeCollectionName: String? = null,
     onOpenCollections: () -> Unit = {},
-    selectedSites: Set<String> = emptySet(),
+    selectedSites: List<String> = emptyList(),
     onOpenSiteFilter: () -> Unit = {},
     // The Private filter (PrivateVault): shown once there are private downloads, opened with the
     // phone's lock.

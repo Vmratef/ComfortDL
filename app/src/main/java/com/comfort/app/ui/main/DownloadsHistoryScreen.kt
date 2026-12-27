@@ -146,7 +146,7 @@ fun DownloadsHistoryScreen(
     val libraryCollections by com.comfort.app.data.LibraryCollections.collections.collectAsStateWithLifecycle()
     var activeCollectionId by remember { mutableStateOf<String?>(null) }
     var collectionsBrowserOpen by remember { mutableStateOf(false) }
-    var selectedSites by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectedSites by remember { mutableStateOf<List<String>>(emptyList()) }
     var siteFilterSheetOpen by remember { mutableStateOf(false) }
     var assignCollectionIds by remember { mutableStateOf<Set<String>?>(null) }
     var assignPlaylistIds by remember { mutableStateOf<Set<String>?>(null) }
@@ -461,7 +461,7 @@ fun DownloadsHistoryScreen(
     BackHandler(enabled = isVisible && chipActive && !isQueueOpen && !isViewerOpen) {
         favoritesOnly = false; showDeletedOnly = false; showDuplicatesOnly = false; audioOnly = false
         activeCollectionId = null
-        selectedSites = emptySet()
+        selectedSites = emptyList()
         if (privateOnly) setPrivateOnly(false)
     }
     BackHandler(enabled = isVisible && selectionMode && !isViewerOpen) { exitSelection() }
@@ -485,7 +485,7 @@ fun DownloadsHistoryScreen(
             exitSelection()
             favoritesOnly = false; showDeletedOnly = false; showDuplicatesOnly = false; audioOnly = false
             activeCollectionId = null
-            selectedSites = emptySet()
+            selectedSites = emptyList()
             if (privateOnly) setPrivateOnly(false)
             searchQuery = ""
             searchExpanded = false
@@ -514,7 +514,7 @@ fun DownloadsHistoryScreen(
     LaunchedEffect(availableSites, selectedSites) {
         if (selectedSites.isEmpty()) return@LaunchedEffect
         val valid = availableSites.mapTo(HashSet()) { it.name }
-        val pruned = selectedSites.filterTo(HashSet()) { it in valid }
+        val pruned = selectedSites.filter { it in valid }
         if (pruned.size != selectedSites.size) selectedSites = pruned
     }
     val visibleItems = remember(
@@ -535,7 +535,6 @@ fun DownloadsHistoryScreen(
         (if (showDeletedOnly) deletedItems else historyItems)
             .filter { it.isPrivate == privateOnly }
             .let { if (collectionItemIds != null) it.filter { item -> item.id in collectionItemIds } else it }
-            .let { filterByLibrarySites(it, selectedSites) }
             .let { if (favoritesOnly) it.filter { item -> item.isFavorite } else it }
             .let { if (audioOnly) it.filter { item -> item.isAudio } else it }
             .let { list ->
@@ -545,6 +544,7 @@ fun DownloadsHistoryScreen(
                 }
             }
             .let { list -> sortLibraryItems(list, sortOption, sortShapes.orEmpty(), fileTypePicks) }
+            .let { list -> filterAndOrderByLibrarySites(list, selectedSites) }
     }
     val visibleIds = remember(visibleItems) { visibleItems.map { it.id } }
     val duplicateIds = remember(duplicateAttempts) { duplicateAttempts.map { it.id } }

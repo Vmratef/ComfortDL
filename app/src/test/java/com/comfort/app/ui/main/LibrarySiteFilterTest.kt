@@ -7,7 +7,7 @@ import org.junit.Test
 
 class LibrarySiteFilterTest {
 
-    private fun download(id: String, url: String) = DownloadEntity(
+    private fun download(id: String, url: String, dateAdded: Long = 1_000L) = DownloadEntity(
         id = id,
         url = url,
         title = "Title $id",
@@ -19,7 +19,7 @@ class LibrarySiteFilterTest {
         speedMbs = 0f,
         etaSeconds = 0L,
         errorMessage = null,
-        dateAdded = 1_000L,
+        dateAdded = dateAdded,
     )
 
     @Test
@@ -49,15 +49,51 @@ class LibrarySiteFilterTest {
     }
 
     @Test
-    fun filterByLibrarySites_supportsEmptySingleAndMultipleSelections() {
+    fun toggleLibrarySiteSelection_placesLastSelectedFirstAndShiftsOnUnselect() {
+        var picked = emptyList<String>()
+        picked = toggleLibrarySiteSelection(picked, "YouTube")
+        assertEquals(listOf("YouTube"), picked)
+
+        picked = toggleLibrarySiteSelection(picked, "Instagram")
+        assertEquals(listOf("Instagram", "YouTube"), picked)
+
+        picked = toggleLibrarySiteSelection(picked, "TikTok")
+        assertEquals(listOf("TikTok", "Instagram", "YouTube"), picked)
+
+        picked = toggleLibrarySiteSelection(picked, "Instagram")
+        assertEquals(listOf("TikTok", "YouTube"), picked)
+    }
+
+    @Test
+    fun orderSitesForSheet_putsSelectedSitesFirstInPriorityOrder() {
+        val summary = listOf(
+            LibrarySiteSummary("YouTube", 10),
+            LibrarySiteSummary("Instagram", 8),
+            LibrarySiteSummary("TikTok", 5),
+            LibrarySiteSummary("X", 2),
+        )
+        val ordered = orderSitesForSheet(summary, listOf("TikTok", "YouTube"))
+        assertEquals(listOf("TikTok", "YouTube", "Instagram", "X"), ordered.map { it.name })
+    }
+
+    @Test
+    fun filterAndOrderByLibrarySites_ordersBySelectedPriorityPreservingInnerOrder() {
         val items = listOf(
-            download("1", "https://youtu.be/abc"),
-            download("2", "https://www.instagram.com/p/123"),
-            download("3", "https://fxtwitter.com/u/status/9"),
+            download("yt_new", "https://youtu.be/new", dateAdded = 400L),
+            download("ig_new", "https://www.instagram.com/p/new", dateAdded = 300L),
+            download("x_item", "https://fxtwitter.com/u/status/9", dateAdded = 250L),
+            download("yt_old", "https://www.youtube.com/watch?v=old", dateAdded = 200L),
+            download("ig_old", "https://www.instagram.com/p/old", dateAdded = 100L),
         )
 
-        assertEquals(listOf("1", "2", "3"), filterByLibrarySites(items, emptySet()).map { it.id })
-        assertEquals(listOf("2"), filterByLibrarySites(items, setOf("Instagram")).map { it.id })
-        assertEquals(listOf("1", "3"), filterByLibrarySites(items, setOf("YouTube", "X")).map { it.id })
+        assertEquals(
+            listOf("yt_new", "ig_new", "x_item", "yt_old", "ig_old"),
+            filterAndOrderByLibrarySites(items, emptyList()).map { it.id },
+        )
+        // Instagram selected last -> #1, YouTube -> #2; inner newest-first order preserved within each site
+        assertEquals(
+            listOf("ig_new", "ig_old", "yt_new", "yt_old"),
+            filterAndOrderByLibrarySites(items, listOf("Instagram", "YouTube")).map { it.id },
+        )
     }
 }
