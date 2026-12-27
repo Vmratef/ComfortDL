@@ -320,8 +320,13 @@ internal fun LibraryHeader(
                 val privateChipAlways by com.comfort.app.data.PrivateVault.chipAlways.collectAsState()
                 val withPrivate = privateChipAlways || privateCount > 0 || privateOnly
                 val chipCount = 3 + (if (withDeleted) 1 else 0) + (if (withDuplicates) 1 else 0) + (if (withPrivate) 1 else 0)
-                val deletedIndex = 2
-                val duplicatesIndex = if (withDeleted) 3 else 2
+                var nextChipIndex = 0
+                val sortIndex = nextChipIndex++
+                val collectionsIndex = nextChipIndex++
+                val deletedIndex = if (withDeleted) nextChipIndex++ else -1
+                val audioIndex = nextChipIndex++
+                val privateIndex = if (withPrivate) nextChipIndex++ else -1
+                val duplicatesIndex = if (withDuplicates) nextChipIndex++ else -1
                 Box {
                     LibraryToolbarChip(
                         icon = Icons.Outlined.Tune,
@@ -330,7 +335,7 @@ internal fun LibraryHeader(
                         // newest-first is on, like Deleted and Duplicates when they're on.
                         active = sortMenuExpanded || sortOption != LibrarySort.DATE_NEWEST,
                         onClick = { onSortMenuExpandedChange(true) },
-                        groupIndex = 0, groupSize = chipCount,
+                        groupIndex = sortIndex, groupSize = chipCount,
                     )
                     // Only in the header that's on the screen. The list (a RecyclerView) keeps spare
                     // copies of its header row, composed but detached, and the open state is shared:
@@ -390,7 +395,7 @@ internal fun LibraryHeader(
                     label = activeCollectionName ?: stringResource(R.string.collections_chip),
                     active = activeCollectionName != null,
                     onClick = onOpenCollections,
-                    groupIndex = 1, groupSize = chipCount,
+                    groupIndex = collectionsIndex, groupSize = chipCount,
                 )
                 if (withDeleted) LibraryToolbarChip(
                     icon = Icons.Outlined.Delete,
@@ -399,6 +404,20 @@ internal fun LibraryHeader(
                     onClick = onToggleShowDeletedOnly,
                     groupIndex = deletedIndex, groupSize = chipCount,
                 )
+                LibraryToolbarChip(
+                    icon = Icons.Outlined.MusicNote,
+                    label = stringResource(R.string.audio),
+                    active = audioOnly,
+                    onClick = onToggleAudioOnly,
+                    groupIndex = audioIndex, groupSize = chipCount,
+                )
+                if (withPrivate) LibraryToolbarChip(
+                    icon = Icons.Outlined.Lock,
+                    label = stringResource(R.string.private_chip),
+                    active = privateOnly,
+                    onClick = onTogglePrivateOnly,
+                    groupIndex = privateIndex, groupSize = chipCount,
+                )
                 if (withDuplicates) LibraryToolbarChip(
                     icon = Icons.Outlined.ContentCopy,
                     label = stringResource(R.string.duplicates),
@@ -406,20 +425,6 @@ internal fun LibraryHeader(
                     count = duplicateAttemptsCount,
                     onClick = onToggleShowDuplicatesOnly,
                     groupIndex = duplicatesIndex, groupSize = chipCount,
-                )
-                LibraryToolbarChip(
-                    icon = Icons.Outlined.MusicNote,
-                    label = stringResource(R.string.audio),
-                    active = audioOnly,
-                    onClick = onToggleAudioOnly,
-                    groupIndex = chipCount - 1 - (if (withPrivate) 1 else 0), groupSize = chipCount,
-                )
-                if (withPrivate) LibraryToolbarChip(
-                    icon = Icons.Outlined.Lock,
-                    label = stringResource(R.string.private_chip),
-                    active = privateOnly,
-                    onClick = onTogglePrivateOnly,
-                    groupIndex = chipCount - 1, groupSize = chipCount,
                 )
             }
         }
