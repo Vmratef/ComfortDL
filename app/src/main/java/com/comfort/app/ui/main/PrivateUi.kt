@@ -74,9 +74,52 @@ import kotlin.math.roundToInt
 internal fun rememberMovePrivate(viewModel: com.comfort.app.viewmodel.DownloadsViewModel): (Set<String>, Boolean) -> Unit {
     val context = LocalContext.current
     var afterWarning by remember { mutableStateOf<Set<String>?>(null) }
-    val move: (Set<String>, Boolean) -> Unit = androidx.compose.runtime.remember(viewModel) {
+    var pendingConsent by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
+    val deleteConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        PrivateVault.authenticating = false
+        val cb = pendingConsent
+        pendingConsent = null
+        cb?.invoke(result.resultCode == Activity.RESULT_OK)
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            pendingConsent?.let { cb ->
+                pendingConsent = null
+                PrivateVault.authenticating = false
+                cb(false)
+            }
+        }
+    }
+    val requestConsent: (List<android.net.Uri>, (Boolean) -> Unit) -> Unit = remember(context, deleteConsent) {
+        { uris, onResult ->
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || uris.isEmpty()) {
+                onResult(false)
+            } else {
+                val request = runCatching {
+                    android.provider.MediaStore.createDeleteRequest(context.contentResolver, uris)
+                }.getOrNull()
+                if (request == null) {
+                    onResult(false)
+                } else {
+                    pendingConsent?.invoke(false)
+                    pendingConsent = onResult
+                    PrivateVault.authenticating = true
+                    runCatching {
+                        deleteConsent.launch(
+                            androidx.activity.result.IntentSenderRequest.Builder(request.intentSender).build(),
+                        )
+                    }.onFailure {
+                        PrivateVault.authenticating = false
+                        pendingConsent = null
+                        onResult(false)
+                    }
+                }
+            }
+        }
+    }
+    val move: (Set<String>, Boolean) -> Unit = androidx.compose.runtime.remember(viewModel, requestConsent) {
         { ids, private ->
-            viewModel.setPrivate(ids, private) { outcome ->
+            viewModel.setPrivate(ids, private, onNeedConsent = if (private) requestConsent else null) { outcome ->
                 val text = when {
                     outcome.moved > 0 && outcome.skipped > 0 -> context.resources.getQuantityString(
                         if (private) R.plurals.moved_to_private_some_skipped else R.plurals.unhidden_some_skipped,
@@ -85,10 +128,11 @@ internal fun rememberMovePrivate(viewModel: com.comfort.app.viewmodel.DownloadsV
                     outcome.moved > 0 -> context.resources.getQuantityString(
                         if (private) R.plurals.moved_to_private else R.plurals.unhidden, outcome.moved, outcome.moved,
                     )
+                    outcome.cancelled -> null
                     else -> context.getString(if (private) R.string.couldnt_move_to_private else R.string.couldnt_unhide)
                 }
                 // The app's: the screen may be gone by now (a move goes on after it).
-                Toast.makeText(context.applicationContext, text, Toast.LENGTH_LONG).show()
+                if (text != null) Toast.makeText(context.applicationContext, text, Toast.LENGTH_LONG).show()
             }
         }
     }

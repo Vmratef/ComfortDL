@@ -857,10 +857,15 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     /** The Library's "Move to private" (PrivateVault) and, in its Private filter, "Unhide". */
-    fun setPrivate(ids: Set<String>, private: Boolean, onDone: (com.comfort.app.data.PrivateMoves.Outcome) -> Unit) {
+    fun setPrivate(
+        ids: Set<String>,
+        private: Boolean,
+        onNeedConsent: ((uris: List<android.net.Uri>, onResult: (Boolean) -> Unit) -> Unit)? = null,
+        onDone: (com.comfort.app.data.PrivateMoves.Outcome) -> Unit,
+    ) {
         if (ids.isEmpty()) return
         // Not in viewModelScope: leaving the app (Back) cut it off midway.
-        com.comfort.app.data.PrivateMoves.start(getApplication(), ids, private, onDone)
+        com.comfort.app.data.PrivateMoves.start(getApplication(), ids, private, onNeedConsent, onDone)
     }
 
     fun setFavorite(id: String, isFavorite: Boolean) {

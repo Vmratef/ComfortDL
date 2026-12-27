@@ -12,8 +12,10 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.coroutines.resume
 
 /**
  * The Library's "Move to private" and "Unhide": a finished download's files go into the private
@@ -22,7 +24,14 @@ import java.io.File
  * its saved Uris (saved_files, thumbnail, media) follow.
  */
 object PrivateMoves {
-    data class Outcome(val moved: Int, val skipped: Int)
+    data class Outcome(val moved: Int, val skipped: Int, val cancelled: Boolean = false)
+
+    private data class StagedPrivate(
+        val directDone: Map<String, Map<String, String>>,
+        val consentDone: Map<String, Map<String, String>>,
+        val consentUris: List<Uri>,
+        val skipped: Int,
+    )
 
     // The app's, not a screen's: backing out of the app (or closing the Library) used to cut a
     // move off midway. Android can still end the process in the background; then what was copied
@@ -31,14 +40,22 @@ object PrivateMoves {
     private val moving = java.util.concurrent.atomic.AtomicInteger(0)
 
     /** [makePrivate] (private) or [unhide], to the end whatever the screens do; [onDone] on the
-     * main thread. The cards marked leaving as they moved are cleared once they've faded out. */
-    fun start(context: Context, ids: Set<String>, private: Boolean, onDone: (Outcome) -> Unit) {
+     * main thread. When moving restored or other-install gallery files into Private on Android 11+,
+     * copies them into Private first and calls [onNeedConsent] so the UI can show Android's delete
+     * confirmation for the old gallery copies before committing (or cleaning up if denied). */
+    fun start(
+        context: Context,
+        ids: Set<String>,
+        private: Boolean,
+        onNeedConsent: ((uris: List<Uri>, onResult: (Boolean) -> Unit) -> Unit)? = null,
+        onDone: (Outcome) -> Unit,
+    ) {
         val app = context.applicationContext
         moving.incrementAndGet()
         scope.launch {
             try {
                 val outcome = try {
-                    if (private) makePrivate(app, ids) else unhide(app, ids)
+                    if (private) makePrivateWithConsent(app, ids, onNeedConsent) else unhide(app, ids)
                 } catch (e: Exception) {
                     // Storage full, the database refusing: what didn't move stays where it was
                     // (finish records all or nothing). An exception here used to end the app, or
@@ -75,13 +92,75 @@ object PrivateMoves {
         if (left.isNotEmpty()) android.util.Log.i("PrivateMoves", "removed ${left.size} left over")
     }
 
-    /** Into the private folder. A download whose files Android deletes only with the user's OK
-     * (saved by another app or an earlier install) is skipped: it would end up in both places. */
-    suspend fun makePrivate(context: Context, ids: Collection<String>): Outcome = withContext(Dispatchers.IO) {
+    /** Into the private folder without prompting for Android delete consent (skips files owned
+     * by another install). */
+    suspend fun makePrivate(context: Context, ids: Collection<String>): Outcome =
+        makePrivateWithConsent(context, ids, onNeedConsent = null)
+
+    /** Into the private folder, copying files first and requesting Android 11+ delete consent via
+     * [onNeedConsent] for any gallery copies owned by another install/backup before finalizing. */
+    private suspend fun makePrivateWithConsent(
+        context: Context,
+        ids: Collection<String>,
+        onNeedConsent: ((uris: List<Uri>, onResult: (Boolean) -> Unit) -> Unit)?,
+    ): Outcome = withContext(Dispatchers.IO) {
         val db = AppDatabase.getDatabase(context)
+        val allowConsent = onNeedConsent != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
+        val staged = stageMakePrivate(context, db, ids, allowConsent)
+        if (staged.consentUris.isEmpty() || onNeedConsent == null) {
+            finish(db, staged.directDone, private = true) {
+                MediaStoreHelper.deleteSavedFiles(context, staged.directDone.values.flatMap { it.keys }.map(Uri::parse))
+            }
+            return@withContext Outcome(staged.directDone.size, staged.skipped)
+        }
+
+        val granted = suspendCancellableCoroutine<Boolean> { cont ->
+            scope.launch(Dispatchers.Main) {
+                if (!cont.isActive) return@launch
+                onNeedConsent(staged.consentUris) { ok ->
+                    if (cont.isActive) cont.resume(ok)
+                }
+            }
+        }
+
+        if (granted) {
+            // Android's createDeleteRequest already deleted consentUris; delete any remaining
+            // app-owned gallery copies (directDone items + companions) after committing the DB.
+            val consentStrings = staged.consentUris.mapTo(HashSet()) { it.toString() }
+            val allDone = linkedMapOf<String, Map<String, String>>().apply {
+                putAll(staged.directDone)
+                putAll(staged.consentDone)
+            }
+            finish(db, allDone, private = true) {
+                val remaining = allDone.values.flatMap { it.keys }.filter { it !in consentStrings }.map(Uri::parse)
+                if (remaining.isNotEmpty()) MediaStoreHelper.deleteSavedFiles(context, remaining)
+            }
+            Outcome(allDone.size, staged.skipped)
+        } else {
+            // User denied or system couldn't prompt: delete the staged private copies so nothing
+            // is duplicated, and still commit any directly-owned items from the same selection.
+            for (copies in staged.consentDone.values) {
+                copies.values.forEach { PrivateVault.delete(context, Uri.parse(it)) }
+            }
+            if (staged.directDone.isNotEmpty()) {
+                finish(db, staged.directDone, private = true) {
+                    MediaStoreHelper.deleteSavedFiles(context, staged.directDone.values.flatMap { it.keys }.map(Uri::parse))
+                }
+            }
+            Outcome(staged.directDone.size, staged.skipped + staged.consentDone.size, cancelled = true)
+        }
+    }
+
+    private suspend fun stageMakePrivate(
+        context: Context,
+        db: AppDatabase,
+        ids: Collection<String>,
+        allowConsent: Boolean,
+    ): StagedPrivate {
         val dao = db.downloadDao()
-        // id -> its files' old Uri -> new
-        val done = linkedMapOf<String, Map<String, String>>()
+        val directDone = linkedMapOf<String, Map<String, String>>()
+        val consentDone = linkedMapOf<String, Map<String, String>>()
+        val consentUris = linkedSetOf<Uri>()
         var skipped = 0
         // Every download's files: a companion is never one of them (another download's item).
         val recorded = (dao.allSavedFileUris() + dao.allFileUris()).mapNotNullTo(HashSet()) { mediaId(it) }
@@ -92,7 +171,12 @@ object PrivateMoves {
             if (entity.isPrivate) continue
             val uris = filesOf(entity, dao.savedFiles(id).map { it.uri })
                 .filter { isGalleryUri(context, it) && MediaStoreHelper.exists(context, it, failOpen = false) }
-            if (uris.isEmpty() || MediaStoreHelper.needsDeleteConsent(context, uris.map(Uri::parse)).isNotEmpty()) {
+            if (uris.isEmpty()) {
+                skipped++
+                continue
+            }
+            val needConsent = MediaStoreHelper.needsDeleteConsent(context, uris.map(Uri::parse))
+            if (needConsent.isNotEmpty() && !allowConsent) {
                 skipped++
                 continue
             }
@@ -125,13 +209,14 @@ object PrivateMoves {
                 continue
             }
             claimed += copies.keys
-            done[id] = copies
+            if (needConsent.isEmpty()) {
+                directDone[id] = copies
+            } else {
+                consentDone[id] = copies
+                consentUris += needConsent
+            }
         }
-        // All of them at once (finish): the gallery's copies deleted only after.
-        finish(db, done, private = true) {
-            MediaStoreHelper.deleteSavedFiles(context, done.values.flatMap { it.keys }.map(Uri::parse))
-        }
-        Outcome(done.size, skipped)
+        return StagedPrivate(directDone, consentDone, consentUris.toList(), skipped)
     }
 
     /** Back to the gallery (or the folder picked in Settings), as a new download's files would go. */
