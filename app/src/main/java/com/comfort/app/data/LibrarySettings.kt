@@ -34,7 +34,7 @@ object LibrarySettings {
     val deleteFromPhone: StateFlow<Boolean> = _deleteFromPhone.asStateFlow()
     private val _askBeforeDeletingFromPhone = MutableStateFlow(true)
     val askBeforeDeletingFromPhone: StateFlow<Boolean> = _askBeforeDeletingFromPhone.asStateFlow()
-    private val _showDeleted = MutableStateFlow(true)
+    private val _showDeleted = MutableStateFlow(false)
     val showDeleted: StateFlow<Boolean> = _showDeleted.asStateFlow()
     private val _showDuplicates = MutableStateFlow(false)
     val showDuplicates: StateFlow<Boolean> = _showDuplicates.asStateFlow()
@@ -48,7 +48,7 @@ object LibrarySettings {
         val p = prefs(context)
         _deleteFromPhone.value = p.getBoolean(KEY_DELETE_FROM_PHONE, true)
         _askBeforeDeletingFromPhone.value = p.getBoolean(KEY_ASK_BEFORE_PHONE_DELETE, true)
-        _showDeleted.value = p.getBoolean(KEY_SHOW_DELETED, true)
+        _showDeleted.value = p.getBoolean(KEY_SHOW_DELETED, false)
         _showDuplicates.value = p.getBoolean(KEY_SHOW_DUPLICATES, false)
         _clearDeletedAfterDays.value = p.getInt(KEY_CLEAR_DELETED_DAYS, 0)
         loaded = true
