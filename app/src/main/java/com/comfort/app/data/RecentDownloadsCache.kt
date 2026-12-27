@@ -41,6 +41,8 @@ object RecentDownloadsCache {
                     etaSeconds = 0,
                     errorMessage = null,
                     dateAdded = obj.optLong("dateAdded", 0L),
+                    downloadStartTime = obj.optLong("downloadStartTime", 0L),
+                    finishedAt = if (obj.has("finishedAt") && !obj.isNull("finishedAt")) obj.optLong("finishedAt") else null,
                     mediaUri = obj.optString("mediaUri").takeIf { it.isNotEmpty() },
                     isAudio = obj.optBoolean("isAudio", false),
                     artist = obj.optString("artist").takeIf { it.isNotEmpty() },
@@ -67,6 +69,8 @@ object RecentDownloadsCache {
             obj.put("status", item.status.name)
             obj.put("isAudio", item.isAudio)
             obj.put("dateAdded", item.dateAdded)
+            if (item.downloadStartTime > 0L) obj.put("downloadStartTime", item.downloadStartTime)
+            item.finishedAt?.let { obj.put("finishedAt", it) }
             obj.put("downloadedItems", item.downloadedItems)
             obj.put("totalItems", item.totalItems)
             item.artist?.let { obj.put("artist", it) }

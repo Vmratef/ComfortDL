@@ -143,7 +143,11 @@ fun HomeScreen(
     val recentDownloads = remember(historyItems, cachedRecent) {
         if (historyItems.isNotEmpty()) {
             // Never a private download (PrivateVault): not on Home, nor in the cache kept on disk.
-            val filtered = historyItems.filter { !it.isPrivate && !it.thumbnailPath.isNullOrBlank() }.take(10)
+            // Ordered by libraryDate (when each finished), matching the Library's newest-first order.
+            val filtered = historyItems
+                .filter { !it.isPrivate && !it.thumbnailPath.isNullOrBlank() }
+                .sortedByDescending { it.libraryDate }
+                .take(10)
             com.comfort.app.data.RecentDownloadsCache.save(homeContext, filtered)
             filtered
         } else {
@@ -752,7 +756,9 @@ fun HomeScreen(
                 // downloads in the library.
                 val allViewable = remember(historyItems, recentDownloads) {
                     val source = if (historyItems.isNotEmpty()) historyItems else recentDownloads
-                    source.filter { !it.isPrivate && it.status != com.comfort.app.data.DownloadStatus.DELETED }
+                    source
+                        .filter { !it.isPrivate && it.status != com.comfort.app.data.DownloadStatus.DELETED }
+                        .sortedByDescending { it.libraryDate }
                 }
                 LazyRow(
                     state = recentListState,
