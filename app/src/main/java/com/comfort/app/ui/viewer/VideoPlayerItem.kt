@@ -340,6 +340,8 @@ private fun ActiveVideoPlayerItem(
     }
 
     var isPlaying by remember { mutableStateOf(true) }
+    var playWhenReady by remember(uri) { mutableStateOf(isCurrentPage) }
+    var playbackState by remember(uri) { androidx.compose.runtime.mutableIntStateOf(exoPlayer.playbackState) }
     var currentPosition by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     var videoDuration by remember { mutableStateOf(0L) }
     var dragPosition by remember { mutableStateOf<Long?>(null) }
@@ -407,7 +409,11 @@ private fun ActiveVideoPlayerItem(
             override fun onIsPlayingChanged(isPlayingState: Boolean) {
                 isPlaying = isPlayingState
             }
+            override fun onPlayWhenReadyChanged(playWhenReadyState: Boolean, reason: Int) {
+                playWhenReady = playWhenReadyState
+            }
             override fun onPlaybackStateChanged(state: Int) {
+                playbackState = state
                 if (state == androidx.media3.common.Player.STATE_READY) {
                     if (scrubSeek.busy) {
                         scrubSeek.busy = false
@@ -556,9 +562,12 @@ private fun ActiveVideoPlayerItem(
     }
     // A video playing with sound takes transient audio focus (AUDIOFOCUS_GAIN_TRANSIENT) instead of
     // ExoPlayer's permanent AUDIOFOCUS_GAIN, so music from another app (Spotify, YouTube Music,
-    // etc.) pauses temporarily and resumes automatically as soon as the video is muted, swiped
-    // away, or dismissed.
-    val wantsAudioFocus = !isMuted && isCurrentPage && !ViewerOrigin.stopVideos
+    // etc.) pauses temporarily and resumes automatically as soon as the video is muted, paused,
+    // finished, swiped away, or dismissed. Keep focus across live-scrubbing pauses so music doesn't
+    // blip back on while dragging the seek bar.
+    val activelyPlaying = (playWhenReady && playbackState != androidx.media3.common.Player.STATE_ENDED) ||
+        (dragPosition != null && scrubResume)
+    val wantsAudioFocus = !isMuted && isCurrentPage && !ViewerOrigin.stopVideos && activelyPlaying
     DisposableEffect(exoPlayer, wantsAudioFocus) {
         if (!wantsAudioFocus) return@DisposableEffect onDispose {}
         val audioManager = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager
