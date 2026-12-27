@@ -1911,4 +1911,7 @@
     <string name="collections_how_to_use_step_filter">点击收藏夹即可只查看其中的内容，选择“全部项目”即可返回。</string>
     <string name="collections_how_to_use_step_manage">随时可重命名或删除收藏夹——删除收藏夹不会删除你已下载的文件。</string>
     <string name="collections_how_to_use_ok">知道了</string>
+    <string name="show_compress_video">在媒体库中压缩视频</string>
+    <string name="show_compress_video_subtitle">在视频的 ⋮ 菜单中显示“压缩视频”选项</string>
+    <string name="clues_show_compress_video">压缩 视频 缩小 体积 ffmpeg 媒体库</string>
 </resources>

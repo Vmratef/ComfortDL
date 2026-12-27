@@ -23,6 +23,7 @@ object LibrarySettings {
     private const val KEY_ASK_BEFORE_PHONE_DELETE = "ask_before_phone_delete"
     private const val KEY_SHOW_DELETED = "show_deleted"
     private const val KEY_SHOW_DUPLICATES = "show_duplicates"
+    private const val KEY_SHOW_COMPRESS_VIDEO = "show_compress_video"
     private const val KEY_CLEAR_DELETED_DAYS = "clear_deleted_days"
     // When each download was first seen under Deleted (id -> ms), for [clearDeletedAfterDays].
     private const val SEEN_PREFS = "library_deleted_seen"
@@ -38,6 +39,8 @@ object LibrarySettings {
     val showDeleted: StateFlow<Boolean> = _showDeleted.asStateFlow()
     private val _showDuplicates = MutableStateFlow(false)
     val showDuplicates: StateFlow<Boolean> = _showDuplicates.asStateFlow()
+    private val _showCompressVideo = MutableStateFlow(false)
+    val showCompressVideo: StateFlow<Boolean> = _showCompressVideo.asStateFlow()
     private val _clearDeletedAfterDays = MutableStateFlow(0)
     val clearDeletedAfterDays: StateFlow<Int> = _clearDeletedAfterDays.asStateFlow()
 
@@ -50,6 +53,7 @@ object LibrarySettings {
         _askBeforeDeletingFromPhone.value = p.getBoolean(KEY_ASK_BEFORE_PHONE_DELETE, true)
         _showDeleted.value = p.getBoolean(KEY_SHOW_DELETED, false)
         _showDuplicates.value = p.getBoolean(KEY_SHOW_DUPLICATES, false)
+        _showCompressVideo.value = p.getBoolean(KEY_SHOW_COMPRESS_VIDEO, false)
         _clearDeletedAfterDays.value = p.getInt(KEY_CLEAR_DELETED_DAYS, 0)
         loaded = true
     }
@@ -72,6 +76,11 @@ object LibrarySettings {
     fun setShowDuplicates(context: Context, on: Boolean) {
         _showDuplicates.value = on
         prefs(context).edit().putBoolean(KEY_SHOW_DUPLICATES, on).apply()
+    }
+
+    fun setShowCompressVideo(context: Context, on: Boolean) {
+        _showCompressVideo.value = on
+        prefs(context).edit().putBoolean(KEY_SHOW_COMPRESS_VIDEO, on).apply()
     }
 
     fun setClearDeletedAfterDays(context: Context, days: Int) {

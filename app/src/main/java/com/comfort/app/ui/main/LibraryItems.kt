@@ -890,6 +890,7 @@ internal fun DownloadActionsMenu(
                 runCatching { context.contentResolver.getType(Uri.parse(fileUri)) }.getOrNull()?.startsWith("video/") == true
         }
     }
+    val showCompressVideo by com.comfort.app.data.LibrarySettings.showCompressVideo.collectAsState()
     var compressOpen by remember { mutableStateOf(false) }
     if (compressOpen && fileUri != null) {
         CompressDialog(item = item, fileUri = Uri.parse(fileUri), onDismiss = { compressOpen = false })
@@ -958,7 +959,7 @@ internal fun DownloadActionsMenu(
                     onClick = { onDismiss(); onTogglePrivate() },
                 )
             }
-            if (isVideo.value) {
+            if (showCompressVideo && isVideo.value) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.compress_video)) },
                     leadingIcon = { Icon(Icons.Outlined.Compress, contentDescription = null) },

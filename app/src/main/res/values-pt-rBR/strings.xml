@@ -2014,4 +2014,7 @@
     <string name="collections_how_to_use_step_filter">Toque em uma coleção para ver apenas os itens dela ou escolha Todos os itens para voltar.</string>
     <string name="collections_how_to_use_step_manage">Renomeie ou exclua coleções quando quiser — excluir uma coleção nunca apaga seus arquivos baixados.</string>
     <string name="collections_how_to_use_ok">Entendi</string>
+    <string name="show_compress_video">Comprimir vídeo na biblioteca</string>
+    <string name="show_compress_video_subtitle">Mostrar a opção Comprimir vídeo no menu ⋮ de um vídeo</string>
+    <string name="clues_show_compress_video">comprimir vídeo reduzir tamanho ffmpeg biblioteca</string>
 </resources>

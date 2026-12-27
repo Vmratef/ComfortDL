@@ -1911,4 +1911,7 @@
     <string name="collections_how_to_use_step_filter">コレクションをタップするとその中の項目だけを表示でき、すべての項目を選ぶと元に戻ります。</string>
     <string name="collections_how_to_use_step_manage">コレクションはいつでも名前変更や削除ができます。削除してもダウンロード済みファイルは消えません。</string>
     <string name="collections_how_to_use_ok">わかりました</string>
+    <string name="show_compress_video">ライブラリで動画を圧縮</string>
+    <string name="show_compress_video_subtitle">動画の ⋮ メニューに「動画を圧縮」を表示します</string>
+    <string name="clues_show_compress_video">動画 圧縮 サイズ縮小 ffmpeg ライブラリ</string>
 </resources>

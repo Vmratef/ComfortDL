@@ -2069,4 +2069,7 @@
     <string name="collections_how_to_use_step_filter">Нажмите на коллекцию, чтобы показать только её элементы, или выберите Все элементы, чтобы вернуться.</string>
     <string name="collections_how_to_use_step_manage">Переименовывайте или удаляйте коллекции в любое время — удаление коллекции не затрагивает скачанные файлы.</string>
     <string name="collections_how_to_use_ok">Понятно</string>
+    <string name="show_compress_video">Сжатие видео в библиотеке</string>
+    <string name="show_compress_video_subtitle">Показывать пункт «Сжать видео» в меню ⋮ видео</string>
+    <string name="clues_show_compress_video">сжать видео уменьшить размер ffmpeg библиотека</string>
 </resources>

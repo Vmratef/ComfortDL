@@ -222,6 +222,7 @@ internal val SEARCH_CLUES: Map<Int, String> = mapOf(
     R.string.show_duplicates_section to "duplicates copies same",
     R.string.videos_in_phone_player to "external player vlc mx open with",
     R.string.music_in_phone_player to "external player music app open with",
+    R.string.show_compress_video to "compress video shrink size ffmpeg library",
     R.string.viewer_sound_title to "mute sound audio volume autoplay",
     R.string.private_settings to "hidden vault lock secret pin fingerprint",
     R.string.private_lock_after to "lock timeout automatic",
@@ -367,6 +368,7 @@ internal val SUBPAGE_SEARCH_INDEX = listOf(
     SubpageSearchEntry(R.string.show_duplicates_section, R.string.show_duplicates_section_subtitle, SettingsRoute.LIBRARY),
     SubpageSearchEntry(R.string.videos_in_phone_player, R.string.videos_in_phone_player_subtitle, SettingsRoute.LIBRARY),
     SubpageSearchEntry(R.string.music_in_phone_player, R.string.music_in_phone_player_subtitle, SettingsRoute.LIBRARY),
+    SubpageSearchEntry(R.string.show_compress_video, R.string.show_compress_video_subtitle, SettingsRoute.LIBRARY),
     SubpageSearchEntry(R.string.viewer_sound_title, R.string.viewer_sound_subtitle, SettingsRoute.LIBRARY),
     // Library › Private (a page inside Library's: these open Library, at its Private row)
     SubpageSearchEntry(R.string.private_settings, R.string.private_settings_subtitle, SettingsRoute.LIBRARY),
@@ -925,6 +927,7 @@ internal val SEARCH_CLUES_LOCAL: Map<Int, Int> = mapOf(
     R.string.show_duplicates_section to R.string.clues_show_duplicates_section,
     R.string.videos_in_phone_player to R.string.clues_videos_in_phone_player,
     R.string.music_in_phone_player to R.string.clues_music_in_phone_player,
+    R.string.show_compress_video to R.string.clues_show_compress_video,
     R.string.viewer_sound_title to R.string.clues_viewer_sound_title,
     R.string.private_settings to R.string.clues_private_settings,
     R.string.private_lock_after to R.string.clues_private_lock_after,

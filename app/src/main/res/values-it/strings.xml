@@ -1983,4 +1983,7 @@
     <string name="collections_how_to_use_step_filter">Tocca una raccolta per vedere solo i suoi elementi, oppure scegli Tutti gli elementi per tornare indietro.</string>
     <string name="collections_how_to_use_step_manage">Rinomina o elimina le raccolte quando vuoi: eliminare una raccolta non elimina mai i file scaricati.</string>
     <string name="collections_how_to_use_ok">Ho capito</string>
+    <string name="show_compress_video">Comprimi video nella libreria</string>
+    <string name="show_compress_video_subtitle">Mostra l\'opzione Comprimi video nel menu ⋮ di un video</string>
+    <string name="clues_show_compress_video">comprimi video riduci dimensioni ffmpeg libreria</string>
 </resources>

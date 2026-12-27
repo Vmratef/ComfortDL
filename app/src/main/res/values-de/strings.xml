@@ -1963,4 +1963,7 @@
     <string name="collections_how_to_use_step_filter">Tippe auf eine Sammlung, um nur deren Elemente anzuzeigen, oder wähle Alle Elemente, um zurückzukehren.</string>
     <string name="collections_how_to_use_step_manage">Benenne Sammlungen jederzeit um oder lösche sie — beim Löschen bleiben deine heruntergeladenen Dateien unberührt.</string>
     <string name="collections_how_to_use_ok">Verstanden</string>
+    <string name="show_compress_video">Video komprimieren in der Bibliothek</string>
+    <string name="show_compress_video_subtitle">Option „Video komprimieren“ im ⋮-Menü eines Videos anzeigen</string>
+    <string name="clues_show_compress_video">video komprimieren größe verkleinern ffmpeg bibliothek</string>
 </resources>

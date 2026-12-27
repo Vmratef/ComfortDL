@@ -1963,4 +1963,7 @@
     <string name="collections_how_to_use_step_filter">برای دیدن فقط موارد یک مجموعه روی آن بزنید، یا برای بازگشت همه موارد را انتخاب کنید.</string>
     <string name="collections_how_to_use_step_manage">هر زمان خواستید مجموعه‌ها را تغییر نام یا حذف کنید — حذف مجموعه فایل‌های دانلودشده شما را پاک نمی‌کند.</string>
     <string name="collections_how_to_use_ok">متوجه شدم</string>
+    <string name="show_compress_video">فشرده‌سازی ویدیو در کتابخانه</string>
+    <string name="show_compress_video_subtitle">نمایش گزینه فشرده‌سازی ویدیو در منوی ⋮ ویدیو</string>
+    <string name="clues_show_compress_video">فشرده ویدیو کوچک کردن حجم ffmpeg کتابخانه</string>
 </resources>

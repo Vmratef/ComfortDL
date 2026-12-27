@@ -1942,4 +1942,7 @@
     <string name="collections_how_to_use_step_filter">Ketuk koleksi untuk melihat isinya saja, atau pilih Semua item untuk kembali.</string>
     <string name="collections_how_to_use_step_manage">Ubah nama atau hapus koleksi kapan saja — menghapus koleksi tidak akan menghapus file yang sudah diunduh.</string>
     <string name="collections_how_to_use_ok">Mengerti</string>
+    <string name="show_compress_video">Kompres video di Pustaka</string>
+    <string name="show_compress_video_subtitle">Tampilkan opsi Kompres video di menu ⋮ video</string>
+    <string name="clues_show_compress_video">kompres video kecilkan ukuran ffmpeg pustaka</string>
 </resources>

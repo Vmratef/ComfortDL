@@ -1911,4 +1911,7 @@
     <string name="collections_how_to_use_step_filter">Chạm vào một bộ sưu tập để chỉ xem các mục trong đó, hoặc chọn Tất cả mục để quay lại.</string>
     <string name="collections_how_to_use_step_manage">Đổi tên hoặc xóa bộ sưu tập bất cứ lúc nào — xóa bộ sưu tập không bao giờ xóa tệp đã tải của bạn.</string>
     <string name="collections_how_to_use_ok">Đã hiểu</string>
+    <string name="show_compress_video">Nén video trong Thư viện</string>
+    <string name="show_compress_video_subtitle">Hiện tùy chọn Nén video trong menu ⋮ của video</string>
+    <string name="clues_show_compress_video">nén video giảm dung lượng ffmpeg thư viện</string>
 </resources>

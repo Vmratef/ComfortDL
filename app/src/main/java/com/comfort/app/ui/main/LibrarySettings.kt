@@ -51,6 +51,7 @@ private fun LibraryPage(onBack: () -> Unit, highlightKey: String?, onOpenPrivate
     val askBeforePhoneDelete by LibrarySettings.askBeforeDeletingFromPhone.collectAsState()
     val showDeleted by LibrarySettings.showDeleted.collectAsState()
     val showDuplicates by LibrarySettings.showDuplicates.collectAsState()
+    val showCompressVideo by LibrarySettings.showCompressVideo.collectAsState()
     val clearAfter by LibrarySettings.clearDeletedAfterDays.collectAsState()
     val swipeRemove by GestureSettings.swipeToRemove.collectAsState()
     val externalVideo by PlayerChoice.externalVideo.collectAsState()
@@ -155,6 +156,14 @@ private fun LibraryPage(onBack: () -> Unit, highlightKey: String?, onOpenPrivate
                     subtitle = stringResource(R.string.viewer_sound_subtitle),
                     checked = viewerSound,
                     onCheckedChange = { viewerSound = it; com.comfort.app.data.GalleryDlPreferences.setViewerSound(context, it) },
+                )
+                Spacer(Modifier.height(12.dp))
+                IconToggleRow(
+                    icon = Icons.Outlined.Compress,
+                    title = stringResource(R.string.show_compress_video),
+                    subtitle = stringResource(R.string.show_compress_video_subtitle),
+                    checked = showCompressVideo,
+                    onCheckedChange = { LibrarySettings.setShowCompressVideo(context, it) },
                 )
             }
         }

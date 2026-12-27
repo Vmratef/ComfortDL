@@ -1963,4 +1963,7 @@
     <string name="collections_how_to_use_step_filter">केवल उसके आइटम देखने के लिए किसी कलेक्शन पर टैप करें, या वापस जाने के लिए सभी आइटम चुनें।</string>
     <string name="collections_how_to_use_step_manage">कलेक्शन का नाम कभी भी बदलें या हटाएं — कलेक्शन हटाने से आपकी डाउनलोड की गई फ़ाइलें कभी नहीं हटतीं।</string>
     <string name="collections_how_to_use_ok">समझ गया</string>
+    <string name="show_compress_video">लाइब्रेरी में वीडियो कंप्रेस करें</string>
+    <string name="show_compress_video_subtitle">वीडियो के ⋮ मेन्यू में वीडियो कंप्रेस करें विकल्प दिखाएं</string>
+    <string name="clues_show_compress_video">वीडियो कंप्रेस आकार कम ffmpeg लाइब्रेरी</string>
 </resources>

@@ -2014,4 +2014,7 @@
     <string name="collections_how_to_use_step_filter">Appuyez sur une collection pour afficher uniquement ses éléments, ou choisissez Tous les éléments pour revenir.</string>
     <string name="collections_how_to_use_step_manage">Renommez ou supprimez vos collections à tout moment : supprimer une collection ne supprime jamais vos fichiers téléchargés.</string>
     <string name="collections_how_to_use_ok">Compris</string>
+    <string name="show_compress_video">Compresser la vidéo dans la bibliothèque</string>
+    <string name="show_compress_video_subtitle">Afficher l\'option Compresser la vidéo dans le menu ⋮ d\'une vidéo</string>
+    <string name="clues_show_compress_video">compresser vidéo réduire taille ffmpeg bibliothèque</string>
 </resources>

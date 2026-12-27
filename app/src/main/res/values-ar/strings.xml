@@ -2175,4 +2175,7 @@
     <string name="collections_how_to_use_step_filter">اضغط على أي مجموعة لعرض عناصرها فقط، أو اختر جميع العناصر للعودة.</string>
     <string name="collections_how_to_use_step_manage">يمكنك إعادة تسمية المجموعات أو حذفها في أي وقت — حذف المجموعة لا يحذف ملفاتك المُنزّلة أبدًا.</string>
     <string name="collections_how_to_use_ok">فهمت</string>
+    <string name="show_compress_video">ضغط الفيديو في المكتبة</string>
+    <string name="show_compress_video_subtitle">إظهار خيار ضغط الفيديو في قائمة ⋮ الخاصة بالفيديو</string>
+    <string name="clues_show_compress_video">ضغط فيديو تصغير حجم ffmpeg مكتبة</string>
 </resources>
