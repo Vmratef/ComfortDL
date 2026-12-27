@@ -470,11 +470,15 @@ internal fun AssignCollectionsSheet(
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = {
+                    val created = if (newName.isNotBlank()) {
+                        LibraryCollections.create(context, newName, initialItemIds = itemIds)
+                    } else null
+                    val finalChecked = if (created != null) checkedIds + created.id else checkedIds
                     if (singleId != null) {
-                        LibraryCollections.setItemCollections(context, singleId, checkedIds)
+                        LibraryCollections.setItemCollections(context, singleId, finalChecked)
                     } else {
                         collections.forEach { col ->
-                            if (col.id in checkedIds) {
+                            if (col.id in finalChecked) {
                                 LibraryCollections.addItems(context, col.id, itemIds)
                             } else if (itemIds.all { it in col.itemIds }) {
                                 LibraryCollections.removeItems(context, col.id, itemIds)
