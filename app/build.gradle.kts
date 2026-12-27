@@ -53,8 +53,14 @@ android {
             // native components (python/qjs/aria2c/ffmpeg) now exist for this ABI —
             // jniLibs/armeabi-v7a/lib{python,qjs,aria2c,ffmpeg}* — python/qjs/aria2c from
             // ytdlnis-packages, ffmpeg the same own build every ABI uses (see FfmpegRuntime).
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
-            isUniversalApk = true
+            val arm64Only = providers.gradleProperty("arm64Only").orNull == "true"
+            if (arm64Only) {
+                include("arm64-v8a")
+                isUniversalApk = false
+            } else {
+                include("arm64-v8a", "armeabi-v7a", "x86_64")
+                isUniversalApk = true
+            }
         }
     }
 
