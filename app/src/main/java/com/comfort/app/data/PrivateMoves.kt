@@ -38,6 +38,12 @@ object PrivateMoves {
     // and not yet recorded is left over, and removeLeftovers clears it.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val moving = java.util.concurrent.atomic.AtomicInteger(0)
+    // Download IDs currently being moved in/out of Private: prevents scanForDeletedMedia() from
+    // misclassifying a download as DELETED right when Android's createDeleteRequest removes the
+    // old gallery copy before finish() commits the new PrivateVault URIs.
+    private val activeIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    fun isMoving(id: String): Boolean = id in activeIds
 
     /** [makePrivate] (private) or [unhide], to the end whatever the screens do; [onDone] on the
      * main thread. When moving restored or other-install gallery files into Private on Android 11+,
@@ -52,6 +58,7 @@ object PrivateMoves {
     ) {
         val app = context.applicationContext
         moving.incrementAndGet()
+        activeIds.addAll(ids)
         scope.launch {
             try {
                 val outcome = try {
@@ -67,6 +74,7 @@ object PrivateMoves {
                 delay(1500)
             } finally {
                 DeletedFiles.leaving.value = DeletedFiles.leaving.value - ids
+                activeIds.removeAll(ids)
                 moving.decrementAndGet()
             }
         }

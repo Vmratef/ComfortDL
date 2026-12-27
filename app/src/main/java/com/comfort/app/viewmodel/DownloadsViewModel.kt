@@ -74,8 +74,9 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** How many private downloads there are (the Library shows its Private filter when there are
-     * any), known while they're locked too. */
-    val privateCount: StateFlow<Int> = rawHistoryFlow.map { history -> history.count { it.isPrivate } }
+     * any), known while they're locked too. Directly from Room (unthrottled) so the Private chip
+     * appears immediately after moving the first item to Private. */
+    val privateCount: StateFlow<Int> = dao.getPrivateCountFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Each Library item's shape and length (MediaShapes), by download id — what the grid sizes
@@ -992,6 +993,7 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
 
             val gone = ArrayList<String>()
             candidates.forEach { entity ->
+                if (com.comfort.app.data.PrivateMoves.isMoving(entity.id)) return@forEach
                 val uriStr = entity.mediaUri ?: entity.thumbnailPath ?: return@forEach
                 val uri = runCatching { Uri.parse(uriStr) }.getOrNull()
                 val exists = if (uri?.authority == MediaStore.AUTHORITY) {
@@ -1024,13 +1026,14 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
             // Marked leaving first, so their cards fade out as the list drops them.
-            if (gone.isNotEmpty()) {
-                com.comfort.app.data.DeletedFiles.leaving.update { it + gone }
+            val stillGone = gone.filterNot { com.comfort.app.data.PrivateMoves.isMoving(it) }
+            if (stillGone.isNotEmpty()) {
+                com.comfort.app.data.DeletedFiles.leaving.update { it + stillGone }
                 kotlinx.coroutines.delay(50)
-                gone.chunked(500).forEach { dao.updateStatuses(it, DownloadStatus.DELETED) }
+                stillGone.chunked(500).forEach { dao.updateStatuses(it, DownloadStatus.DELETED) }
                 viewModelScope.launch {
                     kotlinx.coroutines.delay(1500)
-                    com.comfort.app.data.DeletedFiles.leaving.update { it - gone.toSet() }
+                    com.comfort.app.data.DeletedFiles.leaving.update { it - stillGone.toSet() }
                 }
             }
 
