@@ -2010,4 +2010,10 @@
     <string name="site_filter_subtitle">הצג הורדות מאתרים מסוימים</string>
     <string name="site_filter_all">כל האתרים</string>
     <string name="site_filter_empty">אין עדיין אתרים לסינון</string>
+    <string name="collections_how_to_use_title">איך להשתמש באוספים</string>
+    <string name="collections_how_to_use_step_create">הקלד שם למעלה והקש על + כדי ליצור אוסף.</string>
+    <string name="collections_how_to_use_step_add">הוסף הורדות מתפריט ⋮ בכל כרטיס (הוסף לאוסף), או לחץ לחיצה ארוכה לבחירה מרובה והקש על סמל הסימנייה.</string>
+    <string name="collections_how_to_use_step_filter">הקש על אוסף כדי להציג רק את הפריטים שבו, או בחר כל הפריטים כדי לחזור.</string>
+    <string name="collections_how_to_use_step_manage">שנה שם או מחק אוספים בכל עת — מחיקת אוסף לעולם אינה מוחקת את הקבצים שהורדת.</string>
+    <string name="collections_how_to_use_ok">הבנתי</string>
 </resources>

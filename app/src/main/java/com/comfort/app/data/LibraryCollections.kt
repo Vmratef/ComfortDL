@@ -24,6 +24,7 @@ data class LibraryCollection(
 
 object LibraryCollections {
     private const val KEY_COLLECTIONS = "library_collections_json"
+    private const val KEY_HOW_TO_USE_SEEN = "collections_how_to_use_seen"
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -35,6 +36,13 @@ object LibraryCollections {
 
     @Volatile
     private var loaded = false
+
+    fun hasSeenHowToUse(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_HOW_TO_USE_SEEN, false)
+
+    fun markHowToUseSeen(context: Context) {
+        prefs(context).edit().putBoolean(KEY_HOW_TO_USE_SEEN, true).apply()
+    }
 
     fun ensureLoaded(context: Context): List<LibraryCollection> {
         if (!loaded) {

@@ -2012,4 +2012,10 @@
     <string name="site_filter_subtitle">Show downloads from specific websites</string>
     <string name="site_filter_all">All sites</string>
     <string name="site_filter_empty">No websites to filter yet</string>
+    <string name="collections_how_to_use_title">How to use Collections</string>
+    <string name="collections_how_to_use_step_create">Type a name above and tap + to create a collection.</string>
+    <string name="collections_how_to_use_step_add">Add downloads from any card\'s ⋮ menu (Add to collection), or long-press cards to multi-select and tap the bookmark icon.</string>
+    <string name="collections_how_to_use_step_filter">Tap a collection to view only its items, or pick All items to go back.</string>
+    <string name="collections_how_to_use_step_manage">Rename or delete collections anytime — deleting a collection never deletes your downloaded files.</string>
+    <string name="collections_how_to_use_ok">Got it</string>
 </resources>

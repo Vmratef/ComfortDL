@@ -1957,4 +1957,10 @@
     <string name="site_filter_subtitle">चुनिंदा वेबसाइटों के डाउनलोड दिखाएं</string>
     <string name="site_filter_all">सभी साइटें</string>
     <string name="site_filter_empty">फ़िल्टर करने के लिए अभी कोई वेबसाइट नहीं है</string>
+    <string name="collections_how_to_use_title">कलेक्शन का उपयोग कैसे करें</string>
+    <string name="collections_how_to_use_step_create">ऊपर एक नाम लिखें और नया कलेक्शन बनाने के लिए + पर टैप करें।</string>
+    <string name="collections_how_to_use_step_add">किसी भी कार्ड के ⋮ मेन्यू (कलेक्शन में जोड़ें) से डाउनलोड जोड़ें, या कई आइटम चुनने के लिए कार्ड को दबाकर रखें और बुकमार्क आइकन पर टैप करें।</string>
+    <string name="collections_how_to_use_step_filter">केवल उसके आइटम देखने के लिए किसी कलेक्शन पर टैप करें, या वापस जाने के लिए सभी आइटम चुनें।</string>
+    <string name="collections_how_to_use_step_manage">कलेक्शन का नाम कभी भी बदलें या हटाएं — कलेक्शन हटाने से आपकी डाउनलोड की गई फ़ाइलें कभी नहीं हटतीं।</string>
+    <string name="collections_how_to_use_ok">समझ गया</string>
 </resources>

@@ -2063,4 +2063,10 @@
     <string name="site_filter_subtitle">Показывать загрузки с выбранных сайтов</string>
     <string name="site_filter_all">Все сайты</string>
     <string name="site_filter_empty">Пока нет сайтов для фильтрации</string>
+    <string name="collections_how_to_use_title">Как пользоваться коллекциями</string>
+    <string name="collections_how_to_use_step_create">Введите название выше и нажмите +, чтобы создать коллекцию.</string>
+    <string name="collections_how_to_use_step_add">Добавляйте загрузки через меню ⋮ на карточке (Добавить в коллекцию) или удерживайте карточки для выбора нескольких и нажмите значок закладки.</string>
+    <string name="collections_how_to_use_step_filter">Нажмите на коллекцию, чтобы показать только её элементы, или выберите Все элементы, чтобы вернуться.</string>
+    <string name="collections_how_to_use_step_manage">Переименовывайте или удаляйте коллекции в любое время — удаление коллекции не затрагивает скачанные файлы.</string>
+    <string name="collections_how_to_use_ok">Понятно</string>
 </resources>

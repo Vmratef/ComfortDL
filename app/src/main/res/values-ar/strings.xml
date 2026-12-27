@@ -2169,4 +2169,10 @@
     <string name="site_filter_subtitle">عرض التنزيلات من مواقع ويب محددة</string>
     <string name="site_filter_all">كل المواقع</string>
     <string name="site_filter_empty">لا توجد مواقع للتصفية بعد</string>
+    <string name="collections_how_to_use_title">كيفية استخدام المجموعات</string>
+    <string name="collections_how_to_use_step_create">اكتب اسمًا بالأعلى واضغط + لإنشاء مجموعة.</string>
+    <string name="collections_how_to_use_step_add">أضف التنزيلات من قائمة ⋮ على أي بطاقة (إضافة إلى مجموعة)، أو اضغط مطولًا لتحديد عدة عناصر ثم اضغط أيقونة الإشارة المرجعية.</string>
+    <string name="collections_how_to_use_step_filter">اضغط على أي مجموعة لعرض عناصرها فقط، أو اختر جميع العناصر للعودة.</string>
+    <string name="collections_how_to_use_step_manage">يمكنك إعادة تسمية المجموعات أو حذفها في أي وقت — حذف المجموعة لا يحذف ملفاتك المُنزّلة أبدًا.</string>
+    <string name="collections_how_to_use_ok">فهمت</string>
 </resources>

@@ -1905,4 +1905,10 @@
     <string name="site_filter_subtitle">仅显示来自指定网站的下载</string>
     <string name="site_filter_all">全部网站</string>
     <string name="site_filter_empty">暂无可筛选的网站</string>
+    <string name="collections_how_to_use_title">如何使用收藏夹</string>
+    <string name="collections_how_to_use_step_create">在上方输入名称并点击 + 即可创建收藏夹。</string>
+    <string name="collections_how_to_use_step_add">点击任意卡片的 ⋮ 菜单（添加到收藏夹）即可添加下载，或长按卡片多选后点击书签图标。</string>
+    <string name="collections_how_to_use_step_filter">点击收藏夹即可只查看其中的内容，选择“全部项目”即可返回。</string>
+    <string name="collections_how_to_use_step_manage">随时可重命名或删除收藏夹——删除收藏夹不会删除你已下载的文件。</string>
+    <string name="collections_how_to_use_ok">知道了</string>
 </resources>

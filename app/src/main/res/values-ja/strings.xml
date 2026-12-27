@@ -1905,4 +1905,10 @@
     <string name="site_filter_subtitle">特定のウェブサイトのダウンロードを表示</string>
     <string name="site_filter_all">すべてのサイト</string>
     <string name="site_filter_empty">絞り込めるウェブサイトはまだありません</string>
+    <string name="collections_how_to_use_title">コレクションの使い方</string>
+    <string name="collections_how_to_use_step_create">上に名前を入力して + をタップするとコレクションを作成できます。</string>
+    <string name="collections_how_to_use_step_add">各カードの ⋮ メニュー（コレクションに追加）から追加するか、カードを長押しして複数選択し、ブックマークアイコンをタップします。</string>
+    <string name="collections_how_to_use_step_filter">コレクションをタップするとその中の項目だけを表示でき、すべての項目を選ぶと元に戻ります。</string>
+    <string name="collections_how_to_use_step_manage">コレクションはいつでも名前変更や削除ができます。削除してもダウンロード済みファイルは消えません。</string>
+    <string name="collections_how_to_use_ok">わかりました</string>
 </resources>

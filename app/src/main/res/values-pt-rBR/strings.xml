@@ -2008,4 +2008,10 @@
     <string name="site_filter_subtitle">Mostrar downloads de sites específicos</string>
     <string name="site_filter_all">Todos os sites</string>
     <string name="site_filter_empty">Ainda não há sites para filtrar</string>
+    <string name="collections_how_to_use_title">Como usar as coleções</string>
+    <string name="collections_how_to_use_step_create">Digite um nome acima e toque em + para criar uma coleção.</string>
+    <string name="collections_how_to_use_step_add">Adicione downloads pelo menu ⋮ de qualquer cartão (Adicionar à coleção) ou segure nos cartões para selecionar vários e toque no ícone de marcador.</string>
+    <string name="collections_how_to_use_step_filter">Toque em uma coleção para ver apenas os itens dela ou escolha Todos os itens para voltar.</string>
+    <string name="collections_how_to_use_step_manage">Renomeie ou exclua coleções quando quiser — excluir uma coleção nunca apaga seus arquivos baixados.</string>
+    <string name="collections_how_to_use_ok">Entendi</string>
 </resources>

@@ -1957,4 +1957,10 @@
     <string name="site_filter_subtitle">Belirli web sitelerinden indirilenleri göster</string>
     <string name="site_filter_all">Tüm siteler</string>
     <string name="site_filter_empty">Henüz filtrelenecek web sitesi yok</string>
+    <string name="collections_how_to_use_title">Koleksiyonlar nasıl kullanılır</string>
+    <string name="collections_how_to_use_step_create">Yukarıya bir ad yazın ve koleksiyon oluşturmak için + simgesine dokunun.</string>
+    <string name="collections_how_to_use_step_add">İndirmeleri herhangi bir kartın ⋮ menüsünden (Koleksiyona ekle) ekleyin veya birden fazla seçmek için kartlara uzun basıp yer imi simgesine dokunun.</string>
+    <string name="collections_how_to_use_step_filter">Yalnızca içindeki öğeleri görmek için bir koleksiyona dokunun veya geri dönmek için Tüm öğeler\'i seçin.</string>
+    <string name="collections_how_to_use_step_manage">Koleksiyonları istediğiniz zaman yeniden adlandırın veya silin — bir koleksiyonu silmek indirilen dosyalarınızı asla silmez.</string>
+    <string name="collections_how_to_use_ok">Anladım</string>
 </resources>

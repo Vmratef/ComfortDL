@@ -1936,4 +1936,10 @@
     <string name="site_filter_subtitle">Tampilkan unduhan dari situs web tertentu</string>
     <string name="site_filter_all">Semua situs</string>
     <string name="site_filter_empty">Belum ada situs web untuk difilter</string>
+    <string name="collections_how_to_use_title">Cara menggunakan Koleksi</string>
+    <string name="collections_how_to_use_step_create">Ketik nama di atas lalu ketuk + untuk membuat koleksi.</string>
+    <string name="collections_how_to_use_step_add">Tambahkan unduhan dari menu ⋮ di kartu mana pun (Tambahkan ke koleksi), atau tekan lama kartu untuk memilih beberapa lalu ketuk ikon marka buku.</string>
+    <string name="collections_how_to_use_step_filter">Ketuk koleksi untuk melihat isinya saja, atau pilih Semua item untuk kembali.</string>
+    <string name="collections_how_to_use_step_manage">Ubah nama atau hapus koleksi kapan saja — menghapus koleksi tidak akan menghapus file yang sudah diunduh.</string>
+    <string name="collections_how_to_use_ok">Mengerti</string>
 </resources>

@@ -2008,4 +2008,10 @@
     <string name="site_filter_subtitle">Mostrar descargas de sitios web específicos</string>
     <string name="site_filter_all">Todos los sitios</string>
     <string name="site_filter_empty">Aún no hay sitios web para filtrar</string>
+    <string name="collections_how_to_use_title">Cómo usar las colecciones</string>
+    <string name="collections_how_to_use_step_create">Escribe un nombre arriba y toca + para crear una colección.</string>
+    <string name="collections_how_to_use_step_add">Añade descargas desde el menú ⋮ de cualquier tarjeta (Añadir a colección), o mantén pulsado para seleccionar varias y toca el icono de marcador.</string>
+    <string name="collections_how_to_use_step_filter">Toca una colección para ver solo sus elementos, o elige Todos los elementos para volver.</string>
+    <string name="collections_how_to_use_step_manage">Renombra o elimina colecciones cuando quieras: eliminar una colección nunca borra tus archivos descargados.</string>
+    <string name="collections_how_to_use_ok">Entendido</string>
 </resources>

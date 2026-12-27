@@ -1957,4 +1957,10 @@
     <string name="site_filter_subtitle">Downloads von bestimmten Websites anzeigen</string>
     <string name="site_filter_all">Alle Websites</string>
     <string name="site_filter_empty">Noch keine Websites zum Filtern</string>
+    <string name="collections_how_to_use_title">So funktionieren Sammlungen</string>
+    <string name="collections_how_to_use_step_create">Gib oben einen Namen ein und tippe auf +, um eine Sammlung zu erstellen.</string>
+    <string name="collections_how_to_use_step_add">Füge Downloads über das ⋮-Menü einer Karte hinzu (Zur Sammlung hinzufügen) oder halte Karten gedrückt, um mehrere auszuwählen und das Lesezeichen-Symbol zu tippen.</string>
+    <string name="collections_how_to_use_step_filter">Tippe auf eine Sammlung, um nur deren Elemente anzuzeigen, oder wähle Alle Elemente, um zurückzukehren.</string>
+    <string name="collections_how_to_use_step_manage">Benenne Sammlungen jederzeit um oder lösche sie — beim Löschen bleiben deine heruntergeladenen Dateien unberührt.</string>
+    <string name="collections_how_to_use_ok">Verstanden</string>
 </resources>

@@ -61,6 +61,7 @@ import com.comfort.app.data.LibraryCollection
 import com.comfort.app.data.LibraryCollections
 import com.comfort.app.theme.AppBottomSheet
 import com.comfort.app.theme.HeaderFontFamily
+import com.comfort.app.ui.icons.automirrored.outlined.HelpOutline
 import com.comfort.app.ui.icons.outlined.BookmarkAdd
 import com.comfort.app.ui.icons.outlined.Bookmarks
 
@@ -81,6 +82,7 @@ internal fun LibraryCollectionsBrowserSheet(
     val collections by LibraryCollections.collections.collectAsState()
     var newName by remember { mutableStateOf("") }
     var renaming by remember { mutableStateOf<LibraryCollection?>(null) }
+    var showHowToUse by remember { mutableStateOf(!LibraryCollections.hasSeenHowToUse(context)) }
     val focusManager = LocalFocusManager.current
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.82f).dp
 
@@ -97,12 +99,24 @@ internal fun LibraryCollectionsBrowserSheet(
                 .imePadding()
                 .verticalScroll(rememberScrollState()),
         ) {
-            SheetHeader(
-                icon = Icons.Outlined.Bookmarks,
-                title = stringResource(R.string.collections_title),
-                subtitle = stringResource(R.string.collections_subtitle),
-                modifier = Modifier.padding(top = 8.dp),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SheetHeader(
+                    icon = Icons.Outlined.Bookmarks,
+                    title = stringResource(R.string.collections_title),
+                    subtitle = stringResource(R.string.collections_subtitle),
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { showHowToUse = true }) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.HelpOutline,
+                        contentDescription = stringResource(R.string.collections_how_to_use_title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
 
             Spacer(Modifier.height(16.dp))
             Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -258,6 +272,61 @@ internal fun LibraryCollectionsBrowserSheet(
             },
         )
     }
+    if (showHowToUse) {
+        CollectionsHowToUseDialog(
+            onDismiss = {
+                LibraryCollections.markHowToUseSeen(context)
+                showHowToUse = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun CollectionsHowToUseDialog(onDismiss: () -> Unit) {
+    val steps = listOf(
+        stringResource(R.string.collections_how_to_use_step_create),
+        stringResource(R.string.collections_how_to_use_step_add),
+        stringResource(R.string.collections_how_to_use_step_filter),
+        stringResource(R.string.collections_how_to_use_step_manage),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Outlined.Bookmarks, contentDescription = null) },
+        title = {
+            Text(
+                stringResource(R.string.collections_how_to_use_title),
+                fontFamily = HeaderFontFamily,
+                fontWeight = FontWeight.SemiBold,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                steps.forEachIndexed { index, text ->
+                    Row(verticalAlignment = Alignment.Top) {
+                        Text(
+                            "${index + 1}.",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = HeaderFontFamily),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.width(20.dp),
+                        )
+                        Text(
+                            text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text(stringResource(R.string.collections_how_to_use_ok), fontFamily = HeaderFontFamily)
+            }
+        },
+    )
 }
 
 /**

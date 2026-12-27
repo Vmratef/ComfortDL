@@ -2008,4 +2008,10 @@
     <string name="site_filter_subtitle">Afficher les téléchargements de certains sites web</string>
     <string name="site_filter_all">Tous les sites</string>
     <string name="site_filter_empty">Aucun site web à filtrer pour l\'instant</string>
+    <string name="collections_how_to_use_title">Comment utiliser les collections</string>
+    <string name="collections_how_to_use_step_create">Saisissez un nom ci-dessus et appuyez sur + pour créer une collection.</string>
+    <string name="collections_how_to_use_step_add">Ajoutez des téléchargements via le menu ⋮ d\'une carte (Ajouter à une collection), ou maintenez appuyé pour en sélectionner plusieurs puis appuyez sur l\'icône de signet.</string>
+    <string name="collections_how_to_use_step_filter">Appuyez sur une collection pour afficher uniquement ses éléments, ou choisissez Tous les éléments pour revenir.</string>
+    <string name="collections_how_to_use_step_manage">Renommez ou supprimez vos collections à tout moment : supprimer une collection ne supprime jamais vos fichiers téléchargés.</string>
+    <string name="collections_how_to_use_ok">Compris</string>
 </resources>

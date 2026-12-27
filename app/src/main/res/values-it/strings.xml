@@ -1977,4 +1977,10 @@
     <string name="site_filter_subtitle">Mostra i download da siti web specifici</string>
     <string name="site_filter_all">Tutti i siti</string>
     <string name="site_filter_empty">Nessun sito web da filtrare ancora</string>
+    <string name="collections_how_to_use_title">Come usare le raccolte</string>
+    <string name="collections_how_to_use_step_create">Scrivi un nome qui sopra e tocca + per creare una raccolta.</string>
+    <string name="collections_how_to_use_step_add">Aggiungi download dal menu ⋮ di qualsiasi scheda (Aggiungi alla raccolta), oppure tieni premuto per selezionare più elementi e tocca l\'icona segnalibro.</string>
+    <string name="collections_how_to_use_step_filter">Tocca una raccolta per vedere solo i suoi elementi, oppure scegli Tutti gli elementi per tornare indietro.</string>
+    <string name="collections_how_to_use_step_manage">Rinomina o elimina le raccolte quando vuoi: eliminare una raccolta non elimina mai i file scaricati.</string>
+    <string name="collections_how_to_use_ok">Ho capito</string>
 </resources>

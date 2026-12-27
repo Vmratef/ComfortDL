@@ -1905,4 +1905,10 @@
     <string name="site_filter_subtitle">Hiển thị tệp tải xuống từ các trang web cụ thể</string>
     <string name="site_filter_all">Tất cả trang web</string>
     <string name="site_filter_empty">Chưa có trang web nào để lọc</string>
+    <string name="collections_how_to_use_title">Cách dùng Bộ sưu tập</string>
+    <string name="collections_how_to_use_step_create">Nhập tên ở trên rồi chạm + để tạo bộ sưu tập.</string>
+    <string name="collections_how_to_use_step_add">Thêm tệp tải xuống từ menu ⋮ của bất kỳ thẻ nào (Thêm vào bộ sưu tập), hoặc nhấn giữ thẻ để chọn nhiều mục rồi chạm biểu tượng dấu trang.</string>
+    <string name="collections_how_to_use_step_filter">Chạm vào một bộ sưu tập để chỉ xem các mục trong đó, hoặc chọn Tất cả mục để quay lại.</string>
+    <string name="collections_how_to_use_step_manage">Đổi tên hoặc xóa bộ sưu tập bất cứ lúc nào — xóa bộ sưu tập không bao giờ xóa tệp đã tải của bạn.</string>
+    <string name="collections_how_to_use_ok">Đã hiểu</string>
 </resources>
