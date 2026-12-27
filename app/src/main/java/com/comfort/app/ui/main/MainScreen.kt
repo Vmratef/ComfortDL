@@ -608,9 +608,13 @@ fun MainScreen(
             )
             .graphicsLayer { alpha = if (playerSettled && !playerDragged) 0f else 1f },
     ) {
+    // Move the nav highlight as soon as a back button/gesture commits instead of waiting for the
+    // 300ms page-exit animation to finish updating selectedTab.
+    val backLandingTab = if (tabBack.committing) previousTab else null
+    val displayedNavTab = navTab ?: backLandingTab ?: swipeLandingTab ?: selectedTab
     if (useNavRail) {
         SideNavRail(
-            selectedTab = navTab ?: swipeLandingTab ?: selectedTab,
+            selectedTab = displayedNavTab,
             showQueueTab = queueInNav,
             activeDownloadsCount = activeDownloadsCount,
             hasEngineUpdate = anyUpdateAvailable,
@@ -776,8 +780,9 @@ fun MainScreen(
 
         if (!useNavRail) {
             MainFloatingNavBarChrome(
-                // A tap's tab at once (navTab), and a swipe's as it's let go (swipeLandingTab).
-                selectedTab = navTab ?: swipeLandingTab ?: selectedTab,
+                // A tap's tab at once (navTab), a committed back immediately (backLandingTab),
+                // and a swipe's as it's let go (swipeLandingTab).
+                selectedTab = displayedNavTab,
                 showQueueTab = queueInNav,
                 activeDownloadsCount = activeDownloadsCount,
                 hasEngineUpdate = anyUpdateAvailable,
