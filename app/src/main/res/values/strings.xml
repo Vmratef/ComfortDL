@@ -2007,4 +2007,5 @@
         <item quantity="one">%d rule active</item>
         <item quantity="other">%d rules active</item>
     </plurals>
+    <string name="scroll_to_bottom">Scroll to bottom</string>
 </resources>

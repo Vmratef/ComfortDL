@@ -1931,4 +1931,5 @@
     <plurals name="post_rules_active_count">
         <item quantity="other">%d aturan aktif</item>
     </plurals>
+    <string name="scroll_to_bottom">Gulir ke bawah</string>
 </resources>

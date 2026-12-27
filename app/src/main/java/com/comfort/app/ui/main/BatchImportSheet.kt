@@ -3,10 +3,18 @@ package com.comfort.app.ui.main
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -15,8 +23,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,10 +45,12 @@ import com.comfort.app.data.VideoSiteRouter
 import com.comfort.app.theme.AppBottomSheet
 import com.comfort.app.theme.HeaderFontFamily
 import com.comfort.app.ui.icons.outlined.ArrowDownward
+import com.comfort.app.ui.icons.outlined.ArrowUpward
 import com.comfort.app.ui.icons.outlined.Checklist
 import com.comfort.app.ui.icons.outlined.ContentPaste
 import com.comfort.app.ui.icons.outlined.FileOpen
 import com.comfort.app.ui.icons.outlined.Schedule
+import com.comfort.app.util.rememberIsReducedMotionEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -152,11 +165,26 @@ internal fun BatchImportSheet(
                 modifier = Modifier.padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 12.dp),
             )
 
+            val scrollState = rememberScrollState()
+            val haptics = LocalHapticFeedback.current
+            val reducedMotion = rememberIsReducedMotionEnabled()
+            val fabThresholdPx = with(LocalDensity.current) { 48.dp.roundToPx() }
+            val canScrollUp by remember {
+                derivedStateOf { scrollState.maxValue > fabThresholdPx && scrollState.value > fabThresholdPx }
+            }
+            val canScrollDown by remember {
+                derivedStateOf { scrollState.maxValue > fabThresholdPx && scrollState.value < scrollState.maxValue - fabThresholdPx }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false),
+            ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(bottom = 12.dp),
             ) {
                 Spacer(Modifier.height(4.dp))
@@ -374,6 +402,64 @@ internal fun BatchImportSheet(
                         onSelect = { isPrivate = it },
                     )
                 }
+            }
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AnimatedVisibility(
+                    visible = canScrollUp,
+                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.85f),
+                    exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.85f),
+                ) {
+                    SmallFloatingActionButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            scope.launch {
+                                if (reducedMotion) scrollState.scrollTo(0)
+                                else scrollState.animateScrollTo(0, tween(380, easing = FastOutSlowInEasing))
+                            }
+                        },
+                        shape = CircleShape,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ) {
+                        Icon(
+                            Icons.Outlined.ArrowUpward,
+                            contentDescription = stringResource(R.string.scroll_to_top),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = canScrollDown,
+                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.85f),
+                    exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.85f),
+                ) {
+                    SmallFloatingActionButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            scope.launch {
+                                if (reducedMotion) scrollState.scrollTo(scrollState.maxValue)
+                                else scrollState.animateScrollTo(scrollState.maxValue, tween(380, easing = FastOutSlowInEasing))
+                            }
+                        },
+                        shape = CircleShape,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ) {
+                        Icon(
+                            Icons.Outlined.ArrowDownward,
+                            contentDescription = stringResource(R.string.scroll_to_bottom),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
             }
 
             // Pinned split Download + Start at… button above keyboard / nav bar (matches DownloadPreviewSheet).

@@ -1952,4 +1952,5 @@
         <item quantity="one">%d नियम सक्रिय</item>
         <item quantity="other">%d नियम सक्रिय</item>
     </plurals>
+    <string name="scroll_to_bottom">नीचे स्क्रॉल करें</string>
 </resources>

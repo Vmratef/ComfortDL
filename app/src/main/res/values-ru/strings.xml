@@ -2058,4 +2058,5 @@
         <item quantity="many">Активно %d правил</item>
         <item quantity="other">Активно %d правил</item>
     </plurals>
+    <string name="scroll_to_bottom">Прокрутить вниз</string>
 </resources>

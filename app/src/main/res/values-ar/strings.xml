@@ -2164,4 +2164,5 @@
         <item quantity="many">%d قاعدة نشطة</item>
         <item quantity="other">%d قاعدة نشطة</item>
     </plurals>
+    <string name="scroll_to_bottom">التمرير إلى الأسفل</string>
 </resources>

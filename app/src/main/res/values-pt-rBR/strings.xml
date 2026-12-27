@@ -2003,4 +2003,5 @@
         <item quantity="one">%d regra ativa</item>
         <item quantity="other">%d regras ativas</item>
     </plurals>
+    <string name="scroll_to_bottom">Rolar para baixo</string>
 </resources>

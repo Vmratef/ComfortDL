@@ -1972,4 +1972,5 @@
         <item quantity="one">%d regola attiva</item>
         <item quantity="other">%d regole attive</item>
     </plurals>
+    <string name="scroll_to_bottom">Scorri in basso</string>
 </resources>

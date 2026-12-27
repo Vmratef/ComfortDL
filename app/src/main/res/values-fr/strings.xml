@@ -2003,4 +2003,5 @@
         <item quantity="one">%d règle active</item>
         <item quantity="other">%d règles actives</item>
     </plurals>
+    <string name="scroll_to_bottom">Faire défiler vers le bas</string>
 </resources>

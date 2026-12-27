@@ -1952,4 +1952,5 @@
         <item quantity="one">%d Regel aktiv</item>
         <item quantity="other">%d Regeln aktiv</item>
     </plurals>
+    <string name="scroll_to_bottom">Nach unten scrollen</string>
 </resources>

@@ -1952,4 +1952,5 @@
         <item quantity="one">%d قانون فعال</item>
         <item quantity="other">%d قانون فعال</item>
     </plurals>
+    <string name="scroll_to_bottom">رفتن به پایین</string>
 </resources>

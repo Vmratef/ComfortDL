@@ -1900,4 +1900,5 @@
     <plurals name="post_rules_active_count">
         <item quantity="other">已启用 %d 条规则</item>
     </plurals>
+    <string name="scroll_to_bottom">滚动到底部</string>
 </resources>

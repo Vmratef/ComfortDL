@@ -1952,4 +1952,5 @@
         <item quantity="one">%d kural etkin</item>
         <item quantity="other">%d kural etkin</item>
     </plurals>
+    <string name="scroll_to_bottom">Alta kaydır</string>
 </resources>
