@@ -20,7 +20,16 @@ class VideoTracks(
 ) {
     val subtitlesOff: Boolean get() = subtitles.none { it.selected }
 
-    fun selectAudio(track: VideoTrack) = select(C.TRACK_TYPE_AUDIO, track)
+    fun selectAudio(track: VideoTrack) {
+        val (group, index) = groups[track.key] ?: return
+        // If audio is currently disabled (video muted), save the track override without turning
+        // the audio renderer back on; unmuting will play the chosen track.
+        val keepDisabled = C.TRACK_TYPE_AUDIO in player.trackSelectionParameters.disabledTrackTypes
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, keepDisabled)
+            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
+            .build()
+    }
 
     /** [track] null turns subtitles off. */
     fun selectSubtitles(track: VideoTrack?) {
@@ -47,9 +56,12 @@ class VideoTracks(
          * app's language ("Japanese"), else the file's own label, else numbered. */
         fun from(player: Player, tracks: Tracks, untitled: (Int) -> String): VideoTracks {
             val groups = mutableMapOf<String, Pair<Tracks.Group, Int>>()
+            val params = player.trackSelectionParameters
+            val audioDisabled = C.TRACK_TYPE_AUDIO in params.disabledTrackTypes
             fun list(type: Int): List<VideoTrack> {
                 val out = mutableListOf<VideoTrack>()
                 tracks.groups.filter { it.type == type }.forEachIndexed { g, group ->
+                    val override = params.overrides[group.mediaTrackGroup]
                     for (i in 0 until group.length) {
                         if (!group.isTrackSupported(i)) continue
                         val format = group.getTrackFormat(i)
@@ -57,8 +69,16 @@ class VideoTracks(
                         groups[key] = group to i
                         val language = format.language?.takeIf { it.isNotBlank() && it != "und" }
                         val label = language?.let { languageName(it) } ?: format.label ?: untitled(out.size + 1)
-                        out += VideoTrack(key, label, group.isTrackSelected(i))
+                        val selected = if (type == C.TRACK_TYPE_AUDIO && audioDisabled) {
+                            override?.trackIndices?.contains(i) == true
+                        } else {
+                            group.isTrackSelected(i)
+                        }
+                        out += VideoTrack(key, label, selected)
                     }
+                }
+                if (type == C.TRACK_TYPE_AUDIO && audioDisabled && out.isNotEmpty() && out.none { it.selected }) {
+                    out[0] = out[0].copy(selected = true)
                 }
                 return out
             }

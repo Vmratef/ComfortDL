@@ -303,12 +303,25 @@ private fun ActiveVideoPlayerItem(
             .setRenderersFactory(renderersFactory)
 
         builder.build().apply {
+            // Audio focus is managed explicitly below only when unmuted and playing; disable
+            // ExoPlayer's automatic focus handling, set initial volume, and disable the audio
+            // track when starting muted *before* prepare() so a muted video never leaks a blip
+            // or opens an Android AudioTrack that could duck/stutter music in another app.
+            setAudioAttributes(
+                androidx.media3.common.AudioAttributes.Builder()
+                    .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                    .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                /* handleAudioFocus = */ false,
+            )
+            volume = if (muted) 0f else 1f
             // Lands on the frame asked for, not the nearest keyframe before it.
             setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT)
             // Subtitles start off: a downloaded video's are shown when picked in the ⋮ menu (an
             // embedded track is flagged "default", which would otherwise show it right away).
             trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT, true)
+                .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, muted)
                 .build()
             setMediaItem(MediaItem.fromUri(uri))
             prepare()
@@ -387,6 +400,9 @@ private fun ActiveVideoPlayerItem(
             override fun onRenderedFirstFrame() { firstFrameShown = true }
             override fun onTracksChanged(newTracks: androidx.media3.common.Tracks) {
                 tracks = VideoTracks.from(exoPlayer, newTracks) { n -> untitledTrack.format(n) }
+            }
+            override fun onTrackSelectionParametersChanged(parameters: androidx.media3.common.TrackSelectionParameters) {
+                tracks = VideoTracks.from(exoPlayer, exoPlayer.currentTracks) { n -> untitledTrack.format(n) }
             }
             override fun onIsPlayingChanged(isPlayingState: Boolean) {
                 isPlaying = isPlayingState
@@ -529,22 +545,19 @@ private fun ActiveVideoPlayerItem(
         if (isCurrentPage) onTracksChange(tracks)
     }
 
-    LaunchedEffect(isMuted) {
+    LaunchedEffect(exoPlayer, isMuted) {
         exoPlayer.volume = if (isMuted) 0f else 1f
+        val audioDisabled = androidx.media3.common.C.TRACK_TYPE_AUDIO in exoPlayer.trackSelectionParameters.disabledTrackTypes
+        if (audioDisabled != isMuted) {
+            exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, isMuted)
+                .build()
+        }
     }
     // A video playing with sound takes transient audio focus (AUDIOFOCUS_GAIN_TRANSIENT) instead of
     // ExoPlayer's permanent AUDIOFOCUS_GAIN, so music from another app (Spotify, YouTube Music,
     // etc.) pauses temporarily and resumes automatically as soon as the video is muted, swiped
     // away, or dismissed.
-    LaunchedEffect(exoPlayer) {
-        exoPlayer.setAudioAttributes(
-            androidx.media3.common.AudioAttributes.Builder()
-                .setUsage(androidx.media3.common.C.USAGE_MEDIA)
-                .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
-                .build(),
-            /* handleAudioFocus = */ false,
-        )
-    }
     val wantsAudioFocus = !isMuted && isCurrentPage && !ViewerOrigin.stopVideos
     DisposableEffect(exoPlayer, wantsAudioFocus) {
         if (!wantsAudioFocus) return@DisposableEffect onDispose {}
@@ -957,7 +970,18 @@ private fun rememberShiftedCues(context: android.content.Context, main: ExoPlaye
     var cues by remember(uri) { mutableStateOf<List<androidx.media3.common.text.Cue>>(emptyList()) }
     val shadow = remember(uri) {
         ExoPlayer.Builder(context).build().apply {
+            setAudioAttributes(
+                androidx.media3.common.AudioAttributes.Builder()
+                    .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                    .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                /* handleAudioFocus = */ false,
+            )
             volume = 0f
+            trackSelectionParameters = trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, true)
+                .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true)
+                .build()
             // Exactly where asked: a seek to the nearest key point landed seconds off, and the
             // loop below kept seeking.
             setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT)
