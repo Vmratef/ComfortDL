@@ -941,8 +941,9 @@ fun DownloadsHistoryScreen(
             val libraryGapPx = remember(density) { with(density) { GRID_GAP_DP.dp.roundToPx() } }
             // Auto-scroll Library behind the viewer so the active item lands above the FAB whenever
             // the user swipes to an item that is currently off-screen. Never scroll on initial tap of
-            // a card that is already on screen.
-            val activeViewerDownloadId = ViewerOrigin.viewingId?.substringBefore('#')
+            // a card that is already on screen, and never touch Library's scroll position when the
+            // viewer was opened from another tab (e.g. Home's Recently downloaded strip).
+            val activeViewerDownloadId = if (isVisible) ViewerOrigin.viewingId?.substringBefore('#') else null
             var initialViewerDownloadId by remember { mutableStateOf<String?>(null) }
             LaunchedEffect(activeViewerDownloadId, gridView, visibleItems) {
                 val targetId = activeViewerDownloadId
