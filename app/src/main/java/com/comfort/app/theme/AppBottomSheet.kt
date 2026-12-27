@@ -1,8 +1,11 @@
 package com.comfort.app.theme
 
 import android.view.WindowManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ColorScheme
@@ -20,11 +23,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -111,9 +116,9 @@ fun rememberAppBottomSheetState(
 }
 
 /** Configures the ModalBottomSheet dialog window for edge-to-edge animated IME insets so sheets
- * using `imePadding()` glide frame-by-frame in sync with the keyboard, and immediately hides the
- * keyboard as soon as the user pulls the sheet downward or dismisses it so the keyboard moves
- * down together with the sheet instead of staying pinned on screen. */
+ * using `imePadding()` glide frame-by-frame in sync with the keyboard, and hides the keyboard
+ * immediately if the sheet is dismissed via scrim tap or Back. Interactive 1:1 finger-tracked
+ * drag is handled by [InteractiveImeDragController]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SyncImeDialogWindow(sheetState: SheetState) {
@@ -130,35 +135,41 @@ private fun SyncImeDialogWindow(sheetState: SheetState) {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
-    val pullThresholdPx = with(density) { 12.dp.toPx() }
     LaunchedEffect(sheetState, imeOpen) {
         if (!imeOpen) return@LaunchedEffect
-        var restingOffset = Float.NaN
-        var dismissed = false
-        snapshotFlow {
-            Triple(
-                sheetState.currentValue,
-                sheetState.targetValue,
-                runCatching { sheetState.requireOffset() }.getOrNull(),
-            )
-        }.collect { (current, target, offset) ->
-            if (dismissed) return@collect
+        snapshotFlow { sheetState.targetValue }.collect { target ->
             if (target == SheetValue.Hidden) {
-                dismissed = true
                 focusManager.clearFocus(force = true)
                 keyboardController?.hide()
-                return@collect
-            }
-            if (current == SheetValue.Expanded && offset != null) {
-                if (restingOffset.isNaN() || offset < restingOffset) {
-                    restingOffset = offset
-                } else if (offset - restingOffset >= pullThresholdPx) {
-                    dismissed = true
-                    focusManager.clearFocus(force = true)
-                    keyboardController?.hide()
-                }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SheetInteractiveImeHost(
+    sheetState: SheetState,
+    dragHandle: (@Composable () -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    SyncImeDialogWindow(sheetState)
+    val imeDrag = rememberInteractiveImeDragController()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .nestedScroll(imeDrag.nestedScrollConnection)
+            .interactiveImeDrag(imeDrag),
+    ) {
+        if (dragHandle != null) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                dragHandle()
+            }
+        }
+        content()
     }
 }
 
@@ -196,11 +207,10 @@ fun AppBottomSheet(
             sheetState = sheetState,
             shape = shape,
             containerColor = containerColor,
-            dragHandle = dragHandle,
+            dragHandle = null,
             contentWindowInsets = contentWindowInsets,
         ) {
-            SyncImeDialogWindow(sheetState)
-            content()
+            SheetInteractiveImeHost(sheetState = sheetState, dragHandle = dragHandle, content = content)
         }
         return
     }
@@ -212,12 +222,13 @@ fun AppBottomSheet(
             shape = shape,
             containerColor = base.surface,
             contentColor = base.onSurface,
-            dragHandle = dragHandle,
+            dragHandle = null,
             contentWindowInsets = contentWindowInsets,
         ) {
-            SyncImeDialogWindow(sheetState)
             CompositionLocalProvider(LocalSheetBaseScheme provides base) {
-                MaterialTheme(colorScheme = base) { content() }
+                MaterialTheme(colorScheme = base) {
+                    SheetInteractiveImeHost(sheetState = sheetState, dragHandle = dragHandle, content = content)
+                }
             }
         }
         return
@@ -230,12 +241,13 @@ fun AppBottomSheet(
         shape = shape,
         containerColor = raised.surfaceContainerLow,
         contentColor = raised.onSurface,
-        dragHandle = dragHandle,
+        dragHandle = null,
         contentWindowInsets = contentWindowInsets,
     ) {
-        SyncImeDialogWindow(sheetState)
         CompositionLocalProvider(LocalSheetBaseScheme provides base) {
-            MaterialTheme(colorScheme = raised) { content() }
+            MaterialTheme(colorScheme = raised) {
+                SheetInteractiveImeHost(sheetState = sheetState, dragHandle = dragHandle, content = content)
+            }
         }
     }
 }
