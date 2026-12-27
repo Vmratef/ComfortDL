@@ -6,10 +6,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -404,17 +406,30 @@ internal fun BatchImportSheet(
                 }
             }
 
+            val fabEnter = if (reducedMotion) {
+                fadeIn(tween(200))
+            } else {
+                fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                    scaleIn(tween(260, easing = FastOutSlowInEasing), initialScale = 0.8f) +
+                    expandVertically(tween(280, easing = FastOutSlowInEasing), expandFrom = Alignment.Bottom, clip = false)
+            }
+            val fabExit = if (reducedMotion) {
+                fadeOut(tween(200))
+            } else {
+                fadeOut(tween(300, easing = FastOutSlowInEasing)) +
+                    scaleOut(tween(300, easing = FastOutSlowInEasing), targetScale = 0.8f) +
+                    shrinkVertically(tween(320, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Bottom, clip = false)
+            }
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 16.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 AnimatedVisibility(
                     visible = canScrollUp,
-                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.85f),
-                    exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.85f),
+                    enter = fabEnter,
+                    exit = fabExit,
                 ) {
                     SmallFloatingActionButton(
                         onClick = {
@@ -437,8 +452,8 @@ internal fun BatchImportSheet(
                 }
                 AnimatedVisibility(
                     visible = canScrollDown,
-                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.85f),
-                    exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.85f),
+                    enter = fabEnter,
+                    exit = fabExit,
                 ) {
                     SmallFloatingActionButton(
                         onClick = {
@@ -448,6 +463,7 @@ internal fun BatchImportSheet(
                                 else scrollState.animateScrollTo(scrollState.maxValue, tween(380, easing = FastOutSlowInEasing))
                             }
                         },
+                        modifier = Modifier.padding(top = 8.dp),
                         shape = CircleShape,
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
