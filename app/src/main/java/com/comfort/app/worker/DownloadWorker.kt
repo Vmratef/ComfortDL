@@ -540,7 +540,11 @@ class DownloadWorker(
                             throw java.io.IOException("Background browser found no media and other engines are blocked for instagram.com")
                         }
                         val effectiveUrl = browserExtracted?.primaryUrl ?: url
-                        val effectiveEntity = applyBrowserExtractedEntity(url, entity, browserExtracted, ::updateTitle)
+                        val effectiveEntity = applyBrowserExtractedEntity(
+                            url, entity, browserExtracted,
+                            canUpdateTitle = isPlaceholderTitle(entity.title, url),
+                            updateTitle = ::updateTitle,
+                        )
 
                         // A file caught in the in-app browser: the browser's cookies for it, for this
                         // download alone (BrowserCookies), never the cookie list's.

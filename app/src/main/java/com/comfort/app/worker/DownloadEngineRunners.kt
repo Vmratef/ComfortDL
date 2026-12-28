@@ -78,6 +78,7 @@ internal suspend fun applyBrowserExtractedEntity(
     url: String,
     entity: com.comfort.app.data.DownloadEntity?,
     browserExtracted: BackgroundBrowserExtractor.ExtractedMedia?,
+    canUpdateTitle: Boolean = true,
     updateTitle: suspend (String) -> Unit,
 ): com.comfort.app.data.DownloadEntity? {
     if (browserExtracted == null || entity == null) return entity
@@ -97,9 +98,9 @@ internal suspend fun applyBrowserExtractedEntity(
         append(" --parse-metadata ").append(shellQ("#Instagram:#(?P<extractor_key>.+)"))
         val shortcode = BackgroundBrowserExtractor.postCode(browserExtracted.referer)
             ?: BackgroundBrowserExtractor.postCode(url)
-        val cleanTitle = browserExtracted.description.trim()
+        val cleanTitle = browserExtracted.description.replace(Regex("""\s+"""), " ").trim()
             .ifBlank {
-                browserExtracted.pageTitle.trim()
+                browserExtracted.pageTitle.replace(Regex("""\s+"""), " ").trim()
                     .removeSuffix("• Instagram").removeSuffix("| Instagram").trim()
             }
             .ifBlank { if (shortcode != null) "Instagram $shortcode" else "Instagram" }
@@ -115,7 +116,7 @@ internal suspend fun applyBrowserExtractedEntity(
             append(" --parse-metadata ").append(shellQ(metaLit(caption) + ":(?s)#(?P<description>.+)"))
         }
     }
-    if (browserExtracted.pageTitle.isNotBlank()) {
+    if (canUpdateTitle && browserExtracted.pageTitle.isNotBlank()) {
         val extractedTitle = browserExtracted.pageTitle.trim()
             .removeSuffix("• Instagram").removeSuffix("| Instagram").trim()
         if (extractedTitle.isNotBlank()) updateTitle(extractedTitle)
@@ -503,11 +504,12 @@ internal suspend fun DownloadWorker.runInstagramBrowserCarousel(
     // 4") with a slide or two well on their way.
     val uploader = browserExtracted.uploader.ifBlank { "instagram" }
     val rawTitle = browserExtracted.description.ifBlank { browserExtracted.pageTitle }.ifBlank { "Instagram" }
+    val displayTitle = browserExtracted.pageTitle.ifBlank { rawTitle.replace(Regex("""\s+"""), " ").trim().take(120) }
     if (browserExtracted.uploader.isNotBlank()) {
         cb(emit(org.json.JSONObject().put("type", "artist").put("artist", uploader)))
     }
-    if (rawTitle.isNotBlank()) {
-        cb(emit(org.json.JSONObject().put("type", "title").put("title", "$uploader - $rawTitle")))
+    if (displayTitle.isNotBlank()) {
+        cb(emit(org.json.JSONObject().put("type", "title").put("title", "$uploader - $displayTitle")))
     }
     val maxBaseChars = if (GalleryDlPreferences.isTrimFilenames(applicationContext)) 150 else 180
     val safeBase = "$uploader - $rawTitle"
