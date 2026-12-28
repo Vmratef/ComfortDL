@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/d-gibr1l/ComfortDL/releases/latest"><img src="https://img.shields.io/github/v/release/d-gibr1l/ComfortDL?style=flat-square&color=2f6bff&label=release" alt="Latest release"></a>
-  <a href="https://github.com/d-gibr1l/ComfortDL/releases"><img src="https://img.shields.io/github/downloads/d-gibr1l/ComfortDL/total?style=flat-square&color=2f6bff" alt="Downloads"></a>
+  <a href="https://github.com/d-gibr1l/ComfortDL/releases"><img src="https://img.shields.io/github/downloads/d-gibr1l/ComfortDL/total.svg?style=flat-square&color=2f6bff" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 7.0+">
   <img src="https://img.shields.io/badge/Material%203-Expressive-6f4ff2?style=flat-square&logo=materialdesign&logoColor=white" alt="Material 3 Expressive">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/d-gibr1l/ComfortDL?style=flat-square&color=2f6bff" alt="License: GPL-3.0"></a>
