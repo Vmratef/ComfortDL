@@ -1,5 +1,8 @@
 package com.comfort.app.ui.music
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -18,7 +22,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,6 +36,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -54,15 +63,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import com.comfort.app.R
 import com.comfort.app.data.AppDatabase
 import com.comfort.app.data.DownloadEntity
@@ -70,15 +86,19 @@ import com.comfort.app.data.MusicPlaylist
 import com.comfort.app.data.MusicPlaylists
 import com.comfort.app.music.MusicPlayer
 import com.comfort.app.theme.AppBottomSheet
+import com.comfort.app.theme.ContinuousRoundedRectShape
+import com.comfort.app.theme.DialogShape
 import com.comfort.app.theme.HeaderFontFamily
 import com.comfort.app.ui.icons.automirrored.rounded.QueueMusic
 import com.comfort.app.ui.icons.outlined.ArrowDownward
 import com.comfort.app.ui.icons.outlined.ArrowUpward
+import com.comfort.app.ui.icons.outlined.MusicNote
 import com.comfort.app.ui.icons.rounded.Shuffle
 import com.comfort.app.ui.main.CONTENT_MAX_WIDTH
 import com.comfort.app.ui.main.SheetHeader
 import com.comfort.app.ui.main.rememberSturdySheetState
 import com.comfort.app.ui.main.songTitle
+import java.io.File
 
 /**
  * Horizontal custom-playlists strip shown in Library's Audio filter right below Play all / Shuffle.
@@ -777,64 +797,282 @@ private fun MusicPlaylistDetailContent(
         val currentIds = remember(playlist.songIds) {
             playlist.songIds.mapTo(HashSet()) { it.substringBefore('#') }
         }
-        var picked by remember(playlist.id, playlist.songIds) { mutableStateOf<Set<String>>(currentIds) }
-        AlertDialog(
-            onDismissRequest = { pickingSongs = false },
-            title = { Text(stringResource(R.string.playlist_add_songs)) },
-            text = {
-                Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                    if (audioDownloads.isEmpty()) {
-                        Text(stringResource(R.string.playlist_no_songs))
-                    } else {
-                        audioDownloads.forEach { song ->
-                            val isChecked = song.id in picked
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { picked = if (isChecked) picked - song.id else picked + song.id }
-                                    .padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Checkbox(
-                                    checked = isChecked,
-                                    onCheckedChange = { on -> picked = if (on) picked + song.id else picked - song.id },
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        songTitle(song.title, song.artist),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+        PickPlaylistSongsDialog(
+            playlistName = playlist.name,
+            audioDownloads = audioDownloads,
+            initialPickedIds = currentIds,
+            onDismiss = { pickingSongs = false },
+            onSave = { picked ->
+                val toAdd = picked - currentIds
+                val toRemove = currentIds - picked
+                if (toAdd.isNotEmpty()) MusicPlaylists.addSongs(context, playlist.id, toAdd)
+                toRemove.forEach { MusicPlaylists.removeSong(context, playlist.id, it) }
+                pickingSongs = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun PickPlaylistSongsDialog(
+    playlistName: String,
+    audioDownloads: List<DownloadEntity>,
+    initialPickedIds: Set<String>,
+    onDismiss: () -> Unit,
+    onSave: (Set<String>) -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    var picked by remember(initialPickedIds) { mutableStateOf(initialPickedIds) }
+    var query by remember { mutableStateOf("") }
+    val showSearch = audioDownloads.size > 6
+    val filteredSongs = remember(audioDownloads, query) {
+        val q = query.trim()
+        if (q.isEmpty()) audioDownloads
+        else audioDownloads.filter { song ->
+            songTitle(song.title, song.artist).contains(q, ignoreCase = true) ||
+                (song.artist?.contains(q, ignoreCase = true) == true)
+        }
+    }
+    val allFilteredSelected = filteredSongs.isNotEmpty() && filteredSongs.all { it.id in picked }
+    val cardShape = remember { ContinuousRoundedRectShape(16.dp) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            shape = DialogShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .fillMaxWidth()
+                .widthIn(max = 420.dp),
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.QueueMusic,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.playlist_add_songs),
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = HeaderFontFamily),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            "$playlistName · ${pluralStringResource(R.plurals.playlist_songs_count, picked.size, picked.size)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (filteredSongs.isNotEmpty()) {
+                        TextButton(
+                            onClick = {
+                                val ids = filteredSongs.mapTo(HashSet()) { it.id }
+                                picked = if (allFilteredSelected) picked - ids else picked + ids
+                            },
+                        ) {
+                            Text(
+                                stringResource(if (allFilteredSelected) R.string.deselect_all else R.string.select_all),
+                                fontFamily = HeaderFontFamily,
+                            )
+                        }
+                    }
+                }
+
+                if (showSearch) {
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(stringResource(R.string.search)) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.Search,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        trailingIcon = if (query.isNotEmpty()) {
+                            {
+                                IconButton(onClick = { query = "" }) {
+                                    Icon(
+                                        Icons.Outlined.Close,
+                                        contentDescription = stringResource(R.string.clear_search),
+                                        modifier = Modifier.size(18.dp),
                                     )
-                                    song.artist?.takeIf { it.isNotBlank() }?.let { artist ->
+                                }
+                            }
+                        } else null,
+                        singleLine = true,
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                Spacer(Modifier.height(14.dp))
+                if (filteredSongs.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            stringResource(
+                                if (audioDownloads.isEmpty()) R.string.playlist_no_songs
+                                else R.string.search_no_results_short,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 360.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(filteredSongs, key = { it.id }) { song ->
+                            val isChecked = song.id in picked
+                            val thumbModel = remember(song.thumbnailPath) {
+                                song.thumbnailPath?.takeIf { it.isNotBlank() }?.let { p ->
+                                    if (p.startsWith("content://") || p.startsWith("file://") || p.startsWith("http")) p else File(p)
+                                }
+                            }
+                            Surface(
+                                shape = cardShape,
+                                color = if (isChecked) {
+                                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerLow
+                                },
+                                border = if (isChecked) {
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                                } else null,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    picked = if (isChecked) picked - song.id else picked + song.id
+                                },
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.MusicNote,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                        if (thumbModel != null) {
+                                            AsyncImage(
+                                                model = thumbModel,
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            artist,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            songTitle(song.title, song.artist),
+                                            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = HeaderFontFamily),
+                                            fontWeight = FontWeight.Medium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
+                                        song.artist?.takeIf { it.isNotBlank() }?.let { artist ->
+                                            Text(
+                                                artist,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(CircleShape)
+                                            .then(
+                                                if (isChecked) {
+                                                    Modifier.background(MaterialTheme.colorScheme.primary)
+                                                } else {
+                                                    Modifier.border(
+                                                        width = 1.5.dp,
+                                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                                        shape = CircleShape,
+                                                    )
+                                                },
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (isChecked) {
+                                            Icon(
+                                                Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onPrimary,
+                                                modifier = Modifier.size(15.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val toAdd = picked - currentIds
-                    val toRemove = currentIds - picked
-                    if (toAdd.isNotEmpty()) MusicPlaylists.addSongs(context, playlist.id, toAdd)
-                    toRemove.forEach { MusicPlaylists.removeSong(context, playlist.id, it) }
-                    pickingSongs = false
-                }) { Text(stringResource(R.string.action_save)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pickingSongs = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
+
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.action_cancel), fontFamily = HeaderFontFamily)
+                    }
+                    Button(
+                        onClick = { onSave(picked) },
+                        shape = RoundedCornerShape(20.dp),
+                    ) {
+                        Text(stringResource(R.string.action_save), fontFamily = HeaderFontFamily)
+                    }
+                }
+            }
+        }
     }
 }
 
