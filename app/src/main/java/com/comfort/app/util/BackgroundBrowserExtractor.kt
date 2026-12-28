@@ -23,8 +23,8 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Passively resolves Instagram post/reel CDN media URLs using a standard offscreen Android WebView
  * and the user's real browser cookies — with no JavascriptInterface globals and no DOM/prototype
- * tampering. One script does run on the page: readPageMetadata, every META_POLL_MS, reading the
- * post's data from the page's JSON (it changes nothing).
+ * tampering. One read-only script runs at most once per page (readPageMetadata, after the page
+ * finishes loading) to read the post's data from the page's JSON without changing anything.
  *
  * All media URLs are observed strictly at the native [WebViewClient.shouldInterceptRequest] layer
  * (plus [ServiceWorkerController]) as Instagram's own web player fetches them. If Instagram
@@ -254,9 +254,8 @@ object BackgroundBrowserExtractor {
     // signed-out downloads, or the preview and a download) took each other's videos.
     private val oneAtATime = kotlinx.coroutines.sync.Mutex()
 
-    // How often the page's own data is looked at while it loads, and how long one look may take.
-    private const val META_POLL_MS = 700L
-    private const val META_READ_TIMEOUT_MS = 1_500L
+    // How long the single post-load metadata read may take.
+    private const val META_READ_TIMEOUT_MS = 2_000L
     // Instagram's title for a post that isn't there ("Page not found • Instagram", and the like).
     // From the start only: a post's own title is its caption, which may say anything.
     // A missing post's page loads like any other (200) with "Post isn't available • Instagram".
@@ -276,7 +275,7 @@ object BackgroundBrowserExtractor {
         val settleScheduled = java.util.concurrent.atomic.AtomicBoolean(false)
         val stop = java.util.concurrent.atomic.AtomicReference(Stop.NONE)
         val pageLoaded = java.util.concurrent.atomic.AtomicBoolean(false)
-        val pageFinished = java.util.concurrent.atomic.AtomicBoolean(false)
+        val pageFinished = CompletableDeferred<Unit>()
         var webView: WebView? = null
         val settleRunnable = Runnable {
             if (!done.isCompleted) {
@@ -464,7 +463,7 @@ object BackgroundBrowserExtractor {
                                 return
                             }
                             pageLoaded.set(true)
-                            pageFinished.set(true)
+                            pageFinished.complete(Unit)
                             scheduleSettle(cfg.settleAfterLoadMs)
                         }
                     }
@@ -474,55 +473,50 @@ object BackgroundBrowserExtractor {
             }
 
             val activeView = webView ?: return null to Stop.NONE
-            suspend fun shortcodeNow(): String {
-                val url = withContext(Dispatchers.Main) { runCatching { activeView.url }.getOrNull() } ?: pageUrl
-                return runCatching {
+            suspend fun currentUrl(): String =
+                withContext(Dispatchers.Main) { runCatching { activeView.url }.getOrNull() } ?: pageUrl
+            suspend fun shortcodeNow(url: String): String =
+                runCatching {
                     Uri.parse(url).pathSegments.lastOrNull { it.isNotBlank() && it != "p" && it != "reel" && it != "reels" && it != "tv" && it != "share" }
                 }.getOrNull().orEmpty()
-            }
-            // The page's own data is the better source (every quality the post has, each slide at
-            // full size) and is usually there as soon as the page has loaded: looked at as it
-            // loads, not only after the player has fetched its streams and things have settled,
-            // which took 5-20 s a post (logged). Done as soon as it says enough.
+
+            // Wait passively (no JS polling) until either the page finishes loading, the player
+            // settles, or a stop condition (auth wall / 404) fires. Then run readPageMetadata at
+            // most once to read the embedded JSON (carousels, DASH rungs, caption, date, cover).
             val deadline = System.currentTimeMillis() + cfg.maxWaitMs
+            val firstEvent = CompletableDeferred<Unit>()
+            done.invokeOnCompletion { firstEvent.complete(Unit) }
+            pageFinished.invokeOnCompletion { firstEvent.complete(Unit) }
+            withTimeoutOrNull(cfg.maxWaitMs) { firstEvent.await() }
+            if (stop.get() != Stop.NONE) return null to stop.get()
+
             var meta: PageMeta? = null
-            var bestNonDecisiveMeta: PageMeta? = null
-            var polledAfterFinish = false
-            while (!done.isCompleted && System.currentTimeMillis() < deadline) {
-                kotlinx.coroutines.delay(META_POLL_MS)
-                if (done.isCompleted || !pageLoaded.get()) continue
-                val finishedNow = pageFinished.get()
-                if (meta == null && (!finishedNow || !polledAfterFinish)) {
-                    val nowUrl = withContext(Dispatchers.Main) { runCatching { activeView.url }.getOrNull() } ?: pageUrl
-                    val m = withTimeoutOrNull(META_READ_TIMEOUT_MS) { readPageMetadata(activeView, pageTitle.get(), shortcodeNow(), quality, cfg) }
-                    if (m != null) {
-                        val videoOnly = isVideoOnlyUrl(nowUrl) || isVideoOnlyUrl(pageUrl)
-                        if (m.isDecisive(videoOnly)) {
-                            meta = m
-                        } else if (m.slides.isNotEmpty() || m.title.isNotBlank() || m.description.isNotBlank()) {
-                            bestNonDecisiveMeta = m
-                        }
-                    }
-                    // Once the page finished loading and we've done one final metadata scan, stop
-                    // re-parsing multi-MB JSON scripts every 700ms while waiting for the player.
-                    if (finishedNow) polledAfterFinish = true
+            var metaRead = false
+            if (pageFinished.isCompleted && !done.isCompleted) {
+                val nowUrl = currentUrl()
+                meta = withTimeoutOrNull(META_READ_TIMEOUT_MS) {
+                    readPageMetadata(activeView, pageTitle.get(), shortcodeNow(nowUrl), quality, cfg)
                 }
-                // Let the initial page load finish naturally instead of hard-killing WebView
-                // mid-flight 0.7 s after first paint, then add a brief human-like dwell.
-                if (meta != null && finishedNow) {
+                metaRead = true
+                val videoOnly = isVideoOnlyUrl(nowUrl) || isVideoOnlyUrl(pageUrl)
+                if (meta != null && meta.isDecisive(videoOnly)) {
+                    // Brief human-like dwell after initial page load finishes.
                     val dwellMs = kotlin.random.Random.nextLong(500L, 1_501L)
                     val remaining = deadline - System.currentTimeMillis()
                     if (remaining > dwellMs) kotlinx.coroutines.delay(dwellMs)
-                    break
+                } else {
+                    val remaining = deadline - System.currentTimeMillis()
+                    if (remaining > 0L) withTimeoutOrNull(remaining) { done.await() }
                 }
             }
             if (stop.get() != Stop.NONE) return null to stop.get()
             val base = if (done.isCompleted) done.await()
             else pickBest(candidates.values.toList(), pageTitle.get(), pageUrl, currentUserAgent.get())
-            val finalUrl = withContext(Dispatchers.Main) { runCatching { activeView.url }.getOrNull() } ?: pageUrl
-            if (meta == null) {
-                meta = bestNonDecisiveMeta
-                    ?: withTimeoutOrNull(2_000L) { readPageMetadata(activeView, pageTitle.get(), shortcodeNow(), quality, cfg) }
+            val finalUrl = currentUrl()
+            if (!metaRead && (done.isCompleted || pageLoaded.get())) {
+                meta = withTimeoutOrNull(META_READ_TIMEOUT_MS) {
+                    readPageMetadata(activeView, pageTitle.get(), shortcodeNow(finalUrl), quality, cfg)
+                }
             }
             return build(meta, base, finalUrl, pageUrl, currentUserAgent.get(), quality) to Stop.NONE
         } finally {
@@ -532,6 +526,7 @@ object BackgroundBrowserExtractor {
                 runCatching {
                     webView?.apply {
                         stopLoading()
+                        onPause()
                         destroy()
                     }
                 }
