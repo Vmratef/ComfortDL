@@ -279,9 +279,9 @@ internal class EngineCommands(
         impersonate = GalleryDlPreferences.isImpersonateEnabled(context),
     )
 
-    // curl_cffi, yt-dlp's only impersonation backend, is only in the arm64-v8a Python runtime
-    // (yt_dlp_wrapper's _IMPERSONATE_AVAILABLE), and the runtime follows the primary ABI.
-    private val impersonateAvailable get() = android.os.Build.SUPPORTED_ABIS.firstOrNull() == "arm64-v8a"
+    // curl_cffi, yt-dlp's only impersonation backend, is bundled in the arm64-v8a and armeabi-v7a
+    // Python runtimes (yt_dlp_wrapper's _IMPERSONATE_AVAILABLE), and the runtime follows the primary ABI.
+    private val impersonateAvailable get() = com.comfort.app.util.PythonRuntime.isImpersonateSupported
 
     /** The command [engine] would run with, as the preview sheet and Settings show it. */
     fun preview(engine: DownloadEngine, excludeVideo: Boolean = false): CommandPreview.Block = when (engine) {

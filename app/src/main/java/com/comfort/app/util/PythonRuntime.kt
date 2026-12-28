@@ -68,8 +68,17 @@ object PythonRuntime {
     // elliptic curves and other unused ciphers (~4.3 MB less unpacked on arm64).
     // 5: a zstd tar instead of a zip (tools/runtime_zst.py; ~3.7 MB smaller APK per ABI), without
     // _decimal (decimal falls back to _pydecimal).
-    private const val RUNTIME_ZIP_VERSION = "5"
+    // 6: cffi 2.0.0 + curl_cffi 0.17.1 (libcurl-impersonate 2.4.2) cross-compiled into armeabi-v7a
+    // via tools/build-curl-cffi.sh so 32-bit phones get browser TLS impersonation too.
+    private const val RUNTIME_ZIP_VERSION = "6"
     private const val RUNTIME_ZIP_MARKER = "runtime_zip.txt"
+
+    /** ABIs whose bundled libpython.zip.so includes curl_cffi for browser TLS impersonation. */
+    private val IMPERSONATE_ABIS = setOf("arm64-v8a", "armeabi-v7a")
+
+    /** Whether this device's bundled Python runtime includes curl_cffi (follows the primary ABI). */
+    val isImpersonateSupported: Boolean
+        get() = android.os.Build.SUPPORTED_ABIS.firstOrNull() in IMPERSONATE_ABIS
     // Top-level site-packages entries that are engines (package, .dist-info, .data), the ones
     // EngineUpdater can replace in-app.
     private val ENGINE_PREFIXES = listOf("yt_dlp", "gallery_dl", "instaloader")

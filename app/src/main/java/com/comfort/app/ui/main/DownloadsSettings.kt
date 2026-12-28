@@ -497,9 +497,9 @@ internal fun DownloadsSettingsScreen(onBack: () -> Unit, highlightKey: String? =
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(Modifier.height(16.dp))
 
-                // Impersonation that really runs (curl_cffi is in the arm64 runtime only; elsewhere aria2c stays on).
+                // Impersonation that really runs (curl_cffi is in arm64-v8a and armeabi-v7a runtimes; elsewhere aria2c stays on).
                 val impersonationOn = remember {
-                    GalleryDlPreferences.isImpersonateEnabled(context) && android.os.Build.SUPPORTED_ABIS.firstOrNull() == "arm64-v8a"
+                    GalleryDlPreferences.isImpersonateEnabled(context) && com.comfort.app.util.PythonRuntime.isImpersonateSupported
                 }
                 IconToggleRow(
                     icon = if (aria2Enabled) {

@@ -45,9 +45,8 @@ def _ensure_preprocessed_player_cache():
 
 
 # curl_cffi is the only impersonate backend this bundled yt-dlp ships with (see
-# PythonRuntime.kt's own comment on where it comes from) — and it's only bundled for the
-# arm64-v8a Python runtime, not armeabi-v7a or x86_64 (no upstream build available for those
-# ABIs). Setting ydl_opts["impersonate"] with zero backends available doesn't just skip
+# PythonRuntime.kt's own comment on where it comes from) — bundled for arm64-v8a and armeabi-v7a
+# (via tools/build-curl-cffi.sh), not x86_64. Setting ydl_opts["impersonate"] with zero backends available doesn't just skip
 # impersonation quietly — YoutubeDL.__init__ hard-raises 'Impersonate target "" is not
 # available' before a single request is attempted, killing the whole download outright
 # (reproduced live on a 32-bit-only device). Checking importability up front lets a Reddit

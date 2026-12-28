@@ -9,14 +9,14 @@ all HTTP/1.1, where Chrome's is t13d1516h2_8daaf6152771_... over HTTP/2.
 mount(session, user_agent) puts a transport adapter on a requests session that sends through
 curl_cffi as the browser [user_agent] names (Chrome, Chrome on Android, Firefox or Safari): its TLS
 handshake and HTTP/2. The headers and cookies stay the session's own (the curl side keeps none),
-so the engine works with it unchanged. curl_cffi is bundled with the arm64 runtime only; without
-it, mount() leaves the session as it is.
+so the engine works with it unchanged. curl_cffi is bundled with the arm64-v8a and armeabi-v7a
+runtimes; without it, mount() leaves the session as it is.
 """
 
 import threading
 
 try:
-    from curl_cffi import requests as _curl  # bundled with the arm64 runtime only
+    from curl_cffi import requests as _curl  # bundled with arm64-v8a and armeabi-v7a runtimes
     AVAILABLE = True
 except Exception:  # noqa: BLE001
     _curl = None
