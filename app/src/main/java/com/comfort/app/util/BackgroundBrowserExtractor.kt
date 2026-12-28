@@ -239,6 +239,9 @@ object BackgroundBrowserExtractor {
     internal fun postCode(link: String): String? =
         POST_CODE_PATH.find(runCatching { Uri.parse(link).path }.getOrNull().orEmpty())?.groupValues?.get(1)
 
+    internal fun isVideoOnlyUrl(link: String): Boolean =
+        REELS_FEED_PATH.containsMatchIn(runCatching { Uri.parse(link).path }.getOrNull().orEmpty())
+
     internal fun postPage(link: String): String {
         val uri = runCatching { Uri.parse(link) }.getOrNull() ?: return link
         val m = REELS_FEED_PATH.find(uri.path.orEmpty()) ?: return link
@@ -490,9 +493,11 @@ object BackgroundBrowserExtractor {
                 if (done.isCompleted || !pageLoaded.get()) continue
                 val finishedNow = pageFinished.get()
                 if (meta == null && (!finishedNow || !polledAfterFinish)) {
+                    val nowUrl = withContext(Dispatchers.Main) { runCatching { activeView.url }.getOrNull() } ?: pageUrl
                     val m = withTimeoutOrNull(META_READ_TIMEOUT_MS) { readPageMetadata(activeView, pageTitle.get(), shortcodeNow(), quality, cfg) }
                     if (m != null) {
-                        if (m.isDecisive()) {
+                        val videoOnly = isVideoOnlyUrl(nowUrl) || isVideoOnlyUrl(pageUrl)
+                        if (m.isDecisive(videoOnly)) {
                             meta = m
                         } else if (m.slides.isNotEmpty() || m.title.isNotBlank() || m.description.isNotBlank()) {
                             bestNonDecisiveMeta = m
@@ -519,7 +524,7 @@ object BackgroundBrowserExtractor {
                 meta = bestNonDecisiveMeta
                     ?: withTimeoutOrNull(2_000L) { readPageMetadata(activeView, pageTitle.get(), shortcodeNow(), quality, cfg) }
             }
-            return build(meta, base, finalUrl, currentUserAgent.get(), quality) to Stop.NONE
+            return build(meta, base, finalUrl, pageUrl, currentUserAgent.get(), quality) to Stop.NONE
         } finally {
             mainHandler.removeCallbacks(settleRunnable)
             withContext(Dispatchers.Main + kotlinx.coroutines.NonCancellable) {
@@ -535,10 +540,11 @@ object BackgroundBrowserExtractor {
         }
     }
 
-    /** What the page's data alone settles: a carousel, the post's quality list, a photo. A single
-     * video without a quality list waits on what the player fetches. */
-    private fun PageMeta.isDecisive(): Boolean =
-        slides.size > 1 || dashManifest.isNotBlank() || (slides.size == 1 && !slides[0].isVideo)
+    /** What the page's data alone settles: a carousel, the post's quality list, or a photo on a
+     * non-video-only URL. A reel/TV link never settles on a cover photo, and a single video
+     * without a quality list waits on what the player fetches. */
+    private fun PageMeta.isDecisive(videoOnly: Boolean): Boolean =
+        slides.size > 1 || dashManifest.isNotBlank() || (!videoOnly && slides.size == 1 && !slides[0].isVideo)
 
     /** The result from the page's data ([meta]) and what the player fetched ([base]), with the
      * post's date and whole caption when the page had them. */
@@ -546,9 +552,10 @@ object BackgroundBrowserExtractor {
         meta: PageMeta?,
         base: ExtractedMedia?,
         finalUrl: String,
+        pageUrl: String,
         userAgent: String,
         quality: com.comfort.app.data.VideoQuality,
-    ): ExtractedMedia? = buildMedia(meta, base, finalUrl, userAgent, quality)?.let { got ->
+    ): ExtractedMedia? = buildMedia(meta, base, finalUrl, pageUrl, userAgent, quality)?.let { got ->
         if (meta == null) got else got.copy(
             uploadedAt = meta.takenAt ?: got.uploadedAt,
             description = meta.description.ifBlank { got.description },
@@ -561,9 +568,11 @@ object BackgroundBrowserExtractor {
         meta: PageMeta?,
         base: ExtractedMedia?,
         finalUrl: String,
+        pageUrl: String,
         userAgent: String,
         quality: com.comfort.app.data.VideoQuality,
     ): ExtractedMedia? {
+        val videoOnly = isVideoOnlyUrl(finalUrl) || isVideoOnlyUrl(pageUrl)
         if (meta != null && meta.slides.size > 1) {
             val first = meta.slides.first()
             return ExtractedMedia(
@@ -598,10 +607,13 @@ object BackgroundBrowserExtractor {
         // A photo: the page data's, its largest size. What the player fetched may have been a
         // smaller copy, for the size it was shown at. A video: the version picked by the quality
         // setting, not the rung the player happened to start on (360p on a slow network, set to
-        // Best). Not a "photo" over a video the player fetched: the page's data says photo for a
-        // reel it has only the cover of.
-        if (only != null && (base == null || (!only.isVideo && !base.isVideo) || (only.isVideo && only.picked))) {
+        // Best). Not a "photo" over a video the player fetched (or on a /reel/ or /tv/ link): the
+        // page's data says photo for a reel it has only the cover of.
+        if (only != null && (!videoOnly || only.isVideo) &&
+            (base == null || (!only.isVideo && !base.isVideo) || (only.isVideo && only.picked))
+        ) {
             return ExtractedMedia(
+                durationMs = only.durationMs,
                 primaryUrl = only.url,
                 pairedAudioUrl = null,
                 isVideo = only.isVideo,
@@ -613,7 +625,7 @@ object BackgroundBrowserExtractor {
                 carouselSlides = meta.slides,
             )
         }
-        if (base == null) return null
+        if (base == null || (videoOnly && !base.isVideo)) return null
         return if (meta != null) {
             base.copy(
                 durationMs = meta.slides.singleOrNull()?.takeIf { base.isVideo }?.durationMs,
@@ -875,10 +887,26 @@ object BackgroundBrowserExtractor {
                   if (item.display_url) return { url: item.display_url, isVideo: false };
                   return null;
                 };
+                var captionOf = function(n){
+                  if (!n) return '';
+                  if (n.caption && n.caption.text) return n.caption.text;
+                  var e = n.edge_media_to_caption && n.edge_media_to_caption.edges;
+                  if (Array.isArray(e) && e.length && e[0] && e[0].node && e[0].node.text) return e[0].node.text;
+                  return '';
+                };
+                var isVideoStub = function(n){
+                  return !!(n && (n.is_video || n.media_type === 2 || n.product_type === 'clips' || /video/i.test(n.__typename || '')));
+                };
+                var isCarouselStub = function(n){
+                  return !!(n && (n.media_type === 8 || /sidecar/i.test(n.__typename || '')));
+                };
+                var hasDecisive = function(){
+                  return slides.length > 1 || !!dashManifest || (slides.length === 1 && slides[0].isVideo);
+                };
                 var visit = function(node, depth){
-                  if (!node || typeof node !== 'object' || depth > 18 || slides.length > 0) return;
+                  if (!node || typeof node !== 'object' || depth > 18 || hasDecisive()) return;
                   if (Array.isArray(node)) {
-                    for (var i = 0; i < node.length; i++) { visit(node[i], depth + 1); if (slides.length > 0) return; }
+                    for (var i = 0; i < node.length; i++) { visit(node[i], depth + 1); if (hasDecisive()) return; }
                     return;
                   }
                   var code = node.code || node.shortcode || '';
@@ -886,11 +914,13 @@ object BackgroundBrowserExtractor {
                   if (matchesCode && Array.isArray(node.carousel_media) && node.carousel_media.length > 0) {
                     if (!cover) cover = smallOf(node.carousel_media[0]) || smallOf(node);
                     coverOf(node.carousel_media[0]);
+                    slides = [];
                     for (var j = 0; j < node.carousel_media.length; j++) {
                       var s = extractItem(node.carousel_media[j]);
                       if (s) slides.push(s);
                     }
-                    if (node.caption && node.caption.text) jsonCaption = node.caption.text;
+                    var cap1 = captionOf(node);
+                    if (cap1) jsonCaption = cap1;
                     if (node.user && node.user.username) jsonAuthor = node.user.username;
                     when(node);
                     return;
@@ -899,11 +929,14 @@ object BackgroundBrowserExtractor {
                     var firstEdge = node.edge_sidecar_to_children.edges[0];
                     if (!cover) cover = smallOf(firstEdge && firstEdge.node) || smallOf(node);
                     coverOf(node);
+                    slides = [];
                     var edges = node.edge_sidecar_to_children.edges;
                     for (var k = 0; k < edges.length; k++) {
                       var s2 = extractItem(edges[k] && edges[k].node);
                       if (s2) slides.push(s2);
                     }
+                    var cap2 = captionOf(node);
+                    if (cap2) jsonCaption = cap2;
                     if (node.owner && node.owner.username) jsonAuthor = node.owner.username;
                     when(node);
                     return;
@@ -911,10 +944,15 @@ object BackgroundBrowserExtractor {
                   if (targetCode && code === targetCode && (node.image_versions2 || node.video_versions || node.display_url || node.video_url || node.video_dash_manifest || (node.dash_info && node.dash_info.video_dash_manifest))) {
                     coverOf(node);
                     var single = extractItem(node);
-                    if (single) slides.push(single);
+                    if (single && single.isVideo) {
+                      slides = [single];
+                    } else if (single && !isVideoStub(node) && !isCarouselStub(node) && slides.length === 0) {
+                      slides = [single];
+                    }
                     var dm = node.video_dash_manifest || (node.dash_info && node.dash_info.video_dash_manifest) || '';
                     if (typeof dm === 'string' && dm.indexOf('<MPD') !== -1) dashManifest = dm;
-                    if (node.caption && node.caption.text) jsonCaption = node.caption.text;
+                    var cap3 = captionOf(node);
+                    if (cap3 && cap3.length > jsonCaption.length) jsonCaption = cap3;
                     if (node.user && node.user.username) jsonAuthor = node.user.username;
                     if (!jsonAuthor && node.owner && node.owner.username) jsonAuthor = node.owner.username;
                     when(node);
@@ -923,11 +961,11 @@ object BackgroundBrowserExtractor {
                   var keys = Object.keys(node);
                   for (var idx = 0; idx < keys.length; idx++) {
                     var v = node[keys[idx]];
-                    if (v && typeof v === 'object') { visit(v, depth + 1); if (slides.length > 0) return; }
+                    if (v && typeof v === 'object') { visit(v, depth + 1); if (hasDecisive()) return; }
                   }
                 };
                 var scripts = document.querySelectorAll('script[type="application/json"]');
-                for (var si = 0; si < scripts.length && slides.length === 0; si++) {
+                for (var si = 0; si < scripts.length && !hasDecisive(); si++) {
                   var txt = scripts[si].textContent || '';
                   if (txt.indexOf('carousel_media') === -1 && txt.indexOf('edge_sidecar_to_children') === -1 && (!targetCode || txt.indexOf(targetCode) === -1)) continue;
                   try { visit(JSON.parse(txt), 0); } catch (e) {}
