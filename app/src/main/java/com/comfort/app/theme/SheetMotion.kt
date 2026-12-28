@@ -89,7 +89,7 @@ fun <T> sheetSoftHideSpec(): FiniteAnimationSpec<T> =
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal fun softHideMotionScheme(base: MotionScheme): MotionScheme = object : MotionScheme {
-    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = base.defaultSpatialSpec()
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.74f, stiffness = 380f)
     override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = base.fastSpatialSpec()
     override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = base.slowSpatialSpec()
     override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = base.defaultEffectsSpec()
@@ -118,7 +118,7 @@ fun SoftPopupDialog(
         if (reducedMotion) {
             shown.animateTo(1f, tween(120))
         } else {
-            shown.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = 400f))
+            shown.animateTo(1f, spring(dampingRatio = 0.74f, stiffness = 380f))
         }
     }
     fun close(then: () -> Unit) {
@@ -462,13 +462,12 @@ fun Modifier.trackSheetDismissMetrics(sheetState: SheetState): Modifier = this
     }
 
 /**
- * How every sheet opens: the spring a Material bottom sheet opens with (the theme's default
- * spatial motion), so the app's own sheets — the viewer's ⓘ details, the share screen's, the
- * download sheet's panels, the player's — come up with the same small bounce as the others
- * (asked for). It goes a little past where the sheet rests and settles back; see [fillBelow].
+ * How every sheet opens: a consistent, subtly bouncy spring across every theme (including non-
+ * Expressive themes where Material's `MotionScheme.standard().defaultSpatialSpec()` has virtually
+ * zero overshoot). It goes a little past where the sheet rests and settles gently; see [fillBelow].
  */
 @Composable
-fun <T> sheetOpenSpec(): FiniteAnimationSpec<T> = MaterialTheme.motionScheme.defaultSpatialSpec()
+fun <T> sheetOpenSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.74f, stiffness = 380f)
 
 /** [sheetOpenSpec], started [delayMillis] later. */
 @Composable
