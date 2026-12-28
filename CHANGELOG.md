@@ -4,6 +4,13 @@ What's changed in each version of Comfort, newest first. **Unreleased** is what'
 
 ## Unreleased
 
+### Changed
+- **Smoother fast swiping across Home, Library, Queue, and Settings:** fast consecutive swipes now ride on one continuous track instead of snapping mid-slide, so flicking quickly across multiple pages glides seamlessly with no jump, flash, or intermediate page hiccups (including Queue filter swipes).
+- **Clearer "Open this link in the browser" button on Home:** when a link is pasted into the Home box, the browser button now lights up in the theme accent color with a border, an open-in-new icon, the site's domain underneath, and a filled **Open** badge on the right.
+
+### Fixed
+- **Instagram background browser downloader reliability:** fixed Audio-only downloads for Instagram videos, prevented cover thumbnails from saving instead of reels or carousels, fixed carousel slide trimming, mixed-carousel cache checks, multi-line captions and manual title renames, `/share/` and `/reels/audio/` link parsing, duplicate listing skips, temporary cookie file cleanup, background Service Worker cleanup, and config refresh ETags.
+
 ## 1.7.1 (2026-12-27)
 
 ### Added
