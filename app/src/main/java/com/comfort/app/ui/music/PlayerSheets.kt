@@ -2,9 +2,16 @@ package com.comfort.app.ui.music
 
 import com.comfort.app.theme.fillBelow
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -25,16 +32,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,18 +52,241 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+// Physics & thresholds for dragging a player sheet down to dismiss.
+private const val SHEET_DISMISS_MAX_DP = 112f
+private const val SHEET_DISMISS_HEIGHT_FRACTION = 0.32f
+private const val SHEET_FLING_VELOCITY_DP_PER_SEC = 650f
+private const val SHEET_FLING_MIN_DRAG_DP = 32f
+private const val SHEET_CANCEL_UP_VELOCITY_DP_PER_SEC = -400f
+private const val SHEET_RETURN_STIFFNESS = 420f
+private const val SHEET_DISMISS_STIFFNESS = 380f
+
+/**
+ * Decides whether releasing a dragged player sheet should glide it off-screen to dismiss or
+ * spring it smoothly back open.
+ *
+ * - A deliberate downward pull past `min(112dp, 32% of sheet height)` dismisses (unless the user
+ *   reversed and flicked back upward).
+ * - A crisp downward flick (`>= 650 dp/s`) after at least `32dp` of travel also dismisses, so
+ *   swiping down feels responsive while tiny accidental slips still spring back.
+ */
+internal fun shouldDismissPlayerSheet(
+    offsetPx: Float,
+    velocityPxPerSec: Float,
+    sheetHeightPx: Float,
+    density: Float,
+): Boolean {
+    if (offsetPx <= 0f) return false
+    val cancelUpVelocity = SHEET_CANCEL_UP_VELOCITY_DP_PER_SEC * density
+    if (velocityPxPerSec <= cancelUpVelocity) return false
+    val maxDistPx = SHEET_DISMISS_MAX_DP * density
+    val distanceThreshold = if (sheetHeightPx > 0f) {
+        minOf(maxDistPx, sheetHeightPx * SHEET_DISMISS_HEIGHT_FRACTION)
+    } else {
+        maxDistPx
+    }
+    val flingVelocity = SHEET_FLING_VELOCITY_DP_PER_SEC * density
+    val minFlingDistance = SHEET_FLING_MIN_DRAG_DP * density
+    return offsetPx >= distanceThreshold || (velocityPxPerSec >= flingVelocity && offsetPx >= minFlingDistance)
+}
+
+/**
+ * Synchronous 1:1 drag tracker + smooth velocity-carrying spring controller for one player sheet.
+ * Updates [offset] directly on the main thread during drags (no per-frame coroutine launches) so
+ * pointer tracking never drops deltas or lags behind the finger.
+ */
+@Stable
+internal class SheetDragController(initialOffset: Float = 0f) {
+    /** Current vertical offset in px (`>= 0f` while dragging/dismissing; may briefly dip slightly
+     * negative only during the initial bounce-open spring). Read only in draw/layout lambdas. */
+    var offset by mutableFloatStateOf(initialOffset)
+        private set
+
+    /** True while gliding off-screen after a drag-dismiss release (blocks accidental clicks). */
+    var dismissing by mutableStateOf(false)
+        private set
+
+    private var animJob: Job? = null
+
+    val isAnimating: Boolean
+        get() = animJob?.isActive == true
+
+    private class ExitReached : CancellationException()
+
+    fun cancelAnimation() {
+        animJob?.cancel()
+        animJob = null
+        dismissing = false
+    }
+
+    /** Moves the sheet synchronously by [deltaPx] along the vertical axis. */
+    fun dragBy(deltaPx: Float) {
+        if (animJob != null) cancelAnimation()
+        offset = (offset + deltaPx).coerceAtLeast(0f)
+    }
+
+    /** Runs the bounce-open spring when a sheet is pushed on top of another sheet. */
+    fun animatePushOpen(scope: CoroutineScope, spec: AnimationSpec<Float>) {
+        cancelAnimation()
+        var job: Job? = null
+        job = scope.launch(start = CoroutineStart.LAZY) {
+            animate(initialValue = offset, targetValue = 0f, animationSpec = spec) { value, _ ->
+                if (animJob === job) offset = value
+            }
+            if (animJob === job) {
+                offset = 0f
+                animJob = null
+            }
+        }
+        animJob = job
+        job.start()
+    }
+
+    /** Springs the sheet smoothly back to rest (`0f`) with clamped upward velocity (no bounce). */
+    fun animateToOpen(scope: CoroutineScope, initialVelocity: Float = 0f) {
+        cancelAnimation()
+        val start = offset.coerceAtLeast(0f)
+        if (start < 0.5f) {
+            offset = 0f
+            return
+        }
+        // Clamp upward velocity for critically damped return so it never overshoots above 0.
+        val maxUpwardSpeed = sqrt(SHEET_RETURN_STIFFNESS) * start
+        val clampedVelocity = initialVelocity.coerceAtLeast(-maxUpwardSpeed)
+        var job: Job? = null
+        job = scope.launch(start = CoroutineStart.LAZY) {
+            animate(
+                initialValue = start,
+                targetValue = 0f,
+                initialVelocity = clampedVelocity,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = SHEET_RETURN_STIFFNESS,
+                    visibilityThreshold = 0.5f,
+                ),
+            ) { value, _ ->
+                if (animJob === job) offset = value.coerceAtLeast(0f)
+            }
+            if (animJob === job) {
+                offset = 0f
+                animJob = null
+            }
+        }
+        animJob = job
+        job.start()
+    }
+
+    /**
+     * Glides the sheet smoothly from its current [offset] right off the bottom edge ([targetHeightPx]),
+     * carrying the finger's release [initialVelocity] with zero stop/hitch. Aiming slightly past
+     * [targetHeightPx] by [extraPx] avoids an asymptotic slowdown at the bottom pixel and finishes
+     * immediately once the sheet clears the screen.
+     */
+    fun animateDismiss(
+        scope: CoroutineScope,
+        targetHeightPx: Float,
+        initialVelocity: Float,
+        extraPx: Float,
+        onFinished: () -> Unit,
+    ) {
+        cancelAnimation()
+        dismissing = true
+        val exitHeight = targetHeightPx.coerceAtLeast(1f)
+        val start = offset.coerceAtLeast(0f)
+        if (start >= exitHeight) {
+            offset = exitHeight
+            onFinished()
+            return
+        }
+        val springTarget = exitHeight + extraPx.coerceAtLeast(1f)
+        val carryVelocity = initialVelocity.coerceAtLeast(0f)
+        var job: Job? = null
+        job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                animate(
+                    initialValue = start,
+                    targetValue = springTarget,
+                    initialVelocity = carryVelocity,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = SHEET_DISMISS_STIFFNESS,
+                        visibilityThreshold = 1f,
+                    ),
+                ) { value, _ ->
+                    if (animJob !== job) throw CancellationException()
+                    if (value >= exitHeight) {
+                        offset = exitHeight
+                        throw ExitReached()
+                    }
+                    offset = value
+                }
+            } catch (_: ExitReached) {
+                // Reached bottom edge cleanly.
+            }
+            if (animJob === job) {
+                offset = exitHeight
+                animJob = null
+                onFinished()
+            }
+        }
+        animJob = job
+        job.start()
+    }
+
+    /** Slides a sub-sheet out to its actual height when dismissed via Back or scrim tap. */
+    fun animatePopOut(
+        scope: CoroutineScope,
+        targetHeightPx: Float,
+        fastOut: Boolean,
+        onFinished: () -> Unit,
+    ) {
+        cancelAnimation()
+        dismissing = true
+        val exitHeight = targetHeightPx.coerceAtLeast(1f)
+        var job: Job? = null
+        job = scope.launch(start = CoroutineStart.LAZY) {
+            animate(
+                initialValue = offset,
+                targetValue = exitHeight,
+                animationSpec = tween(
+                    durationMillis = 220,
+                    easing = if (fastOut) FastOutLinearInEasing else FastOutSlowInEasing,
+                ),
+            ) { value, _ ->
+                if (animJob === job) offset = value
+            }
+            if (animJob === job) {
+                offset = exitHeight
+                animJob = null
+                onFinished()
+            }
+        }
+        animJob = job
+        job.start()
+    }
+}
 
 /**
  * The player's sheets (its ⋮ menu, Music settings, Sleep timer, Speed and pitch, Song properties),
@@ -133,6 +362,14 @@ private fun SheetLayer(host: PlayerSheetHost) {
     // Not state: read only when a sheet starts to leave. As state, flipping it recomposed the
     // sheets as one was handed over, and the closing one vanished for ~60 ms (recorded).
     val backClosing = remember { BooleanArray(1) }
+    // Entry that was just glided completely off-screen by a drag-down gesture, so AnimatedVisibility
+    // and sub-sheet pop-out don't replay a second slide-out animation on top of it.
+    val dragDismissedEntry = remember { arrayOfNulls<PlayerSheetHost.Entry>(1) }
+    // Each sheet's drag controller and measured height (shared with the scrim so dragging down
+    // the sole sheet fades the backdrop in sync 1:1).
+    val drags = remember { HashMap<PlayerSheetHost.Entry, SheetDragController>() }
+    fun dragOf(e: PlayerSheetHost.Entry, from: Float = 0f) = drags.getOrPut(e) { SheetDragController(from) }
+    val heights = remember { androidx.compose.runtime.mutableStateMapOf<PlayerSheetHost.Entry, Int>() }
     androidx.activity.compose.PredictiveBackHandler(enabled = visible) { events ->
         swiped = top
         try {
@@ -141,99 +378,154 @@ private fun SheetLayer(host: PlayerSheetHost) {
             top?.onDismiss?.invoke()
             // Its slide out starts from where the swipe left it, then it's whole again.
             backScope.launch { kotlinx.coroutines.delay(220); backProgress.snapTo(0f); backClosing[0] = false }
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
             backScope.launch { backProgress.animateTo(0f, tween(160)) }
             throw e
         }
     }
     val scrim by animateFloatAsState(if (visible) 0.5f else 0f, tween(220), label = "sheetScrim")
-    if (scrim > 0f) {
-        // The dim over the player, drawn (no layer); it takes every touch, a tap closing the sheet.
+    if (scrim > 0f && !(top == null && dragDismissedEntry[0] === shown)) {
+        // The dim over the player, drawn (no layer); fades smoothly 1:1 as the sole sheet is
+        // dragged down. Only intercepts touches while a sheet is open so the player responds
+        // right away once dismissed.
+        val scrimTouchModifier = if (visible) {
+            Modifier
+                .pointerInput(top) { detectTapGestures { top?.onDismiss?.invoke() } }
+                .pointerInput(Unit) { detectDragGestures { change, _ -> change.consume() } }
+        } else {
+            Modifier
+        }
         Box(
             Modifier
                 .fillMaxSize()
-                .drawBehind { drawRect(Color.Black.copy(alpha = scrim)) }
-                .pointerInput(top) { detectTapGestures { top?.onDismiss?.invoke() } }
-                .pointerInput(Unit) { detectDragGestures { change, _ -> change.consume() } },
+                .drawBehind {
+                    val dragFactor = if (host.entries.size <= 1) {
+                        val active = shown
+                        val h = active?.let { heights[it]?.toFloat() }?.takeIf { it > 0f }
+                        val off = active?.let { drags[it]?.offset } ?: 0f
+                        if (h != null) (1f - off / h).coerceIn(0f, 1f) else 1f
+                    } else {
+                        1f
+                    }
+                    val alpha = scrim * dragFactor
+                    if (alpha > 0f) drawRect(Color.Black.copy(alpha = alpha))
+                }
+                .then(scrimTouchModifier),
         )
     }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         val maxSheet = maxHeight * 0.9f
         val fullPx = constraints.maxHeight.toFloat()
+        val density = LocalDensity.current
         val layerScope = rememberCoroutineScope()
-        // Each sheet's drag down, kept per sheet: the one under the top one is drawn where it rests
-        // while the top one is pulled down or goes (it wasn't drawn at all: the player showed
-        // through, and the menu then jumped back in once the top one had closed).
-        val drags = remember { HashMap<PlayerSheetHost.Entry, Animatable<Float, androidx.compose.animation.core.AnimationVector1D>>() }
-        fun dragOf(e: PlayerSheetHost.Entry, from: Float = 0f) = drags.getOrPut(e) { Animatable(from) }
-        // Each sheet's height, for the dim on the one under it as it comes up and goes.
-        val heights = remember { androidx.compose.runtime.mutableStateMapOf<PlayerSheetHost.Entry, Int>() }
         // A sheet closed back onto the one under it: it slides away from where it was, over it.
         var leaving by remember { mutableStateOf<PlayerSheetHost.Entry?>(null) }
         var lastTop by remember { mutableStateOf<PlayerSheetHost.Entry?>(null) }
         // One opened from another (Settings from the menu): it slides up over it, from below.
         val pushed = top != null && lastTop != null && top !== lastTop && lastTop in host.entries
         if (pushed && top != null) dragOf(top, from = fullPx)
-        // Closed onto the one under it: drawn going from this very frame (it was only marked so
-        // after it, and vanished for a few frames, then came back and slid away).
-        val popped = lastTop?.takeIf { top != null && top !== it && it !in host.entries }
+        // Closed onto the one under it: drawn going from this very frame (unless already glided
+        // completely off-screen by drag dismissal).
+        val popped = lastTop?.takeIf {
+            top != null && top !== it && it !in host.entries && dragDismissedEntry[0] !== it
+        }
         val goingNow = popped ?: leaving
         // A sheet opened over another comes up with every sheet's bounce too (sheetOpenSpec).
         val pushSpec = com.comfort.app.theme.sheetOpenSpec<Float>()
         SideEffect {
-            if (pushed && top != null) dragOf(top).let { d -> layerScope.launch { d.animateTo(0f, pushSpec) } }
+            if (top != null && top !== dragDismissedEntry[0]) {
+                dragDismissedEntry[0] = null
+            }
+            if (pushed && top != null) {
+                dragOf(top).animatePushOpen(layerScope, pushSpec)
+            }
             val was = lastTop
             if (was != null && top != null && top !== was && was !in host.entries) {
-                leaving = was
-                val d = dragOf(was)
-                layerScope.launch {
-                    d.animateTo(fullPx, if (backClosing[0]) tween(220, easing = androidx.compose.animation.core.FastOutLinearInEasing) else tween(220))
-                    if (leaving === was) leaving = null
+                if (dragDismissedEntry[0] === was) {
+                    dragDismissedEntry[0] = null
                     drags.remove(was)
+                    heights.remove(was)
+                } else {
+                    leaving = was
+                    val d = dragOf(was)
+                    val targetH = heights[was]?.toFloat()?.takeIf { it > 0f } ?: fullPx
+                    d.animatePopOut(layerScope, targetH, fastOut = backClosing[0]) {
+                        if (leaving === was) leaving = null
+                        drags.remove(was)
+                        heights.remove(was)
+                    }
                 }
             }
             lastTop = top
-            // Keep the closing sheet's drag offset while AnimatedVisibility slides it out so it
+            // Keep the closing sheet's drag controller while AnimatedVisibility slides it out so it
             // leaves from where the finger let go instead of jumping back up to 0 first.
             drags.keys.retainAll { it in host.entries || it === leaving || it === shown }
         }
+        val dragDismissedTop = !visible && dragDismissedEntry[0] === shown
         AnimatedVisibility(
             visible = visible,
             // Held off a moment: the first frame builds the sheet (up to ~150 ms on a Galaxy A22), and
             // a slide already running jumped ahead by that much. Started after it, it runs smooth.
             // With the bounce every sheet opens with (sheetOpenSpec), after that moment.
             enter = slideInVertically(com.comfort.app.theme.sheetOpenSpec(delayMillis = 48)) { it },
+            // Already glided off-screen by drag: finish immediately with zero double-slide.
             // Back: speeding up as it goes, a clean "away" (it used to slow down at the end).
-            exit = slideOutVertically(if (backClosing[0]) tween(200, easing = androidx.compose.animation.core.FastOutLinearInEasing) else tween(200)) { it },
+            exit = if (dragDismissedTop) {
+                ExitTransition.None
+            } else {
+                slideOutVertically(
+                    if (backClosing[0]) tween(200, easing = FastOutLinearInEasing) else tween(200),
+                ) { it }
+            },
         ) {
             val entry = shown ?: return@AnimatedVisibility
-            val scope = rememberCoroutineScope()
             val drag = dragOf(entry)
-            // Shared across all bottom sheets: closed only once pulled this far down, however fast;
-            // a flick (or a scroll that ran into it) springs back.
-            val dismissAfter = with(LocalDensity.current) { com.comfort.app.theme.SheetDismissDragThreshold.toPx() }
-            // A sheet whose content scrolls (Music settings): a pull down once it's at its top moves
-            // the sheet, a push back up moves it back first, and letting go far enough closes it
-            // (the list took every drag before, so it couldn't be pulled down).
-            val pullDown = remember(entry) {
-                object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
-                    override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
-                        if (available.y >= 0f || drag.value <= 0f) return androidx.compose.ui.geometry.Offset.Zero
-                        val used = maxOf(available.y, -drag.value)
-                        scope.launch { drag.snapTo(drag.value + used) }
-                        return androidx.compose.ui.geometry.Offset(0f, used)
+            val exitOvershootPx = with(density) { 64.dp.toPx() }
+            fun releaseSheet(velocityPx: Float) {
+                val sheetHeight = heights[entry]?.toFloat()?.takeIf { it > 0f } ?: fullPx
+                if (shouldDismissPlayerSheet(drag.offset, velocityPx, sheetHeight, density.density)) {
+                    drag.animateDismiss(
+                        scope = layerScope,
+                        targetHeightPx = sheetHeight,
+                        initialVelocity = velocityPx,
+                        extraPx = exitOvershootPx,
+                    ) {
+                        dragDismissedEntry[0] = entry
+                        entry.onDismiss()
+                    }
+                } else {
+                    drag.animateToOpen(scope = layerScope, initialVelocity = velocityPx)
+                }
+            }
+            // A sheet whose content scrolls (Music settings, Song properties): pulling down once
+            // at the top moves the sheet 1:1 synchronously; pushing back up moves it back first;
+            // letting go glides off-screen with carried velocity or springs smoothly back open.
+            val pullDown = remember(entry, density) {
+                object : NestedScrollConnection {
+                    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                        if (available.y >= 0f || drag.offset <= 0f) return Offset.Zero
+                        val used = maxOf(available.y, -drag.offset)
+                        drag.dragBy(used)
+                        return Offset(0f, used)
                     }
 
-                    override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
-                        if (available.y <= 0f || source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) return androidx.compose.ui.geometry.Offset.Zero
-                        scope.launch { drag.snapTo(drag.value + available.y) }
-                        return androidx.compose.ui.geometry.Offset(0f, available.y)
+                    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                        if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                        drag.dragBy(available.y)
+                        return Offset(0f, available.y)
                     }
 
-                    override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
-                        if (drag.value <= 0f) return androidx.compose.ui.unit.Velocity.Zero
-                        if (drag.value >= dismissAfter) entry.onDismiss() else drag.animateTo(0f)
+                    override suspend fun onPreFling(available: Velocity): Velocity {
+                        if (drag.offset <= 0f) return Velocity.Zero
+                        releaseSheet(available.y)
                         return available
+                    }
+
+                    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                        if (drag.offset > 0f && !drag.isAnimating) {
+                            releaseSheet(0f)
+                        }
+                        return Velocity.Zero
                     }
                 }
             }
@@ -248,7 +540,7 @@ private fun SheetLayer(host: PlayerSheetHost) {
                 val h = heights[over]?.toFloat()?.takeIf { it > 0f } ?: return 0.5f
                 return 0.5f * (1f - offset / h).coerceIn(0f, 1f)
             }
-            val dragState = rememberDraggableState { d -> scope.launch { drag.snapTo((drag.value + d).coerceAtLeast(0f)) } }
+            val dragState = rememberDraggableState { d -> drag.dragBy(d) }
             // Every sheet in one keyed list: the one under, the one on top, and one closed back
             // onto it, sliding away over it. Each keeps its own composition whatever its part: drawn
             // from separate places, the menu was built afresh as it became the top one and the
@@ -259,16 +551,26 @@ private fun SheetLayer(host: PlayerSheetHost) {
                 androidx.compose.runtime.key(e) {
                     val isTop = e === entry
                     val sheetModifier = when {
+                        isTop && drag.dismissing -> Modifier
+                            // Already released and gliding off-screen: ignore accidental taps.
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                    }
+                                }
+                            }
+                            .clearAndSetSemantics {}
                         isTop -> Modifier
                             // Its own taps stay on it (not the dim behind).
                             .pointerInput(Unit) { detectTapGestures { } }
-                            // Dragged down by any part that doesn't scroll: far enough, it closes.
+                            // Dragged down by any part that doesn't scroll: glides off smoothly
+                            // with velocity carryover, or springs softly back open.
                             .draggable(
                                 orientation = Orientation.Vertical,
                                 state = dragState,
-                                onDragStopped = { _ ->
-                                    if (drag.value >= dismissAfter) entry.onDismiss() else drag.animateTo(0f)
-                                },
+                                onDragStarted = { drag.cancelAnimation() },
+                                onDragStopped = { velocity -> releaseSheet(velocity) },
                             )
                             .nestedScroll(pullDown)
                         e === below -> Modifier
@@ -310,8 +612,8 @@ private fun SheetLayer(host: PlayerSheetHost) {
                         SheetSurface(
                             e, maxSheet,
                             when {
-                                isTop -> { { drag.value } }
-                                e === going -> { { drags[e]?.value ?: 0f } }
+                                isTop -> { { drag.offset } }
+                                e === going -> { { drags[e]?.offset ?: 0f } }
                                 else -> { { 0f } }
                             },
                             if (e === swiped && e !== below) backProgress.value else 0f,
@@ -319,9 +621,9 @@ private fun SheetLayer(host: PlayerSheetHost) {
                             onHeight = { heights[e] = it },
                             dim = when {
                                 // Darkened as the one on top comes up over it, lighter as it's pulled down.
-                                e === below -> { { dimFor(entry, drag.value) } }
+                                e === below -> { { dimFor(entry, drag.offset) } }
                                 // Lighter again as one closed onto it goes.
-                                isTop -> { { goingNow?.let { g -> drags[g]?.let { dimFor(g, it.value) } } ?: 0f } }
+                                isTop -> { { goingNow?.let { g -> drags[g]?.let { dimFor(g, it.offset) } } ?: 0f } }
                                 else -> { { 0f } }
                             },
                         )
