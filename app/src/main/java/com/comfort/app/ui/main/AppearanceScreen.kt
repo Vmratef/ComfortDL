@@ -501,6 +501,7 @@ private fun LanguageRow() {
     }
     if (picking) {
         AlertDialog(
+            shape = com.comfort.app.theme.DialogShape,
             onDismissRequest = { picking = false },
             title = { Text(title) },
             text = {

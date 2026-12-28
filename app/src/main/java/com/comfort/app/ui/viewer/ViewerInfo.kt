@@ -180,6 +180,7 @@ private fun InfoBlock(label: String, value: String, modifier: Modifier = Modifie
 internal fun TrackPickerDialog(tracks: VideoTracks, subtitles: Boolean, onDismiss: () -> Unit) {
     val options: List<VideoTrack?> = if (subtitles) listOf<VideoTrack?>(null) + tracks.subtitles else tracks.audio
     androidx.compose.material3.AlertDialog(
+        shape = com.comfort.app.theme.DialogShape,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (subtitles) R.string.subtitles else R.string.audio_track)) },
         text = {

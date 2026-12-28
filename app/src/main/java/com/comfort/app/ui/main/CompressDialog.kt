@@ -41,6 +41,7 @@ internal fun CompressDialog(item: DownloadEntity, fileUri: Uri, onDismiss: () ->
     }
 
     AlertDialog(
+        shape = com.comfort.app.theme.DialogShape,
         onDismissRequest = ::close,
         title = { Text(if (running) stringResource(R.string.compressing) else stringResource(R.string.compress_video)) },
         text = {

@@ -509,6 +509,7 @@ fun MediaViewerScreen(
     if (showRenameDialog && currentItem != null) {
         var renameValue by remember(currentItem) { mutableStateOf(renameText(currentItem)) }
         androidx.compose.material3.AlertDialog(
+            shape = com.comfort.app.theme.DialogShape,
             onDismissRequest = { showRenameDialog = false },
             title = { androidx.compose.material3.Text(stringResource(R.string.rename)) },
             text = {

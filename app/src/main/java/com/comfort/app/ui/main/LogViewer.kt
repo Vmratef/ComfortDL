@@ -181,6 +181,7 @@ internal fun LogViewer(onDismiss: () -> Unit, downloadId: String? = null, title:
 
     if (confirmClear) {
         AlertDialog(
+            shape = com.comfort.app.theme.DialogShape,
             onDismissRequest = { confirmClear = false },
             title = { Text(stringResource(R.string.clear_logs_question)) },
             text = { Text(stringResource(R.string.clear_logs_description)) },

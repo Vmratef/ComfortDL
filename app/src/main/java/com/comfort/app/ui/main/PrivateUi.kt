@@ -161,6 +161,7 @@ internal fun rememberMovePrivate(viewModel: com.comfort.app.viewmodel.DownloadsV
 @Composable
 internal fun PrivateWarningDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
+        shape = com.comfort.app.theme.DialogShape,
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
         title = { Text(stringResource(R.string.private_warning_title)) },

@@ -303,6 +303,7 @@ internal fun ShortcutEditDialog(
     val cleanUrl = url.trim().let { if (it.isEmpty() || it.contains("://")) it else "https://$it" }
     val valid = !showUrl || BrowserStore.recordable(cleanUrl) && cleanUrl.length > "https://".length
     AlertDialog(
+        shape = com.comfort.app.theme.DialogShape,
         onDismissRequest = onDismiss,
         title = {
             Text(

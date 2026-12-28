@@ -1026,6 +1026,7 @@ internal fun RenameDialog(
     var text by remember { mutableStateOf(currentTitle) }
 
     AlertDialog(
+        shape = com.comfort.app.theme.DialogShape,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rename)) },
         text = {

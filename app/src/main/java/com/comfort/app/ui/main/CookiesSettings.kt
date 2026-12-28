@@ -590,6 +590,7 @@ private fun CookieLoginSiteDialog(
     var showCustomField by remember { mutableStateOf(false) }
 
     AlertDialog(
+        shape = com.comfort.app.theme.DialogShape,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.log_in_via_built_in_browser)) },
         text = {

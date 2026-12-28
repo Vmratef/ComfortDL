@@ -74,6 +74,7 @@ fun CrashReportDialog() {
         report = null
     }
     AlertDialog(
+        shape = com.comfort.app.theme.DialogShape,
         onDismissRequest = ::done,
         title = { Text(stringResource(R.string.crash_title)) },
         text = {

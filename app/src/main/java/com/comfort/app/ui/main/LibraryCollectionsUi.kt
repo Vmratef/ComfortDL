@@ -291,6 +291,7 @@ private fun CollectionsHowToUseDialog(onDismiss: () -> Unit) {
         stringResource(R.string.collections_how_to_use_step_manage),
     )
     AlertDialog(
+        shape = com.comfort.app.theme.DialogShape,
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Bookmarks, contentDescription = null) },
         title = {
@@ -507,6 +508,7 @@ private fun RenameCollectionDialog(
 ) {
     var text by remember(currentName) { mutableStateOf(currentName) }
     AlertDialog(
+        shape = com.comfort.app.theme.DialogShape,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rename)) },
         text = {

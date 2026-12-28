@@ -356,6 +356,7 @@ internal fun BackupSettingsScreen(onBack: () -> Unit, highlightKey: String? = nu
         var takeSubscriptions by remember(backup) { mutableStateOf(contents.subscriptions > 0) }
         var takeCookies by remember(backup) { mutableStateOf(contents.hasCookies) }
         AlertDialog(
+            shape = com.comfort.app.theme.DialogShape,
             onDismissRequest = { pending = null },
             title = { Text(stringResource(R.string.restore_dialog_title)) },
             text = {
@@ -391,6 +392,7 @@ internal fun BackupSettingsScreen(onBack: () -> Unit, highlightKey: String? = nu
 
     if (askRestart) {
         AlertDialog(
+            shape = com.comfort.app.theme.DialogShape,
             onDismissRequest = { askRestart = false },
             title = { Text(stringResource(R.string.restore_restart_title)) },
             text = { Text(stringResource(R.string.restore_restart_text)) },

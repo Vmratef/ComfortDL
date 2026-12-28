@@ -193,7 +193,7 @@ class CapsuleMorphShape(private val progress: Float, private val from: androidx.
  * quarter that leaves the sides with no curvature at all, so the round grows out of the straight
  * edge instead of meeting it with a kink, as a plain [RoundedCornerShape]'s circle does. [radius]
  * reads like a rounded corner's: the curve reaches about 1.5 times as far along each side. */
-class ContinuousRoundedRectShape(private val radius: androidx.compose.ui.unit.Dp) : androidx.compose.ui.graphics.Shape {
+data class ContinuousRoundedRectShape(private val radius: androidx.compose.ui.unit.Dp) : androidx.compose.ui.graphics.Shape {
     override fun createOutline(
         size: androidx.compose.ui.geometry.Size,
         layoutDirection: androidx.compose.ui.unit.LayoutDirection,
@@ -265,3 +265,6 @@ data class ContinuousTopRoundedRectShape(private val radius: androidx.compose.ui
 
 /** Shared continuous-corner top shape for Comfort's bottom sheets. */
 val SheetTopShape: androidx.compose.ui.graphics.Shape = ContinuousTopRoundedRectShape(50.dp)
+
+/** Shared continuous-corner shape for Comfort's dialogs and popups. */
+val DialogShape: androidx.compose.ui.graphics.Shape = ContinuousRoundedRectShape(32.dp)

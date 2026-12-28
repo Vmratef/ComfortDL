@@ -833,7 +833,7 @@ internal fun DeleteFromPhoneDialog(onDismiss: () -> Unit, onConfirm: (keepFiles:
                 .clickable(interactionSource = null, indication = null) { close(onDismiss) },
         ) {
             Surface(
-                shape = RoundedCornerShape(28.dp),
+                shape = com.comfort.app.theme.DialogShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier
                     .padding(horizontal = 40.dp)

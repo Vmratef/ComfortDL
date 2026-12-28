@@ -848,6 +848,7 @@ private fun CreatePlaylistDialog(
 ) {
     var name by remember(initialName) { mutableStateOf(initialName) }
     AlertDialog(
+        shape = com.comfort.app.theme.DialogShape,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
