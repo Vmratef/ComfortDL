@@ -370,7 +370,7 @@ internal fun LibraryHeader(
                             // Not focusable: a touch outside closes the card and also reaches the
                             // list behind it, so a scroll scrolls at once instead of only closing it.
                             properties = androidx.compose.ui.window.PopupProperties(focusable = false),
-                            shape = RoundedCornerShape(28.dp),
+                            shape = com.comfort.app.theme.ContinuousRoundedRectShape(32.dp),
                             // A tone above the Library's cards (surfaceContainerHigh), and an outline:
                             // on a black page a shadow doesn't show, and the card ran into the list.
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
