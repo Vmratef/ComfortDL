@@ -70,7 +70,9 @@ object PythonRuntime {
     // _decimal (decimal falls back to _pydecimal).
     // 6: cffi 2.0.0 + curl_cffi 0.17.1 (libcurl-impersonate 2.4.2) cross-compiled into armeabi-v7a
     // via tools/build-curl-cffi.sh so 32-bit phones get browser TLS impersonation too.
-    private const val RUNTIME_ZIP_VERSION = "6"
+    // 7: arm64-v8a upgraded to curl_cffi 0.17.1 (libcurl-impersonate 2.4.2) with statically linked
+    // libc++ via tools/build-curl-cffi.sh (drops 2 MB libc++_shared.so, newer browser profiles).
+    private const val RUNTIME_ZIP_VERSION = "7"
     private const val RUNTIME_ZIP_MARKER = "runtime_zip.txt"
 
     /** ABIs whose bundled libpython.zip.so includes curl_cffi for browser TLS impersonation. */
