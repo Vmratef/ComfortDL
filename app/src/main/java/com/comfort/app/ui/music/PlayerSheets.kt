@@ -388,9 +388,9 @@ private fun SheetLayer(host: PlayerSheetHost) {
         // The dim over the player, drawn (no layer); fades smoothly 1:1 as the sole sheet is
         // dragged down. Only intercepts touches while a sheet is open so the player responds
         // right away once dismissed.
-        val scrimTouchModifier = if (visible) {
+        val scrimTouchModifier = if (top != null) {
             Modifier
-                .pointerInput(top) { detectTapGestures { top?.onDismiss?.invoke() } }
+                .pointerInput(top) { detectTapGestures { top.onDismiss() } }
                 .pointerInput(Unit) { detectDragGestures { change, _ -> change.consume() } }
         } else {
             Modifier
@@ -423,7 +423,7 @@ private fun SheetLayer(host: PlayerSheetHost) {
         var lastTop by remember { mutableStateOf<PlayerSheetHost.Entry?>(null) }
         // One opened from another (Settings from the menu): it slides up over it, from below.
         val pushed = top != null && lastTop != null && top !== lastTop && lastTop in host.entries
-        if (pushed && top != null) dragOf(top, from = fullPx)
+        if (pushed) dragOf(top, from = fullPx)
         // Closed onto the one under it: drawn going from this very frame (unless already glided
         // completely off-screen by drag dismissal).
         val popped = lastTop?.takeIf {
@@ -433,10 +433,7 @@ private fun SheetLayer(host: PlayerSheetHost) {
         // A sheet opened over another comes up with every sheet's bounce too (sheetOpenSpec).
         val pushSpec = com.comfort.app.theme.sheetOpenSpec<Float>()
         SideEffect {
-            if (top != null && top !== dragDismissedEntry[0]) {
-                dragDismissedEntry[0] = null
-            }
-            if (pushed && top != null) {
+            if (pushed) {
                 dragOf(top).animatePushOpen(layerScope, pushSpec)
             }
             val was = lastTop
@@ -455,6 +452,8 @@ private fun SheetLayer(host: PlayerSheetHost) {
                         heights.remove(was)
                     }
                 }
+            } else if (top != null && top !== dragDismissedEntry[0]) {
+                dragDismissedEntry[0] = null
             }
             lastTop = top
             // Keep the closing sheet's drag controller while AnimatedVisibility slides it out so it
@@ -551,23 +550,24 @@ private fun SheetLayer(host: PlayerSheetHost) {
                 androidx.compose.runtime.key(e) {
                     val isTop = e === entry
                     val sheetModifier = when {
-                        isTop && drag.dismissing -> Modifier
-                            // Already released and gliding off-screen: ignore accidental taps.
-                            .pointerInput(Unit) {
+                        isTop -> Modifier
+                            // Keep the modifier chain stable while dismissing so releasing a drag
+                            // never rebuilds the sheet node; simply absorb touches while gliding out.
+                            .pointerInput(drag) {
                                 awaitPointerEventScope {
                                     while (true) {
-                                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        if (drag.dismissing) event.changes.forEach { it.consume() }
                                     }
                                 }
                             }
-                            .clearAndSetSemantics {}
-                        isTop -> Modifier
                             // Its own taps stay on it (not the dim behind).
                             .pointerInput(Unit) { detectTapGestures { } }
                             // Dragged down by any part that doesn't scroll: glides off smoothly
                             // with velocity carryover, or springs softly back open.
                             .draggable(
                                 orientation = Orientation.Vertical,
+                                enabled = !drag.dismissing,
                                 state = dragState,
                                 onDragStarted = { drag.cancelAnimation() },
                                 onDragStopped = { velocity -> releaseSheet(velocity) },
