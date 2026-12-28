@@ -42,6 +42,7 @@ import com.comfort.app.data.OutputFormat
 import com.comfort.app.data.VideoQuality
 import com.comfort.app.data.VideoSiteRouter
 import com.comfort.app.theme.AppBottomSheet
+import com.comfort.app.theme.sheetImePadding
 import com.comfort.app.theme.HeaderFontFamily
 import com.comfort.app.ui.icons.outlined.ArrowDownward
 import com.comfort.app.ui.icons.outlined.ArrowUpward
@@ -157,7 +158,7 @@ internal fun BatchImportSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .imePadding(),
+                .sheetImePadding(),
         ) {
             SheetHeader(
                 icon = Icons.Outlined.Checklist,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,12 +20,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
@@ -151,6 +157,24 @@ private fun SyncImeDialogWindow(sheetState: SheetState) {
     }
 }
 
+/** True once an [AppBottomSheet] has opened and begun dismissing to [SheetValue.Hidden]. */
+internal val LocalSheetDismissing = compositionLocalOf { false }
+
+/**
+ * Tracks the keyboard bottom inset live while the sheet is open (including 1:1 interactive IME
+ * dragging), then freezes at the last open height the instant dismissal begins so dismissing the
+ * sheet and hiding the keyboard together never relayouts the sheet mid-exit.
+ */
+fun Modifier.sheetImePadding(): Modifier = composed {
+    val density = LocalDensity.current
+    val dismissing = LocalSheetDismissing.current
+    val liveBottomPx = WindowInsets.ime.getBottom(density)
+    var frozenBottomPx by remember { mutableIntStateOf(0) }
+    if (!dismissing) frozenBottomPx = liveBottomPx
+    val effectivePx = if (dismissing) frozenBottomPx else liveBottomPx
+    Modifier.padding(bottom = with(density) { effectivePx.toDp() })
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SheetInteractiveImeHost(
@@ -159,23 +183,34 @@ private fun SheetInteractiveImeHost(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SyncImeDialogWindow(sheetState)
-    val imeDrag = rememberInteractiveImeDragController()
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .trackSheetDismissMetrics(sheetState)
-            .nestedScroll(imeDrag.nestedScrollConnection)
-            .interactiveImeDrag(imeDrag),
-    ) {
-        if (dragHandle != null) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                dragHandle()
-            }
+    var everOpened by remember(sheetState) { mutableStateOf(false) }
+    LaunchedEffect(sheetState) {
+        snapshotFlow {
+            sheetState.currentValue == SheetValue.Expanded || sheetState.targetValue == SheetValue.Expanded
+        }.collect { opened ->
+            if (opened) everOpened = true
         }
-        content()
+    }
+    val sheetDismissing = everOpened && sheetState.targetValue == SheetValue.Hidden
+    val imeDrag = rememberInteractiveImeDragController()
+    CompositionLocalProvider(LocalSheetDismissing provides sheetDismissing) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .trackSheetDismissMetrics(sheetState)
+                .nestedScroll(imeDrag.nestedScrollConnection)
+                .interactiveImeDrag(imeDrag),
+        ) {
+            if (dragHandle != null) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    dragHandle()
+                }
+            }
+            content()
+        }
     }
 }
 
