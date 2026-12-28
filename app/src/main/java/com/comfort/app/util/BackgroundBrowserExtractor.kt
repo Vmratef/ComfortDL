@@ -160,9 +160,10 @@ object BackgroundBrowserExtractor {
     private suspend fun paceBeforeLoad(
         context: Context,
         cfg: InstagramExtractorConfig.Config,
-        capMs: Long?,
+        deadlineMs: Long?,
     ): Boolean {
         val now = System.currentTimeMillis()
+        if (deadlineMs != null && deadlineMs - now < 2_000L) return false
         val recent = readRecentLoads(context, now)
         if (cfg.maxLoadsPerHour > 0 && recent.size >= cfg.maxLoadsPerHour) {
             android.util.Log.i("BackgroundBrowserExtractor", "Hourly cap reached (${recent.size}/${cfg.maxLoadsPerHour}); falling back to engines")
@@ -177,7 +178,7 @@ object BackgroundBrowserExtractor {
             }
             val remaining = (prev + gap) - System.currentTimeMillis()
             if (remaining > 0L) {
-                if (capMs != null && remaining >= capMs - 2_000L) return false
+                if (deadlineMs != null && remaining >= (deadlineMs - System.currentTimeMillis()) - 2_000L) return false
                 kotlinx.coroutines.delay(remaining)
             }
         }
@@ -209,8 +210,9 @@ object BackgroundBrowserExtractor {
         InstagramExtractorConfig.refreshInBackground(context)
         val cfg = InstagramExtractorConfig.current(context)
         val pageUrl = postPage(link)
+        val deadlineMs = capMs?.let { System.currentTimeMillis() + it }
         for (attempt in 1..cfg.maxAttempts) {
-            if (!paceBeforeLoad(context, cfg, capMs)) return null
+            if (!paceBeforeLoad(context, cfg, deadlineMs)) return null
             val (media, stop) = try {
                 extractInstagramOnce(context, pageUrl, quality, cfg)
             } finally {
@@ -295,6 +297,7 @@ object BackgroundBrowserExtractor {
         }
 
         val bestVideoRankRef = java.util.concurrent.atomic.AtomicInteger(-1)
+        val hasHighTierVideoRef = java.util.concurrent.atomic.AtomicBoolean(false)
         val hasAudioRef = java.util.concurrent.atomic.AtomicBoolean(false)
 
         fun inspectRequest(rawUrl: String, headers: Map<String, String>) {
@@ -352,6 +355,7 @@ object BackgroundBrowserExtractor {
                 ) == null
                 if (!inserted) return
                 val improvedVideo = isVideo && rank > bestVideoRankRef.getAndUpdate { prev -> maxOf(prev, rank) }
+                if (isVideo && isHighTierVideo(efgBitrate, rank)) hasHighTierVideoRef.set(true)
                 val firstAudio = isAudio && hasAudioRef.compareAndSet(false, true)
                 // Once we have a video track (and ideally an audio track), give the player a brief
                 // natural window to fetch the companion track (and step up ABR if it started low).
@@ -359,7 +363,7 @@ object BackgroundBrowserExtractor {
                 val hasVideo = bestVideoRank >= 0
                 val hasAudio = hasAudioRef.get()
                 if (hasVideo && hasAudio && (improvedVideo || firstAudio)) {
-                    val highTier = bestVideoRank >= 1_000_000 || (bestVideoRank in 80_000..999_999)
+                    val highTier = hasHighTierVideoRef.get()
                     settleScheduled.set(true)
                     mainHandler.removeCallbacks(settleRunnable)
                     mainHandler.postDelayed(settleRunnable, if (highTier) cfg.settleHighTierMs else cfg.settleLowTierMs)
@@ -1134,6 +1138,9 @@ object BackgroundBrowserExtractor {
             Efg(obj.optString("vencode_tag").ifBlank { null }, obj.optInt("bitrate", 0), ASSET_ID_RE.find(jsonText)?.groupValues?.get(1))
         }.getOrNull()
     }
+
+    internal fun isHighTierVideo(efgBitrate: Int, rank: Int): Boolean =
+        if (efgBitrate > 0) efgBitrate >= 1_000_000 else rank >= 80_000
 
     private fun qualityRank(efgTag: String?, bitrate: Int, url: String): Int {
         if (bitrate > 0) return bitrate

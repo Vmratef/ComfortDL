@@ -3,10 +3,13 @@ package com.comfort.app.util
 import com.comfort.app.data.VideoQuality
 import com.comfort.app.util.BackgroundBrowserExtractor.Version
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** A carousel video's version, as the quality setting asks (BackgroundBrowserExtractor.pickVersion). */
+/** A carousel video's version, as the quality setting asks (BackgroundBrowserExtractor.pickVersion),
+ * plus URL classification and high-tier ABR settle rules. */
 class InstagramVersionPickTest {
     // Portrait, as Instagram's are: the short side is the width.
     private val versions = listOf(
@@ -37,4 +40,12 @@ class InstagramVersionPickTest {
     }
 
     @Test fun noneIsNull() = assertNull(BackgroundBrowserExtractor.pickVersion(emptyList(), VideoQuality.BEST))
+
+    @Test fun highTierDistinguishesLowBitrateFromHighTags() {
+        assertFalse(BackgroundBrowserExtractor.isHighTierVideo(efgBitrate = 250_000, rank = 250_000))
+        assertFalse(BackgroundBrowserExtractor.isHighTierVideo(efgBitrate = 900_000, rank = 900_000))
+        assertTrue(BackgroundBrowserExtractor.isHighTierVideo(efgBitrate = 1_500_000, rank = 1_500_000))
+        assertFalse(BackgroundBrowserExtractor.isHighTierVideo(efgBitrate = 0, rank = 36_000))
+        assertTrue(BackgroundBrowserExtractor.isHighTierVideo(efgBitrate = 0, rank = 108_000))
+    }
 }
