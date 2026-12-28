@@ -338,7 +338,7 @@ internal fun PreviewSheetOverlayHost(
             visible = overlayOpen,
             enter = fadeIn(tween(300)),
             // Closing quicker than opening, and speeding up as it goes: Back is a clear "away".
-            exit = if (dragDismissed[0]) ExitTransition.None else fadeOut(tween(200, easing = androidx.compose.animation.core.FastOutLinearInEasing)),
+            exit = if (dragDismissed[0]) ExitTransition.None else fadeOut(tween(com.comfort.app.theme.SHEET_SOFT_EXIT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing)),
             modifier = Modifier.matchParentSize(),
         ) {
             Box(
@@ -398,8 +398,8 @@ internal fun PreviewSheetOverlayHost(
             exit = if (dragDismissed[0]) {
                 ExitTransition.None
             } else {
-                slideOutVertically(tween(200, easing = androidx.compose.animation.core.FastOutLinearInEasing)) { it } +
-                    fadeOut(tween(200, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+                slideOutVertically(com.comfort.app.theme.sheetSoftHideSpec()) { it } +
+                    fadeOut(tween(com.comfort.app.theme.SHEET_SOFT_EXIT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing))
             },
             modifier = Modifier.matchParentSize(),
         ) {

@@ -89,6 +89,7 @@ import com.comfort.app.theme.AppBottomSheet
 import com.comfort.app.theme.ContinuousRoundedRectShape
 import com.comfort.app.theme.DialogShape
 import com.comfort.app.theme.HeaderFontFamily
+import com.comfort.app.theme.SoftPopupDialog
 import com.comfort.app.ui.icons.automirrored.rounded.QueueMusic
 import com.comfort.app.ui.icons.outlined.ArrowDownward
 import com.comfort.app.ui.icons.outlined.ArrowUpward
@@ -836,18 +837,11 @@ private fun PickPlaylistSongsDialog(
     val allFilteredSelected = filteredSongs.isNotEmpty() && filteredSongs.all { it.id in picked }
     val cardShape = remember { ContinuousRoundedRectShape(16.dp) }
 
-    Dialog(
+    SoftPopupDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            shape = DialogShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .fillMaxWidth()
-                .widthIn(max = 420.dp),
-        ) {
+        horizontalPadding = 24.dp,
+        maxWidth = 420.dp,
+    ) { close ->
             Column(modifier = Modifier.padding(20.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1061,18 +1055,17 @@ private fun PickPlaylistSongsDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(onClick = { close(onDismiss) }) {
                         Text(stringResource(R.string.action_cancel), fontFamily = HeaderFontFamily)
                     }
                     Button(
-                        onClick = { onSave(picked) },
+                        onClick = { close { onSave(picked) } },
                         shape = RoundedCornerShape(20.dp),
                     ) {
                         Text(stringResource(R.string.action_save), fontFamily = HeaderFontFamily)
                     }
                 }
             }
-        }
     }
 }
 

@@ -1260,7 +1260,7 @@ fun SharePickerScreen(
     AnimatedVisibility(
         visible = subOpen,
         enter = fadeIn(tween(240)),
-        exit = if (subDragDismissed[0]) ExitTransition.None else fadeOut(tween(180)),
+        exit = if (subDragDismissed[0]) ExitTransition.None else fadeOut(tween(com.comfort.app.theme.SHEET_SOFT_EXIT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing)),
         modifier = Modifier.matchParentSize(),
     ) {
         Box(
@@ -1305,7 +1305,8 @@ fun SharePickerScreen(
         exit = if (subDragDismissed[0]) {
             ExitTransition.None
         } else {
-            slideOutVertically(tween(180)) { it } + fadeOut(tween(160))
+            slideOutVertically(com.comfort.app.theme.sheetSoftHideSpec()) { it } +
+                fadeOut(tween(com.comfort.app.theme.SHEET_SOFT_EXIT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing))
         },
         modifier = Modifier.matchParentSize(),
     ) {

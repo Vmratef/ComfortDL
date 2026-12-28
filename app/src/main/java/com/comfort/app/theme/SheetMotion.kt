@@ -1,5 +1,6 @@
 package com.comfort.app.theme
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -11,28 +12,49 @@ import androidx.compose.animation.core.VectorizedFiniteAnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import com.comfort.app.util.rememberIsReducedMotionEnabled
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -52,6 +74,106 @@ const val SheetDismissCancelUpVelocityDp: Float = -400f
 
 private const val SHEET_RETURN_STIFFNESS = 420f
 private const val SHEET_DISMISS_STIFFNESS = 380f
+
+/** Shared soft downward exit duration for sheets closed via Back or tapping outside. */
+const val SHEET_SOFT_EXIT_MS: Int = 240
+
+/** Soft downward exit curve shared by all sheets when dismissed via Back or tapping outside. */
+fun <T> sheetSoftHideSpec(): FiniteAnimationSpec<T> =
+    tween(durationMillis = SHEET_SOFT_EXIT_MS, easing = FastOutLinearInEasing)
+
+/**
+ * Wraps [base] so Material 3's `ModalBottomSheet` (which wires `SheetState.hideMotionSpec` to
+ * `motionScheme.fastEffectsSpec()`) glides down smoothly on Back and outside taps without
+ * changing any other motion specs inside the sheet.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal fun softHideMotionScheme(base: MotionScheme): MotionScheme = object : MotionScheme {
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = base.defaultSpatialSpec()
+    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = base.fastSpatialSpec()
+    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = base.slowSpatialSpec()
+    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = base.defaultEffectsSpec()
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = sheetSoftHideSpec()
+    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = base.slowEffectsSpec()
+}
+
+/**
+ * Shared dialog shell with Comfort's continuous squircle corners ([DialogShape]) and a soft
+ * spring-in / glide-down-and-fade-out exit whether dismissed via Back, tapping outside, or a
+ * button calling the provided `close` callback.
+ */
+@Composable
+fun SoftPopupDialog(
+    onDismissRequest: () -> Unit,
+    horizontalPadding: Dp = 24.dp,
+    maxWidth: Dp = 400.dp,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    content: @Composable (close: (() -> Unit) -> Unit) -> Unit,
+) {
+    val reducedMotion = rememberIsReducedMotionEnabled()
+    val scope = rememberCoroutineScope()
+    val shown = remember { Animatable(0f) }
+    var closing by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (reducedMotion) {
+            shown.animateTo(1f, tween(120))
+        } else {
+            shown.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = 400f))
+        }
+    }
+    fun close(then: () -> Unit) {
+        if (closing) return
+        closing = true
+        scope.launch {
+            shown.animateTo(
+                0f,
+                tween(
+                    durationMillis = if (reducedMotion) 90 else 200,
+                    easing = FastOutLinearInEasing,
+                ),
+            )
+            then()
+        }
+    }
+    Dialog(
+        onDismissRequest = { close(onDismissRequest) },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            dialogWindow?.setDimAmount(0f)
+            dialogWindow?.setWindowAnimations(0)
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = shown.value.coerceIn(0f, 1f) }
+                .background(Color.Black.copy(alpha = 0.55f))
+                .clickable(interactionSource = null, indication = null) { close(onDismissRequest) },
+        ) {
+            Surface(
+                shape = DialogShape,
+                color = containerColor,
+                modifier = Modifier
+                    .padding(horizontal = horizontalPadding)
+                    .fillMaxWidth()
+                    .widthIn(max = maxWidth)
+                    .graphicsLayer {
+                        val t = shown.value
+                        val motion = if (reducedMotion) 1f else t
+                        scaleX = 0.88f + 0.12f * motion
+                        scaleY = 0.88f + 0.12f * motion
+                        translationY = (1f - motion) * 28.dp.toPx()
+                        alpha = t.coerceIn(0f, 1f)
+                    }
+                    .clickable(interactionSource = null, indication = null) {},
+            ) {
+                content { then -> close(then) }
+            }
+        }
+    }
+}
 
 /** Distance in px a sheet must be pulled down to dismiss slowly (capped for short sheets). */
 fun sheetDismissDistancePx(
@@ -257,7 +379,7 @@ class SheetDragController(initialOffset: Float = 0f) {
                 initialValue = offset,
                 targetValue = exitHeight,
                 animationSpec = tween(
-                    durationMillis = 220,
+                    durationMillis = SHEET_SOFT_EXIT_MS,
                     easing = if (fastOut) FastOutLinearInEasing else FastOutSlowInEasing,
                 ),
             ) { value, _ ->

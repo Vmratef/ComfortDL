@@ -189,7 +189,7 @@ private val LocalSheetBaseScheme = compositionLocalOf<ColorScheme?> { null }
  * it: cards, chips and menus keep their contrast on the lighter sheet. Light mode is unchanged and
  * keeps [containerColor].
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppBottomSheet(
     onDismissRequest: () -> Unit,
@@ -206,53 +206,63 @@ fun AppBottomSheet(
 ) {
     val base = LocalSheetBaseScheme.current ?: MaterialTheme.colorScheme
     val dark = base.background.luminance() < 0.5f
+    val baseMotion = MaterialTheme.motionScheme
+    val softSheetMotion = remember(baseMotion) { softHideMotionScheme(baseMotion) }
     if (!dark) {
-        ModalBottomSheet(
-            onDismissRequest = onDismissRequest,
-            modifier = modifier,
-            sheetState = sheetState,
-            shape = shape,
-            containerColor = containerColor,
-            dragHandle = null,
-            contentWindowInsets = contentWindowInsets,
-        ) {
-            SheetInteractiveImeHost(sheetState = sheetState, dragHandle = dragHandle, content = content)
-        }
-        return
-    }
-    if (black) {
-        ModalBottomSheet(
-            onDismissRequest = onDismissRequest,
-            modifier = modifier,
-            sheetState = sheetState,
-            shape = shape,
-            containerColor = base.surface,
-            contentColor = base.onSurface,
-            dragHandle = null,
-            contentWindowInsets = contentWindowInsets,
-        ) {
-            CompositionLocalProvider(LocalSheetBaseScheme provides base) {
-                MaterialTheme(colorScheme = base) {
+        MaterialTheme(motionScheme = softSheetMotion) {
+            ModalBottomSheet(
+                onDismissRequest = onDismissRequest,
+                modifier = modifier,
+                sheetState = sheetState,
+                shape = shape,
+                containerColor = containerColor,
+                dragHandle = null,
+                contentWindowInsets = contentWindowInsets,
+            ) {
+                MaterialTheme(motionScheme = baseMotion) {
                     SheetInteractiveImeHost(sheetState = sheetState, dragHandle = dragHandle, content = content)
                 }
             }
         }
         return
     }
+    if (black) {
+        MaterialTheme(motionScheme = softSheetMotion) {
+            ModalBottomSheet(
+                onDismissRequest = onDismissRequest,
+                modifier = modifier,
+                sheetState = sheetState,
+                shape = shape,
+                containerColor = base.surface,
+                contentColor = base.onSurface,
+                dragHandle = null,
+                contentWindowInsets = contentWindowInsets,
+            ) {
+                CompositionLocalProvider(LocalSheetBaseScheme provides base) {
+                    MaterialTheme(colorScheme = base, motionScheme = baseMotion) {
+                        SheetInteractiveImeHost(sheetState = sheetState, dragHandle = dragHandle, content = content)
+                    }
+                }
+            }
+        }
+        return
+    }
     val raised = remember(base) { raisedForSheet(base) }
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        sheetState = sheetState,
-        shape = shape,
-        containerColor = raised.surfaceContainerLow,
-        contentColor = raised.onSurface,
-        dragHandle = null,
-        contentWindowInsets = contentWindowInsets,
-    ) {
-        CompositionLocalProvider(LocalSheetBaseScheme provides base) {
-            MaterialTheme(colorScheme = raised) {
-                SheetInteractiveImeHost(sheetState = sheetState, dragHandle = dragHandle, content = content)
+    MaterialTheme(motionScheme = softSheetMotion) {
+        ModalBottomSheet(
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            sheetState = sheetState,
+            shape = shape,
+            containerColor = raised.surfaceContainerLow,
+            contentColor = raised.onSurface,
+            dragHandle = null,
+            contentWindowInsets = contentWindowInsets,
+        ) {
+            CompositionLocalProvider(LocalSheetBaseScheme provides base) {
+                MaterialTheme(colorScheme = raised, motionScheme = baseMotion) {
+                    SheetInteractiveImeHost(sheetState = sheetState, dragHandle = dragHandle, content = content)
+                }
             }
         }
     }

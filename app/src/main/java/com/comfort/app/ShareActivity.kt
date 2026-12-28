@@ -102,8 +102,8 @@ import kotlinx.coroutines.delay
 
 /** Closing is quicker than opening, and speeds up as it goes: Back is a clear "away", and a slow
  * or slowing exit felt like it hung on (the opening is every sheet's bounce, sheetOpenSpec). */
-private const val SHEET_EXIT_MS = 200
-private val SHEET_EXIT = tween<IntOffset>(SHEET_EXIT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing)
+private const val SHEET_EXIT_MS = com.comfort.app.theme.SHEET_SOFT_EXIT_MS
+private val SHEET_EXIT = com.comfort.app.theme.sheetSoftHideSpec<IntOffset>()
 /** How far a share sheet follows a back gesture down before it's let go (predictive back). */
 private val SHEET_BACK_TRAVEL = 56.dp
 

@@ -155,13 +155,13 @@ private fun SheetLayer(host: PlayerSheetHost) {
             backClosing[0] = true
             top?.onDismiss?.invoke()
             // Its slide out starts from where the swipe left it, then it's whole again.
-            backScope.launch { kotlinx.coroutines.delay(220); backProgress.snapTo(0f); backClosing[0] = false }
+            backScope.launch { kotlinx.coroutines.delay(com.comfort.app.theme.SHEET_SOFT_EXIT_MS.toLong()); backProgress.snapTo(0f); backClosing[0] = false }
         } catch (e: CancellationException) {
             backScope.launch { backProgress.animateTo(0f, tween(160)) }
             throw e
         }
     }
-    val scrim by animateFloatAsState(if (visible) 0.5f else 0f, tween(220), label = "sheetScrim")
+    val scrim by animateFloatAsState(if (visible) 0.5f else 0f, tween(com.comfort.app.theme.SHEET_SOFT_EXIT_MS), label = "sheetScrim")
     if (scrim > 0f && !(top == null && dragDismissedEntry[0] === shown)) {
         // The dim over the player, drawn (no layer); fades smoothly 1:1 as the sole sheet is
         // dragged down. Only intercepts touches while a sheet is open so the player responds
@@ -250,9 +250,7 @@ private fun SheetLayer(host: PlayerSheetHost) {
             exit = if (dragDismissedTop) {
                 ExitTransition.None
             } else {
-                slideOutVertically(
-                    if (backClosing[0]) tween(200, easing = FastOutLinearInEasing) else tween(200),
-                ) { it }
+                slideOutVertically(com.comfort.app.theme.sheetSoftHideSpec()) { it }
             },
         ) {
             val entry = shown ?: return@AnimatedVisibility
