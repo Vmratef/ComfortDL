@@ -267,4 +267,4 @@ data class ContinuousTopRoundedRectShape(private val radius: androidx.compose.ui
 val SheetTopShape: androidx.compose.ui.graphics.Shape = ContinuousTopRoundedRectShape(50.dp)
 
 /** Shared continuous-corner shape for Comfort's dialogs and popups. */
-val DialogShape: androidx.compose.ui.graphics.Shape = ContinuousRoundedRectShape(32.dp)
+val DialogShape: androidx.compose.ui.graphics.Shape = ContinuousRoundedRectShape(42.dp)
