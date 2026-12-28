@@ -233,6 +233,7 @@ fun MainScreen(
     // something's downloading (above), and its place in the list went with it.
     val libraryListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val libraryGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val libraryState = remember { LibraryScreenState() }
     var preparingTab by remember { mutableStateOf<Int?>(null) }
     val tabScope = rememberCoroutineScope()
     fun enterTab(index: Int, enter: () -> Unit) {
@@ -742,6 +743,7 @@ fun MainScreen(
                     1 -> DownloadsHistoryScreen(
                         listState = libraryListState,
                         gridState = libraryGridState,
+                        libraryState = libraryState,
                         viewModel = viewModel,
                         // Its header's queue button only without the Queue's own tab.
                         onOpenQueue = if (queueInNav) null else openQueue,

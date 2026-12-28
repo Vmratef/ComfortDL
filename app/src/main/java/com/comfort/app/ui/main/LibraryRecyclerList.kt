@@ -56,21 +56,35 @@ internal class LibraryRecyclerState {
     var scrollActivityTick by mutableIntStateOf(0)
         internal set
     internal var recyclerView: RecyclerView? = null
+    private var savedPosition: Int = 0
+    private var savedTopPx: Int = 0
+    private var pendingRestore: Boolean = false
 
     internal fun attachRecyclerView(rv: RecyclerView) {
         recyclerView = rv
-        firstVisibleItemIndex = 0
-        firstVisibleItemScrollOffset = 0
-        scrollFraction = 0f
-        isScrollableEnough = false
         isScrollInProgress = false
     }
 
     internal fun detachRecyclerView(rv: RecyclerView) {
         if (recyclerView === rv) {
+            val lm = rv.layoutManager as? GridLayoutManager
+            val firstPos = lm?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
+            if (firstPos != RecyclerView.NO_POSITION) {
+                savedPosition = firstPos.coerceAtLeast(0)
+                savedTopPx = lm?.findViewByPosition(firstPos)?.top ?: 0
+                pendingRestore = savedPosition > 0 || savedTopPx != 0
+            }
             recyclerView = null
             isScrollInProgress = false
         }
+    }
+
+    internal fun restoreIfPending(rv: RecyclerView, itemCount: Int) {
+        if (!pendingRestore || itemCount <= 0) return
+        pendingRestore = false
+        val lm = rv.layoutManager as? GridLayoutManager ?: return
+        lm.scrollToPositionWithOffset(savedPosition.coerceAtMost(itemCount - 1), savedTopPx)
+        syncPosition(rv)
     }
 
     internal fun syncPosition(rv: RecyclerView) {
@@ -218,6 +232,9 @@ internal class LibraryRecyclerState {
     }
 
     fun scrollToTop(smooth: Boolean = false) {
+        savedPosition = 0
+        savedTopPx = 0
+        pendingRestore = false
         val rv = recyclerView ?: return
         if (!smooth) {
             (rv.layoutManager as? GridLayoutManager)?.scrollToPositionWithOffset(0, 0)
@@ -236,6 +253,9 @@ internal class LibraryRecyclerState {
      * so callers such as the scroll-to-top FAB can keep programmatic scroll guards active for the
      * full animation instead of releasing them on the first frame. */
     suspend fun smoothScrollToTop() {
+        savedPosition = 0
+        savedTopPx = 0
+        pendingRestore = false
         val rv = recyclerView ?: return
         if (firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0) return
         // Cancel any active downward fling first so startSmoothScroll doesn't fight existing
@@ -643,6 +663,7 @@ internal fun LibraryRecyclerList(
                 newSwipeEnabled = !selectionMode && swipeToRemove,
             )
             val modelsChanged = adapter.submitModels(rowModels)
+            state.restoreIfPending(rv, rowModels.size)
             adapter.updateUiState(selectedIds, selectionMode, activeMenuItemId)
             if (modelsChanged) {
                 rv.post {

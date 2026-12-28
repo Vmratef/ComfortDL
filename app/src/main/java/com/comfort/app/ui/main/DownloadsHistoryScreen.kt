@@ -72,6 +72,24 @@ import com.comfort.app.viewmodel.DownloadsViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Persistent browsing state for [DownloadsHistoryScreen] held by [MainScreen] so swiping or
+ * switching to another tab and back preserves filters, search, sort, and scroll position even
+ * when Library is rebuilt during active downloads. */
+@androidx.compose.runtime.Stable
+class LibraryScreenState {
+    val favoritesOnly = mutableStateOf(false)
+    val showDeletedOnly = mutableStateOf(false)
+    val showDuplicatesOnly = mutableStateOf(false)
+    val audioOnly = mutableStateOf(false)
+    val activeCollectionId = mutableStateOf<String?>(null)
+    val selectedSites = mutableStateOf<List<String>>(emptyList())
+    val searchQuery = mutableStateOf("")
+    val searchExpanded = mutableStateOf(false)
+    internal val sortOption = mutableStateOf(LibrarySort.DATE_NEWEST)
+    internal val fileTypePicks = mutableStateOf<List<LibraryFileType>>(emptyList())
+    internal val recyclerState = LibraryRecyclerState()
+}
+
 @Composable
 fun DownloadsHistoryScreen(
     viewModel: DownloadsViewModel,
@@ -85,13 +103,14 @@ fun DownloadsHistoryScreen(
     // Bumped by the "Search Library" shortcut: opens the search, keyboard up.
     openSearchSignal: Int = 0,
     // False while MainScreen keeps this screen built but hidden (so opening it has nothing to
-    // build). Hidden, it's put back the way a fresh visit starts — no filter, selection or search,
-    // newest first, at the top — and its Back handlers stay off, so Back on Home is Home's.
+    // build). Hidden, it preserves filters, search, sort, and scroll position while keeping its
+    // Back handlers off and Private locked.
     isVisible: Boolean = true,
     // Held by MainScreen, so the place it was scrolled to survives the screen being rebuilt
     // (it isn't kept between visits while something's downloading).
     listState: LazyListState = rememberLazyListState(),
     gridState: LazyGridState = rememberLazyGridState(),
+    libraryState: LibraryScreenState = remember { LibraryScreenState() },
 ) {
     // Library's own topic icon in its header — same role Icons.Outlined.SettingsApplications
     // plays in the Settings root header (see SettingsScreen.kt's SettingsRootScreen).
@@ -138,15 +157,15 @@ fun DownloadsHistoryScreen(
     // close up (every other change instant). See DeletedFiles.leaving.
     val leavingIds by DeletedFiles.leaving.collectAsState()
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
-    var favoritesOnly by remember { mutableStateOf(false) }
-    var showDeletedOnly by remember { mutableStateOf(false) }
-    var showDuplicatesOnly by remember { mutableStateOf(false) }
-    var audioOnly by remember { mutableStateOf(false) }
+    var favoritesOnly by libraryState.favoritesOnly
+    var showDeletedOnly by libraryState.showDeletedOnly
+    var showDuplicatesOnly by libraryState.showDuplicatesOnly
+    var audioOnly by libraryState.audioOnly
     LaunchedEffect(Unit) { com.comfort.app.data.LibraryCollections.ensureLoaded(context) }
     val libraryCollections by com.comfort.app.data.LibraryCollections.collections.collectAsStateWithLifecycle()
-    var activeCollectionId by remember { mutableStateOf<String?>(null) }
+    var activeCollectionId by libraryState.activeCollectionId
     var collectionsBrowserOpen by remember { mutableStateOf(false) }
-    var selectedSites by remember { mutableStateOf<List<String>>(emptyList()) }
+    var selectedSites by libraryState.selectedSites
     var siteFilterSheetOpen by remember { mutableStateOf(false) }
     var assignCollectionIds by remember { mutableStateOf<Set<String>?>(null) }
     var assignPlaylistIds by remember { mutableStateOf<Set<String>?>(null) }
@@ -189,14 +208,14 @@ fun DownloadsHistoryScreen(
         filterReveal.animateTo(0f, tween(260, easing = LinearOutSlowInEasing))
     }
     val duplicateAttempts by viewModel.duplicateAttemptsFlow.collectAsStateWithLifecycle()
-    var searchQuery by remember { mutableStateOf("") }
+    var searchQuery by libraryState.searchQuery
     // Toggles the header's title row into the search field, same crossfade-in-place behavior as
     // the Settings root header's own search icon (see SettingsScreen.kt's SettingsRootScreen) — this
     // replaces the old always-visible PillSearchBar that used to sit permanently below the title.
-    var searchExpanded by remember { mutableStateOf(false) }
+    var searchExpanded by libraryState.searchExpanded
     LaunchedEffect(openSearchSignal) { if (openSearchSignal > 0) searchExpanded = true }
-    var sortOption by remember { mutableStateOf(LibrarySort.DATE_NEWEST) }
-    var fileTypePicks by remember { mutableStateOf<List<LibraryFileType>>(emptyList()) }
+    var sortOption by libraryState.sortOption
+    var fileTypePicks by libraryState.fileTypePicks
     // Coordinates the non-focusable sort popup's outside touch so first-contact scrolling stays
     // untouched while library cards suppress tap/press highlights and accidental opens.
     val sortTouchGuard = remember { SortMenuTouchGuard() }
@@ -244,7 +263,7 @@ fun DownloadsHistoryScreen(
     // the top of the newest-first list, so without this, coming back from Queue silently leaves
     // you scrolled wherever you were before, with the new item off-screen above.
     val scrollTopScope = rememberCoroutineScope()
-    val recyclerState = rememberLibraryRecyclerState()
+    val recyclerState = libraryState.recyclerState
     var activeMenuItem by remember { mutableStateOf<Pair<DownloadEntity, IntOffset>?>(null) }
     var renameItem by remember { mutableStateOf<DownloadEntity?>(null) }
     // Only when the Queue actually closes, not each time this screen is built (it ran then too,
@@ -478,21 +497,13 @@ fun DownloadsHistoryScreen(
         if (isVisible) {
             viewModel.scanForDeletedMedia()
         } else {
-            // Back to the top only when the list itself is about to change (a filter, search or
-            // sort put back); otherwise the next visit picks up where this one was scrolled to.
-            val listChanges = favoritesOnly || showDeletedOnly || showDuplicatesOnly || audioOnly || privateOnly ||
-                activeCollectionId != null || selectedSites.isNotEmpty() || searchQuery.isNotEmpty() || sortOption != LibrarySort.DATE_NEWEST
+            // Preserve filters, search, sort, and scroll position across tab switches; only clear
+            // transient UI chrome and lock Private for privacy.
             exitSelection()
-            favoritesOnly = false; showDeletedOnly = false; showDuplicatesOnly = false; audioOnly = false
-            activeCollectionId = null
-            selectedSites = emptyList()
-            if (privateOnly) setPrivateOnly(false)
-            searchQuery = ""
-            searchExpanded = false
-            sortOption = LibrarySort.DATE_NEWEST
-            fileTypePicks = emptyList()
+            if (searchExpanded && searchQuery.isEmpty()) searchExpanded = false
             sortTouchGuard.updateMenuExpanded(false)
-            if (listChanges) {
+            if (privateOnly) {
+                setPrivateOnly(false)
                 recyclerState.scrollToTop(smooth = false)
                 gridState.scrollToItem(0)
             }
