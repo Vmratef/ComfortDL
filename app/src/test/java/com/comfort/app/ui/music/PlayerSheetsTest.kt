@@ -1,5 +1,7 @@
 package com.comfort.app.ui.music
 
+import com.comfort.app.theme.SheetDragController
+import com.comfort.app.theme.shouldDismissSheet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,41 +13,45 @@ class PlayerSheetsTest {
 
     @Test
     fun zeroOrNegativeOffsetNeverDismisses() {
-        assertFalse(shouldDismissPlayerSheet(offsetPx = 0f, velocityPxPerSec = 4000f, sheetHeightPx = 1500f, density = density))
-        assertFalse(shouldDismissPlayerSheet(offsetPx = -10f, velocityPxPerSec = 4000f, sheetHeightPx = 1500f, density = density))
+        assertFalse(shouldDismissSheet(offsetPx = 0f, velocityPxPerSec = 5000f, sheetHeightPx = 1500f, density = density))
+        assertFalse(shouldDismissSheet(offsetPx = -10f, velocityPxPerSec = 5000f, sheetHeightPx = 1500f, density = density))
     }
 
     @Test
-    fun pullingPastDistanceThresholdDismissesTallAndShortSheets() {
-        // Tall sheet (500dp = 1500px): threshold is 112dp = 336px
-        assertFalse(shouldDismissPlayerSheet(offsetPx = 300f, velocityPxPerSec = 0f, sheetHeightPx = 1500f, density = density))
-        assertTrue(shouldDismissPlayerSheet(offsetPx = 340f, velocityPxPerSec = 0f, sheetHeightPx = 1500f, density = density))
+    fun pullingPastUnifiedDistanceThresholdDismissesTallAndShortSheets() {
+        // Tall sheet (500dp = 1500px): threshold is 136dp = 408px
+        assertFalse(shouldDismissSheet(offsetPx = 390f, velocityPxPerSec = 0f, sheetHeightPx = 1500f, density = density))
+        assertTrue(shouldDismissSheet(offsetPx = 415f, velocityPxPerSec = 0f, sheetHeightPx = 1500f, density = density))
 
-        // Short sheet (200dp = 600px): threshold is 32% = 192px (easier than 112dp)
-        assertFalse(shouldDismissPlayerSheet(offsetPx = 180f, velocityPxPerSec = 0f, sheetHeightPx = 600f, density = density))
-        assertTrue(shouldDismissPlayerSheet(offsetPx = 195f, velocityPxPerSec = 0f, sheetHeightPx = 600f, density = density))
+        // Short sheet (200dp = 600px): threshold is 38% = 228px
+        assertFalse(shouldDismissSheet(offsetPx = 215f, velocityPxPerSec = 0f, sheetHeightPx = 600f, density = density))
+        assertTrue(shouldDismissSheet(offsetPx = 235f, velocityPxPerSec = 0f, sheetHeightPx = 600f, density = density))
     }
 
     @Test
-    fun crispDownwardFlingDismissesPastMinTravel() {
-        // Fast downward flick (800dp/s = 2400px/s) after 40dp (120px) dismisses smoothly
-        assertTrue(shouldDismissPlayerSheet(offsetPx = 120f, velocityPxPerSec = 2400f, sheetHeightPx = 1500f, density = density))
-        // Micro-twitch under 32dp (96px) does not dismiss accidentally
-        assertFalse(shouldDismissPlayerSheet(offsetPx = 60f, velocityPxPerSec = 3000f, sheetHeightPx = 1500f, density = density))
+    fun firmDownwardFlingDismissesOnlyPastMinTravelAndVelocity() {
+        // Below old Music speed (800dp/s = 2400px/s) or under 56dp (168px): springs back
+        assertFalse(shouldDismissSheet(offsetPx = 180f, velocityPxPerSec = 2400f, sheetHeightPx = 1500f, density = density))
+        assertFalse(shouldDismissSheet(offsetPx = 120f, velocityPxPerSec = 3900f, sheetHeightPx = 1500f, density = density))
+
+        // Deliberate downward flick (1200dp/s = 3600px/s) past 56dp (168px): dismisses
+        assertTrue(shouldDismissSheet(offsetPx = 180f, velocityPxPerSec = 3600f, sheetHeightPx = 1500f, density = density))
     }
 
     @Test
     fun upwardFlickCancelsDismissalEvenPastDistanceThreshold() {
-        // Pulled past 112dp, then user changed mind and flicked back up (-500dp/s = -1500px/s)
-        assertFalse(shouldDismissPlayerSheet(offsetPx = 450f, velocityPxPerSec = -1500f, sheetHeightPx = 1500f, density = density))
+        // Pulled past 136dp, then user changed mind and flicked back up (-500dp/s = -1500px/s)
+        assertFalse(shouldDismissSheet(offsetPx = 500f, velocityPxPerSec = -1500f, sheetHeightPx = 1500f, density = density))
     }
 
     @Test
-    fun sheetDragControllerTracksSynchronouslyAndClampsAtZero() {
+    fun sheetDragControllerTracksSynchronouslySnapAndClampsAtZero() {
         val controller = SheetDragController()
         controller.dragBy(45f)
         controller.dragBy(30f)
         assertEquals(75f, controller.offset, 1e-4f)
+        controller.snapTo(20f)
+        assertEquals(20f, controller.offset, 1e-4f)
         controller.dragBy(-120f)
         assertEquals(0f, controller.offset, 1e-4f)
         assertFalse(controller.dismissing)

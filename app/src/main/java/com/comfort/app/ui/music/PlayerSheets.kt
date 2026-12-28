@@ -1,17 +1,14 @@
 package com.comfort.app.ui.music
 
+import com.comfort.app.theme.SheetDragController
 import com.comfort.app.theme.fillBelow
+import com.comfort.app.theme.shouldDismissSheet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -40,7 +37,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,226 +63,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
-
-// Physics & thresholds for dragging a player sheet down to dismiss.
-private const val SHEET_DISMISS_MAX_DP = 112f
-private const val SHEET_DISMISS_HEIGHT_FRACTION = 0.32f
-private const val SHEET_FLING_VELOCITY_DP_PER_SEC = 650f
-private const val SHEET_FLING_MIN_DRAG_DP = 32f
-private const val SHEET_CANCEL_UP_VELOCITY_DP_PER_SEC = -400f
-private const val SHEET_RETURN_STIFFNESS = 420f
-private const val SHEET_DISMISS_STIFFNESS = 380f
-
-/**
- * Decides whether releasing a dragged player sheet should glide it off-screen to dismiss or
- * spring it smoothly back open.
- *
- * - A deliberate downward pull past `min(112dp, 32% of sheet height)` dismisses (unless the user
- *   reversed and flicked back upward).
- * - A crisp downward flick (`>= 650 dp/s`) after at least `32dp` of travel also dismisses, so
- *   swiping down feels responsive while tiny accidental slips still spring back.
- */
-internal fun shouldDismissPlayerSheet(
-    offsetPx: Float,
-    velocityPxPerSec: Float,
-    sheetHeightPx: Float,
-    density: Float,
-): Boolean {
-    if (offsetPx <= 0f) return false
-    val cancelUpVelocity = SHEET_CANCEL_UP_VELOCITY_DP_PER_SEC * density
-    if (velocityPxPerSec <= cancelUpVelocity) return false
-    val maxDistPx = SHEET_DISMISS_MAX_DP * density
-    val distanceThreshold = if (sheetHeightPx > 0f) {
-        minOf(maxDistPx, sheetHeightPx * SHEET_DISMISS_HEIGHT_FRACTION)
-    } else {
-        maxDistPx
-    }
-    val flingVelocity = SHEET_FLING_VELOCITY_DP_PER_SEC * density
-    val minFlingDistance = SHEET_FLING_MIN_DRAG_DP * density
-    return offsetPx >= distanceThreshold || (velocityPxPerSec >= flingVelocity && offsetPx >= minFlingDistance)
-}
-
-/**
- * Synchronous 1:1 drag tracker + smooth velocity-carrying spring controller for one player sheet.
- * Updates [offset] directly on the main thread during drags (no per-frame coroutine launches) so
- * pointer tracking never drops deltas or lags behind the finger.
- */
-@Stable
-internal class SheetDragController(initialOffset: Float = 0f) {
-    /** Current vertical offset in px (`>= 0f` while dragging/dismissing; may briefly dip slightly
-     * negative only during the initial bounce-open spring). Read only in draw/layout lambdas. */
-    var offset by mutableFloatStateOf(initialOffset)
-        private set
-
-    /** True while gliding off-screen after a drag-dismiss release (blocks accidental clicks). */
-    var dismissing by mutableStateOf(false)
-        private set
-
-    private var animJob: Job? = null
-
-    val isAnimating: Boolean
-        get() = animJob?.isActive == true
-
-    private class ExitReached : CancellationException()
-
-    fun cancelAnimation() {
-        animJob?.cancel()
-        animJob = null
-        dismissing = false
-    }
-
-    /** Moves the sheet synchronously by [deltaPx] along the vertical axis. */
-    fun dragBy(deltaPx: Float) {
-        if (animJob != null) cancelAnimation()
-        offset = (offset + deltaPx).coerceAtLeast(0f)
-    }
-
-    /** Runs the bounce-open spring when a sheet is pushed on top of another sheet. */
-    fun animatePushOpen(scope: CoroutineScope, spec: AnimationSpec<Float>) {
-        cancelAnimation()
-        var job: Job? = null
-        job = scope.launch(start = CoroutineStart.LAZY) {
-            animate(initialValue = offset, targetValue = 0f, animationSpec = spec) { value, _ ->
-                if (animJob === job) offset = value
-            }
-            if (animJob === job) {
-                offset = 0f
-                animJob = null
-            }
-        }
-        animJob = job
-        job.start()
-    }
-
-    /** Springs the sheet smoothly back to rest (`0f`) with clamped upward velocity (no bounce). */
-    fun animateToOpen(scope: CoroutineScope, initialVelocity: Float = 0f) {
-        cancelAnimation()
-        val start = offset.coerceAtLeast(0f)
-        if (start < 0.5f) {
-            offset = 0f
-            return
-        }
-        // Clamp upward velocity for critically damped return so it never overshoots above 0.
-        val maxUpwardSpeed = sqrt(SHEET_RETURN_STIFFNESS) * start
-        val clampedVelocity = initialVelocity.coerceAtLeast(-maxUpwardSpeed)
-        var job: Job? = null
-        job = scope.launch(start = CoroutineStart.LAZY) {
-            animate(
-                initialValue = start,
-                targetValue = 0f,
-                initialVelocity = clampedVelocity,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = SHEET_RETURN_STIFFNESS,
-                    visibilityThreshold = 0.5f,
-                ),
-            ) { value, _ ->
-                if (animJob === job) offset = value.coerceAtLeast(0f)
-            }
-            if (animJob === job) {
-                offset = 0f
-                animJob = null
-            }
-        }
-        animJob = job
-        job.start()
-    }
-
-    /**
-     * Glides the sheet smoothly from its current [offset] right off the bottom edge ([targetHeightPx]),
-     * carrying the finger's release [initialVelocity] with zero stop/hitch. Aiming slightly past
-     * [targetHeightPx] by [extraPx] avoids an asymptotic slowdown at the bottom pixel and finishes
-     * immediately once the sheet clears the screen.
-     */
-    fun animateDismiss(
-        scope: CoroutineScope,
-        targetHeightPx: Float,
-        initialVelocity: Float,
-        extraPx: Float,
-        onFinished: () -> Unit,
-    ) {
-        cancelAnimation()
-        dismissing = true
-        val exitHeight = targetHeightPx.coerceAtLeast(1f)
-        val start = offset.coerceAtLeast(0f)
-        if (start >= exitHeight) {
-            offset = exitHeight
-            onFinished()
-            return
-        }
-        val springTarget = exitHeight + extraPx.coerceAtLeast(1f)
-        val carryVelocity = initialVelocity.coerceAtLeast(0f)
-        var job: Job? = null
-        job = scope.launch(start = CoroutineStart.LAZY) {
-            try {
-                animate(
-                    initialValue = start,
-                    targetValue = springTarget,
-                    initialVelocity = carryVelocity,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = SHEET_DISMISS_STIFFNESS,
-                        visibilityThreshold = 1f,
-                    ),
-                ) { value, _ ->
-                    if (animJob !== job) throw CancellationException()
-                    if (value >= exitHeight) {
-                        offset = exitHeight
-                        throw ExitReached()
-                    }
-                    offset = value
-                }
-            } catch (_: ExitReached) {
-                // Reached bottom edge cleanly.
-            }
-            if (animJob === job) {
-                offset = exitHeight
-                animJob = null
-                onFinished()
-            }
-        }
-        animJob = job
-        job.start()
-    }
-
-    /** Slides a sub-sheet out to its actual height when dismissed via Back or scrim tap. */
-    fun animatePopOut(
-        scope: CoroutineScope,
-        targetHeightPx: Float,
-        fastOut: Boolean,
-        onFinished: () -> Unit,
-    ) {
-        cancelAnimation()
-        dismissing = true
-        val exitHeight = targetHeightPx.coerceAtLeast(1f)
-        var job: Job? = null
-        job = scope.launch(start = CoroutineStart.LAZY) {
-            animate(
-                initialValue = offset,
-                targetValue = exitHeight,
-                animationSpec = tween(
-                    durationMillis = 220,
-                    easing = if (fastOut) FastOutLinearInEasing else FastOutSlowInEasing,
-                ),
-            ) { value, _ ->
-                if (animJob === job) offset = value
-            }
-            if (animJob === job) {
-                offset = exitHeight
-                animJob = null
-                onFinished()
-            }
-        }
-        animJob = job
-        job.start()
-    }
-}
 
 /**
  * The player's sheets (its ⋮ menu, Music settings, Sleep timer, Speed and pitch, Song properties),
@@ -422,8 +200,8 @@ private fun SheetLayer(host: PlayerSheetHost) {
         var leaving by remember { mutableStateOf<PlayerSheetHost.Entry?>(null) }
         var lastTop by remember { mutableStateOf<PlayerSheetHost.Entry?>(null) }
         // One opened from another (Settings from the menu): it slides up over it, from below.
-        val pushed = top != null && lastTop != null && top !== lastTop && lastTop in host.entries
-        if (pushed) dragOf(top, from = fullPx)
+        val pushedEntry = top?.takeIf { lastTop != null && it !== lastTop && lastTop in host.entries }
+        if (pushedEntry != null) dragOf(pushedEntry, from = fullPx)
         // Closed onto the one under it: drawn going from this very frame (unless already glided
         // completely off-screen by drag dismissal).
         val popped = lastTop?.takeIf {
@@ -433,8 +211,8 @@ private fun SheetLayer(host: PlayerSheetHost) {
         // A sheet opened over another comes up with every sheet's bounce too (sheetOpenSpec).
         val pushSpec = com.comfort.app.theme.sheetOpenSpec<Float>()
         SideEffect {
-            if (pushed) {
-                dragOf(top).animatePushOpen(layerScope, pushSpec)
+            if (pushedEntry != null) {
+                dragOf(pushedEntry).animatePushOpen(layerScope, pushSpec)
             }
             val was = lastTop
             if (was != null && top != null && top !== was && was !in host.entries) {
@@ -482,7 +260,7 @@ private fun SheetLayer(host: PlayerSheetHost) {
             val exitOvershootPx = with(density) { 64.dp.toPx() }
             fun releaseSheet(velocityPx: Float) {
                 val sheetHeight = heights[entry]?.toFloat()?.takeIf { it > 0f } ?: fullPx
-                if (shouldDismissPlayerSheet(drag.offset, velocityPx, sheetHeight, density.density)) {
+                if (shouldDismissSheet(drag.offset, velocityPx, sheetHeight, density.density)) {
                     drag.animateDismiss(
                         scope = layerScope,
                         targetHeightPx = sheetHeight,

@@ -399,16 +399,18 @@ fun DownloadPreviewSheet(
     // fixable without forking that internal fling behavior; not worth doing for this app.
     val density = LocalDensity.current
     // Material's fling closes the sheet at ~125dp/s however short the drag (see above), so a small
-    // scroll that reached the sheet closed it. The close is refused unless the sheet has been pulled
-    // at least this far down from where it sits open: it springs back instead.
-    val minDismissDragPx = with(density) { com.comfort.app.theme.SheetDismissDragThreshold.toPx() }
+    // scroll that reached the sheet closed it. confirmValueChange applies the app-wide
+    // shouldDismissSheet policy instead.
     val sheetStateRef = remember { arrayOfNulls<SheetState>(1) }
     var expandedOffsetPx by remember { androidx.compose.runtime.mutableFloatStateOf(Float.NaN) }
     val sheetState = remember {
         SheetState(
             skipPartiallyExpanded = true,
-            positionalThreshold = { minDismissDragPx },
-            velocityThreshold = { with(density) { 10_000.dp.toPx() } },
+            positionalThreshold = {
+                val h = sheetStateRef[0]?.let { com.comfort.app.theme.SheetVelocityTracker.lastHeight(it) } ?: 0f
+                com.comfort.app.theme.sheetDismissDistancePx(h, density.density)
+            },
+            velocityThreshold = { with(density) { com.comfort.app.theme.SheetDismissFlingVelocity.toPx() } },
             initialValue = SheetValue.Expanded,
             // A swipe-to-hide drag normally commits straight to Hidden. With an overlay panel
             // open, reject that commit and back out to MAIN instead — the sheet snaps back to
@@ -423,12 +425,18 @@ fun DownloadPreviewSheet(
                     }
                     false
                 } else if (target == SheetValue.Hidden) {
-                    // A drag must go far enough to close it; Back (and the scrim) ask with the
-                    // sheet where it sits, not dragged at all, and close it. The distance rule
-                    // alone also refused those: Back did nothing (reported).
-                    val offset = sheetStateRef[0]?.let { runCatching { it.requireOffset() }.getOrNull() }
+                    // Use the unified drag/flick dismiss rule shared across all popups; Back and
+                    // the scrim ask with the sheet where it sits (not dragged at all) and close it.
+                    val s = sheetStateRef[0]
+                    val offset = s?.let { runCatching { it.requireOffset() }.getOrNull() }
                     val dragged = if (offset == null || expandedOffsetPx.isNaN()) null else offset - expandedOffsetPx
-                    dragged == null || dragged < 1f || dragged >= minDismissDragPx
+                    if (dragged == null || dragged < 1f) true
+                    else com.comfort.app.theme.shouldDismissSheet(
+                        offsetPx = dragged,
+                        velocityPxPerSec = s?.let { com.comfort.app.theme.SheetVelocityTracker.lastVelocity(it) } ?: 0f,
+                        sheetHeightPx = s?.let { com.comfort.app.theme.SheetVelocityTracker.lastHeight(it) } ?: 0f,
+                        density = density.density,
+                    )
                 } else {
                     true
                 }

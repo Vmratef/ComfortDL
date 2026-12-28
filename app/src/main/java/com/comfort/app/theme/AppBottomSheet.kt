@@ -40,14 +40,9 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.delay
 
-/** How far a bottom sheet must be dragged down before letting go closes it (matches the music
- * player's ⋮ sheet: fast flicks under this distance always spring back). */
-val SheetDismissDragThreshold: Dp = 160.dp
-
 /**
  * Shared sturdy state for every bottom sheet in the app (default for [AppBottomSheet]):
- * a drag must pull the sheet at least [minDismissDrag] below its resting open position to close
- * it — shorter drags and fast flicks spring right back, matching the music player's ⋮ sheet.
+ * uses the unified [shouldDismissSheet] distance and flick thresholds shared across all popups.
  * Back presses and tapping outside still dismiss immediately.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,23 +52,33 @@ fun rememberAppBottomSheetState(
     resetKey: Any? = Unit,
 ): SheetState {
     val density = LocalDensity.current
-    val minDismissDragPx = with(density) { minDismissDrag.toPx() }
     val stateRef = remember { arrayOfNulls<SheetState>(1) }
     val expandedOffset = remember { mutableFloatStateOf(Float.NaN) }
     val state = remember {
         SheetState(
             skipPartiallyExpanded = true,
-            positionalThreshold = { with(density) { minDismissDrag.toPx() } },
-            velocityThreshold = { with(density) { 10_000.dp.toPx() } },
+            positionalThreshold = {
+                val h = stateRef[0]?.let { SheetVelocityTracker.lastHeight(it) } ?: 0f
+                sheetDismissDistancePx(h, density.density, minDismissDrag.value)
+            },
+            velocityThreshold = { with(density) { SheetDismissFlingVelocity.toPx() } },
             initialValue = SheetValue.Hidden,
             confirmValueChange = { target ->
                 if (target != SheetValue.Hidden) true
                 else {
                     // Back and the scrim ask with the sheet where it sits (not dragged): those close.
-                    val offset = stateRef[0]?.let { runCatching { it.requireOffset() }.getOrNull() }
+                    val s = stateRef[0]
+                    val offset = s?.let { runCatching { it.requireOffset() }.getOrNull() }
                     val open = expandedOffset.floatValue
                     val dragged = if (offset == null || open.isNaN()) null else offset - open
-                    dragged == null || dragged < 1f || dragged >= minDismissDragPx
+                    if (dragged == null || dragged < 1f) true
+                    else shouldDismissSheet(
+                        offsetPx = dragged,
+                        velocityPxPerSec = s?.let { SheetVelocityTracker.lastVelocity(it) } ?: 0f,
+                        sheetHeightPx = s?.let { SheetVelocityTracker.lastHeight(it) } ?: 0f,
+                        density = density.density,
+                        maxDragDp = minDismissDrag.value,
+                    )
                 }
             },
             skipHiddenState = false,
@@ -158,6 +163,7 @@ private fun SheetInteractiveImeHost(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .trackSheetDismissMetrics(sheetState)
             .nestedScroll(imeDrag.nestedScrollConnection)
             .interactiveImeDrag(imeDrag),
     ) {
