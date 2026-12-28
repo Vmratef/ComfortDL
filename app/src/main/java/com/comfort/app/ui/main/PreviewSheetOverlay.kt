@@ -3,23 +3,34 @@
 // The preview sheet's overlay host: the sub-screens (commands, trim, templates) shown over the sheet.
 package com.comfort.app.ui.main
 
+import com.comfort.app.theme.SheetDragController
 import com.comfort.app.theme.fillBelow
+import com.comfort.app.theme.shouldDismissSheet
 import com.comfort.app.theme.AppBottomSheet
 import com.comfort.app.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animate
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -137,52 +148,69 @@ internal fun PreviewSheetOverlayHost(
         )
     }
 
-    // Live drag offset for the overlay panel's own handle — follows the finger while dragging
-    // down (like the outer sheet's own handle does), snapped back to 0 whenever the overlay opens
-    // fresh for a different screen.
-    var dragOffsetPx by remember { mutableStateOf(0f) }
+    // Smooth 1:1 drag controller for the overlay panel — follows the finger synchronously and
+    // carries release velocity on dismiss or springs smoothly back open.
+    val drag = remember { SheetDragController() }
     val dragScope = rememberCoroutineScope()
-    LaunchedEffect(overlayOpen) { if (overlayOpen) dragOffsetPx = 0f }
+    val dragDismissed = remember { BooleanArray(1) }
+    var overlayHeightPx by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(overlayOpen) {
+        if (overlayOpen) {
+            dragDismissed[0] = false
+            drag.snapTo(0f)
+        }
+    }
 
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    // Shared across all bottom sheets: must be pulled this far down to close (fast flicks spring back).
-    val thresholdPx = remember(density) { with(density) { com.comfort.app.theme.SheetDismissDragThreshold.toPx() } }
-    val nestedScrollConnection = remember(scope, onRevertOverlay, thresholdPx) {
-        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
-            override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
-                if (available.y < 0 && dragOffsetPx > 0) {
-                    val old = dragOffsetPx
-                    dragOffsetPx = (dragOffsetPx + available.y).coerceAtLeast(0f)
-                    return androidx.compose.ui.geometry.Offset(0f, available.y - (dragOffsetPx - old))
-                }
-                return androidx.compose.ui.geometry.Offset.Zero
+    val density = LocalDensity.current
+    val exitOvershootPx = remember(density) { with(density) { 64.dp.toPx() } }
+    fun releaseOverlay(velocityPx: Float) {
+        if (drag.dismissing) return
+        val h = overlayHeightPx.takeIf { it > 0f } ?: with(density) { 520.dp.toPx() }
+        if (shouldDismissSheet(drag.offset, velocityPx, h, density.density)) {
+            drag.animateDismiss(
+                scope = dragScope,
+                targetHeightPx = h,
+                initialVelocity = velocityPx,
+                extraPx = exitOvershootPx,
+            ) {
+                dragDismissed[0] = true
+                onRevertOverlay()
+            }
+        } else {
+            drag.animateToOpen(scope = dragScope, initialVelocity = velocityPx)
+        }
+    }
+    val nestedScrollConnection = remember(density, onRevertOverlay) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y >= 0f || drag.offset <= 0f) return Offset.Zero
+                val used = maxOf(available.y, -drag.offset)
+                drag.dragBy(used)
+                return Offset(0f, used)
             }
             override fun onPostScroll(
-                consumed: androidx.compose.ui.geometry.Offset,
-                available: androidx.compose.ui.geometry.Offset,
-                source: androidx.compose.ui.input.nestedscroll.NestedScrollSource
-            ): androidx.compose.ui.geometry.Offset {
-                if (available.y > 0) {
-                    dragOffsetPx += available.y
-                    return androidx.compose.ui.geometry.Offset(0f, available.y)
-                }
-                return androidx.compose.ui.geometry.Offset.Zero
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                drag.dragBy(available.y)
+                return Offset(0f, available.y)
             }
-            override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
-                if (dragOffsetPx > 0f) {
-                    if (dragOffsetPx >= thresholdPx) {
-                        onRevertOverlay()
-                    } else {
-                        scope.launch {
-                            androidx.compose.animation.core.animate(dragOffsetPx, 0f) { value, _ -> dragOffsetPx = value }
-                        }
-                    }
-                    return available
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (drag.offset <= 0f) return Velocity.Zero
+                releaseOverlay(available.y)
+                return available
+            }
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (drag.offset > 0f && !drag.isAnimating) {
+                    releaseOverlay(0f)
                 }
-                return androidx.compose.ui.unit.Velocity.Zero
+                return Velocity.Zero
             }
         }
     }
+    val dragState = rememberDraggableState { d -> drag.dragBy(d) }
 
     // What Download adds — the Commands screen shows the command for this same value, so the
     // preview can't differ from the download.
@@ -303,24 +331,48 @@ internal fun PreviewSheetOverlayHost(
             },
         )
 
-        // Scrim: dims MAIN behind the overlay panel and, tapped, backs out of the overlay the
-        // same way Cancel on each sub-screen does (discarding whatever that sub-screen hadn't
-        // committed yet) rather than closing the whole sheet.
+        // Scrim: dims MAIN behind the overlay panel (fading 1:1 as the panel is dragged down) and
+        // consumes both taps and drags on Initial pass so dragging the dimmed backdrop never pulls
+        // the outer ModalBottomSheet underneath.
         AnimatedVisibility(
             visible = overlayOpen,
             enter = fadeIn(tween(300)),
             // Closing quicker than opening, and speeding up as it goes: Back is a clear "away".
-            exit = fadeOut(tween(200, easing = androidx.compose.animation.core.FastOutLinearInEasing)),
+            exit = if (dragDismissed[0]) ExitTransition.None else fadeOut(tween(200, easing = androidx.compose.animation.core.FastOutLinearInEasing)),
             modifier = Modifier.matchParentSize(),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.32f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { onRevertOverlay() },
+                    .drawBehind {
+                        val factor = if (overlayHeightPx > 0f) {
+                            (1f - drag.offset / overlayHeightPx).coerceIn(0f, 1f)
+                        } else {
+                            1f
+                        }
+                        val alpha = 0.32f * factor
+                        if (alpha > 0f) drawRect(Color.Black.copy(alpha = alpha))
+                    }
+                    .pointerInput(onRevertOverlay) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            down.consume()
+                            val slop = viewConfiguration.touchSlop
+                            var moved = false
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                event.changes.forEach { it.consume() }
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    if (!moved) onRevertOverlay()
+                                    break
+                                }
+                                if ((change.position - down.position).getDistance() > slop) {
+                                    moved = true
+                                }
+                            }
+                        }
+                    },
             )
         }
 
@@ -343,14 +395,19 @@ internal fun PreviewSheetOverlayHost(
             visible = overlayOpen,
             // Opening with the bounce every sheet opens with (sheetOpenSpec).
             enter = slideInVertically(com.comfort.app.theme.sheetOpenSpec()) { it } + fadeIn(tween(300)),
-            exit = slideOutVertically(tween(200, easing = androidx.compose.animation.core.FastOutLinearInEasing)) { it } +
-                fadeOut(tween(200, easing = androidx.compose.animation.core.FastOutLinearInEasing)),
+            exit = if (dragDismissed[0]) {
+                ExitTransition.None
+            } else {
+                slideOutVertically(tween(200, easing = androidx.compose.animation.core.FastOutLinearInEasing)) { it } +
+                    fadeOut(tween(200, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+            },
             modifier = Modifier.matchParentSize(),
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onSizeChanged { overlayHeightPx = it.height.toFloat() }
                     .nestedScroll(nestedScrollConnection)
                     // Predictive back: smaller toward its bottom edge as the swipe goes on.
                     .graphicsLayer {
@@ -359,37 +416,24 @@ internal fun PreviewSheetOverlayHost(
                         scaleY = scaleX
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                     }
-                    // Moves the whole panel down with the finger as dragOffsetPx tracks the drag
-                    // below — this is what actually makes the drag look like it's moving the
-                    // sheet, rather than just quietly counting distance toward a threshold.
-                    .offset { IntOffset(0, dragOffsetPx.roundToInt()) }
+                    // Moves the whole panel down with the finger synchronously.
+                    .offset { IntOffset(0, drag.offset.roundToInt()) }
                     .fillBelow(MaterialTheme.colorScheme.surfaceContainerLow)
-                    // A drag anywhere on the panel — not just the handle — needs to be caught here
-                    // and not just on the handle: reproduced live, dragging down from elsewhere on
-                    // the panel fell straight through to the outer ModalBottomSheet's own
-                    // swipe-to-dismiss beneath it, same bug as the handle-only version of this fix.
-                    // Being on the Surface (an ancestor of the panel's own verticalScroll content)
-                    // means an inner scrollable still gets first claim on the drag while it has
-                    // room to scroll — this only takes over once a scroll is already at its bound
-                    // (or there's no scrollable under the finger at all), which is also normal
-                    // "drag past the top to dismiss" behavior for a sheet like this.
-                    .pointerInput(onRevertOverlay) {
-                        detectVerticalDragGestures(
-                            onVerticalDrag = { change, dragAmount ->
-                                change.consume()
-                                dragOffsetPx = (dragOffsetPx + dragAmount).coerceAtLeast(0f)
-                            },
-                            onDragEnd = {
-                                if (dragOffsetPx > thresholdPx) {
-                                    onRevertOverlay()
-                                } else {
-                                    dragScope.launch {
-                                        animate(dragOffsetPx, 0f) { value, _ -> dragOffsetPx = value }
-                                    }
-                                }
-                            },
-                        )
-                    },
+                    .pointerInput(drag) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (drag.dismissing) event.changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                    .draggable(
+                        orientation = Orientation.Vertical,
+                        enabled = !drag.dismissing,
+                        state = dragState,
+                        onDragStarted = { drag.cancelAnimation() },
+                        onDragStopped = { velocity -> releaseOverlay(velocity) },
+                    ),
                 shape = com.comfort.app.theme.SheetTopShape,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 tonalElevation = 0.dp,

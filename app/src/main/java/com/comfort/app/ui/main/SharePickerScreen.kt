@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -19,6 +20,11 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -42,6 +48,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -49,11 +60,18 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.comfort.app.theme.SheetDragController
+import com.comfort.app.theme.fillBelow
+import com.comfort.app.theme.shouldDismissSheet
+import kotlin.math.roundToInt
 import coil.compose.AsyncImage
 import kotlin.math.ceil
 import kotlinx.coroutines.launch
@@ -1184,32 +1202,136 @@ fun SharePickerScreen(
 
     // Overlay panel for Extra commands and Filename templates (reusing DownloadPreviewSheet's sub-screens).
     val subOpen = subScreen != null
+    val subDrag = remember { SheetDragController() }
+    val subDragDismissed = remember { BooleanArray(1) }
+    var subHeightPx by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(subOpen) {
+        if (subOpen) {
+            subDragDismissed[0] = false
+            subDrag.snapTo(0f)
+        }
+    }
+    val subDensity = LocalDensity.current
+    val subExitOvershootPx = remember(subDensity) { with(subDensity) { 64.dp.toPx() } }
+    fun releaseSubOverlay(velocityPx: Float) {
+        if (subDrag.dismissing) return
+        val h = subHeightPx.takeIf { it > 0f } ?: with(subDensity) { 460.dp.toPx() }
+        if (shouldDismissSheet(subDrag.offset, velocityPx, h, subDensity.density)) {
+            subDrag.animateDismiss(
+                scope = scope,
+                targetHeightPx = h,
+                initialVelocity = velocityPx,
+                extraPx = subExitOvershootPx,
+            ) {
+                subDragDismissed[0] = true
+                revertSubScreen()
+            }
+        } else {
+            subDrag.animateToOpen(scope = scope, initialVelocity = velocityPx)
+        }
+    }
+    val subNestedScroll = remember(subDensity) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y >= 0f || subDrag.offset <= 0f) return Offset.Zero
+                val used = maxOf(available.y, -subDrag.offset)
+                subDrag.dragBy(used)
+                return Offset(0f, used)
+            }
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                subDrag.dragBy(available.y)
+                return Offset(0f, available.y)
+            }
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (subDrag.offset <= 0f) return Velocity.Zero
+                releaseSubOverlay(available.y)
+                return available
+            }
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (subDrag.offset > 0f && !subDrag.isAnimating) {
+                    releaseSubOverlay(0f)
+                }
+                return Velocity.Zero
+            }
+        }
+    }
+    val subDragState = rememberDraggableState { d -> subDrag.dragBy(d) }
     AnimatedVisibility(
         visible = subOpen,
         enter = fadeIn(tween(240)),
-        exit = fadeOut(tween(180)),
+        exit = if (subDragDismissed[0]) ExitTransition.None else fadeOut(tween(180)),
         modifier = Modifier.matchParentSize(),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.35f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = ::revertSubScreen,
-                ),
+                .drawBehind {
+                    val factor = if (subHeightPx > 0f) {
+                        (1f - subDrag.offset / subHeightPx).coerceIn(0f, 1f)
+                    } else {
+                        1f
+                    }
+                    val alpha = 0.35f * factor
+                    if (alpha > 0f) drawRect(Color.Black.copy(alpha = alpha))
+                }
+                // Consume both taps and drags on the dimmed backdrop so dragging never pulls the
+                // outer SharePicker sheet underneath.
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        down.consume()
+                        val slop = viewConfiguration.touchSlop
+                        var moved = false
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            event.changes.forEach { it.consume() }
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                if (!moved) revertSubScreen()
+                                break
+                            }
+                            if ((change.position - down.position).getDistance() > slop) {
+                                moved = true
+                            }
+                        }
+                    }
+                },
         )
     }
     AnimatedVisibility(
         visible = subOpen,
         enter = slideInVertically(com.comfort.app.theme.sheetOpenSpec()) { it } + fadeIn(tween(240)),
-        exit = slideOutVertically(tween(180)) { it } + fadeOut(tween(160)),
+        exit = if (subDragDismissed[0]) {
+            ExitTransition.None
+        } else {
+            slideOutVertically(tween(180)) { it } + fadeOut(tween(160))
+        },
         modifier = Modifier.matchParentSize(),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { subHeightPx = it.height.toFloat() }
+                    .nestedScroll(subNestedScroll)
+                    .offset { IntOffset(0, subDrag.offset.roundToInt()) }
+                    .fillBelow(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .pointerInput(subDrag) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (subDrag.dismissing) event.changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                    .draggable(
+                        orientation = Orientation.Vertical,
+                        enabled = !subDrag.dismissing,
+                        state = subDragState,
+                        onDragStarted = { subDrag.cancelAnimation() },
+                        onDragStopped = { velocity -> releaseSubOverlay(velocity) },
+                    ),
                 shape = com.comfort.app.theme.SheetTopShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 0.dp,

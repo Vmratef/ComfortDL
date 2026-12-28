@@ -1,6 +1,8 @@
 package com.comfort.app
 
+import com.comfort.app.theme.SheetDragController
 import com.comfort.app.theme.fillBelow
+import com.comfort.app.theme.shouldDismissSheet
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.collectAsState
@@ -23,6 +25,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
@@ -55,17 +58,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import kotlin.math.roundToInt
 import com.comfort.app.data.GalleryDlPreferences
 import com.comfort.app.data.ShareMode
@@ -433,10 +448,28 @@ private fun ShareChoiceSheet(title: String, start: ShareChoice, end: ShareChoice
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     val backOffset = rememberSheetBackOffset(visible) { visible = false }
+    val drag = remember { SheetDragController() }
+    val dragScope = rememberCoroutineScope()
+    val dragDismissed = remember { BooleanArray(1) }
+    var sheetHeightPx by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val exitOvershootPx = remember(density) { with(density) { 64.dp.toPx() } }
     LaunchedEffect(visible) {
-        if (!visible) {
+        if (!visible && !dragDismissed[0]) {
             delay(SHEET_EXIT_MS.toLong())
             onDismiss()
+        }
+    }
+    fun releaseSheet(velocityPx: Float) {
+        if (drag.dismissing) return
+        val h = sheetHeightPx.takeIf { it > 0f } ?: with(density) { 240.dp.toPx() }
+        if (shouldDismissSheet(drag.offset, velocityPx, h, density.density)) {
+            drag.animateDismiss(dragScope, h, velocityPx, exitOvershootPx) {
+                dragDismissed[0] = true
+                onDismiss()
+            }
+        } else {
+            drag.animateToOpen(dragScope, velocityPx)
         }
     }
 
@@ -449,11 +482,29 @@ private fun ShareChoiceSheet(title: String, start: ShareChoice, end: ShareChoice
         AnimatedVisibility(
             visible = visible,
             enter = slideInVertically(com.comfort.app.theme.sheetOpenSpec(), initialOffsetY = { it }),
-            exit = slideOutVertically(SHEET_EXIT, targetOffsetY = { it }),
-            modifier = Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, backOffset.value.roundToInt()) },
+            exit = if (dragDismissed[0]) ExitTransition.None else slideOutVertically(SHEET_EXIT, targetOffsetY = { it }),
+            modifier = Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, (drag.offset + backOffset.value).roundToInt()) },
         ) {
             Surface(
-                modifier = Modifier.fillMaxWidth().fillBelow(MaterialTheme.colorScheme.surface),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { sheetHeightPx = it.height.toFloat() }
+                    .fillBelow(MaterialTheme.colorScheme.surface)
+                    .pointerInput(drag) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (drag.dismissing) event.changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                    .draggable(
+                        orientation = Orientation.Vertical,
+                        enabled = !drag.dismissing,
+                        state = rememberDraggableState { drag.dragBy(it) },
+                        onDragStarted = { drag.cancelAnimation() },
+                        onDragStopped = { velocity -> releaseSheet(velocity) },
+                    ),
                 shape = com.comfort.app.theme.SheetTopShape,
                 color = MaterialTheme.colorScheme.surface,
             ) {
@@ -591,10 +642,28 @@ private fun LoadingSheet(onDismiss: () -> Unit, isDuplicate: Boolean, onDownload
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     val backOffset = rememberSheetBackOffset(visible) { visible = false }
+    val drag = remember { SheetDragController() }
+    val dragScope = rememberCoroutineScope()
+    val dragDismissed = remember { BooleanArray(1) }
+    var sheetHeightPx by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val exitOvershootPx = remember(density) { with(density) { 64.dp.toPx() } }
     LaunchedEffect(visible) {
-        if (!visible) {
+        if (!visible && !dragDismissed[0]) {
             delay(SHEET_EXIT_MS.toLong())
             onDismiss()
+        }
+    }
+    fun releaseSheet(velocityPx: Float) {
+        if (drag.dismissing) return
+        val h = sheetHeightPx.takeIf { it > 0f } ?: with(density) { 280.dp.toPx() }
+        if (shouldDismissSheet(drag.offset, velocityPx, h, density.density)) {
+            drag.animateDismiss(dragScope, h, velocityPx, exitOvershootPx) {
+                dragDismissed[0] = true
+                onDismiss()
+            }
+        } else {
+            drag.animateToOpen(dragScope, velocityPx)
         }
     }
 
@@ -604,31 +673,32 @@ private fun LoadingSheet(onDismiss: () -> Unit, isDuplicate: Boolean, onDownload
                 .fillMaxSize()
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { visible = false }
         )
-        var dragOffsetPx by remember { mutableStateOf(0f) }
         AnimatedVisibility(
             visible = visible,
             enter = slideInVertically(com.comfort.app.theme.sheetOpenSpec(), initialOffsetY = { it }),
-            exit = slideOutVertically(SHEET_EXIT, targetOffsetY = { it }),
-            modifier = Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, (dragOffsetPx + backOffset.value).roundToInt()) },
+            exit = if (dragDismissed[0]) ExitTransition.None else slideOutVertically(SHEET_EXIT, targetOffsetY = { it }),
+            modifier = Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, (drag.offset + backOffset.value).roundToInt()) },
         ) {
             Surface(
-                modifier = Modifier.fillMaxWidth().fillBelow(MaterialTheme.colorScheme.surface).pointerInput(Unit) {
-                    detectVerticalDragGestures(
-                        onVerticalDrag = { change, dragAmount ->
-                            change.consume()
-                            dragOffsetPx = (dragOffsetPx + dragAmount).coerceAtLeast(0f)
-                        },
-                        onDragEnd = {
-                            // A third of the sheet's height (it was a fixed 300px, ~110dp: a short
-                            // scroll that reached the sheet closed it).
-                            if (dragOffsetPx > size.height / 3f) {
-                                visible = false
-                            } else {
-                                dragOffsetPx = 0f
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { sheetHeightPx = it.height.toFloat() }
+                    .fillBelow(MaterialTheme.colorScheme.surface)
+                    .pointerInput(drag) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (drag.dismissing) event.changes.forEach { it.consume() }
                             }
                         }
-                    )
-                },
+                    }
+                    .draggable(
+                        orientation = Orientation.Vertical,
+                        enabled = !drag.dismissing,
+                        state = rememberDraggableState { drag.dragBy(it) },
+                        onDragStarted = { drag.cancelAnimation() },
+                        onDragStopped = { velocity -> releaseSheet(velocity) },
+                    ),
                 shape = com.comfort.app.theme.SheetTopShape,
                 color = MaterialTheme.colorScheme.surface,
             ) {
@@ -688,10 +758,11 @@ private fun SharePickerSheet(
     LaunchedEffect(Unit) { visible = true }
     val backOffset = rememberSheetBackOffset(visible) { visible = false }
 
+    val dragDismissed = remember { BooleanArray(1) }
     // Waits for the exit animation to actually play before finishing the Activity, instead of
-    // cutting the sheet away mid-slide.
+    // cutting the sheet away mid-slide (skipped when already glided off-screen by drag).
     LaunchedEffect(visible) {
-        if (!visible) {
+        if (!visible && !dragDismissed[0]) {
             delay(SHEET_EXIT_MS.toLong())
             onFinished()
         }
@@ -711,34 +782,78 @@ private fun SharePickerSheet(
 
         var sheetHeight by remember { mutableStateOf(280.dp) }
         val animatedHeight by animateDpAsState(targetValue = sheetHeight, label = "sheetHeight")
+        var sheetHeightPx by remember { mutableFloatStateOf(0f) }
 
-        val dragOffset = remember { androidx.compose.animation.core.Animatable(0f) }
-        val dragScope = androidx.compose.runtime.rememberCoroutineScope()
-        val dismissThresholdPx = with(androidx.compose.ui.platform.LocalDensity.current) {
-            com.comfort.app.theme.SheetDismissDragThreshold.toPx()
+        val drag = remember { SheetDragController() }
+        val dragScope = rememberCoroutineScope()
+        val density = LocalDensity.current
+        val exitOvershootPx = remember(density) { with(density) { 64.dp.toPx() } }
+        fun releaseSheet(velocityPx: Float) {
+            if (drag.dismissing) return
+            val h = sheetHeightPx.takeIf { it > 0f } ?: with(density) { sheetHeight.toPx() }
+            if (shouldDismissSheet(drag.offset, velocityPx, h, density.density)) {
+                drag.animateDismiss(dragScope, h, velocityPx, exitOvershootPx) {
+                    dragDismissed[0] = true
+                    onFinished()
+                }
+            } else {
+                drag.animateToOpen(dragScope, velocityPx)
+            }
+        }
+        val pullDown = remember(density) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y >= 0f || drag.offset <= 0f) return Offset.Zero
+                    val used = maxOf(available.y, -drag.offset)
+                    drag.dragBy(used)
+                    return Offset(0f, used)
+                }
+                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                    drag.dragBy(available.y)
+                    return Offset(0f, available.y)
+                }
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    if (drag.offset <= 0f) return Velocity.Zero
+                    releaseSheet(available.y)
+                    return available
+                }
+                override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                    if (drag.offset > 0f && !drag.isAnimating) {
+                        releaseSheet(0f)
+                    }
+                    return Velocity.Zero
+                }
+            }
         }
         AnimatedVisibility(
             visible = visible,
             enter = slideInVertically(com.comfort.app.theme.sheetOpenSpec(), initialOffsetY = { it }),
-            exit = slideOutVertically(SHEET_EXIT, targetOffsetY = { it }),
-            modifier = Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, (dragOffset.value + backOffset.value).roundToInt()) },
+            exit = if (dragDismissed[0]) ExitTransition.None else slideOutVertically(SHEET_EXIT, targetOffsetY = { it }),
+            modifier = Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, (drag.offset + backOffset.value).roundToInt()) },
         ) {
             Surface(
-                modifier = Modifier.fillMaxWidth().height(animatedHeight).fillBelow(MaterialTheme.colorScheme.surface).pointerInput(Unit) {
-                    detectVerticalDragGestures(
-                        onVerticalDrag = { change, dragAmount ->
-                            change.consume()
-                            dragScope.launch { dragOffset.snapTo((dragOffset.value + dragAmount).coerceAtLeast(0f)) }
-                        },
-                        onDragEnd = {
-                            if (dragOffset.value >= dismissThresholdPx) {
-                                visible = false
-                            } else {
-                                dragScope.launch { dragOffset.animateTo(0f) }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(animatedHeight)
+                    .onSizeChanged { sheetHeightPx = it.height.toFloat() }
+                    .fillBelow(MaterialTheme.colorScheme.surface)
+                    .pointerInput(drag) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (drag.dismissing) event.changes.forEach { it.consume() }
                             }
                         }
+                    }
+                    .draggable(
+                        orientation = Orientation.Vertical,
+                        enabled = !drag.dismissing,
+                        state = rememberDraggableState { drag.dragBy(it) },
+                        onDragStarted = { drag.cancelAnimation() },
+                        onDragStopped = { velocity -> releaseSheet(velocity) },
                     )
-                },
+                    .nestedScroll(pullDown),
                 shape = com.comfort.app.theme.SheetTopShape,
                 color = MaterialTheme.colorScheme.surface,
             ) {
