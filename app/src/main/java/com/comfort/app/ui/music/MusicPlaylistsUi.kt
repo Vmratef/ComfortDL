@@ -1078,28 +1078,47 @@ private fun CreatePlaylistDialog(
     onCreate: (String) -> Unit,
 ) {
     var name by remember(initialName) { mutableStateOf(initialName) }
-    AlertDialog(
-        shape = com.comfort.app.theme.DialogShape,
+    SoftPopupDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
+        horizontalPadding = 48.dp,
+        maxWidth = 300.dp,
+    ) { close ->
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge.copy(fontFamily = HeaderFontFamily),
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(14.dp))
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 placeholder = { Text(stringResource(R.string.playlist_new_hint)) },
                 singleLine = true,
-                shape = MaterialTheme.shapes.medium,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = { if (name.isNotBlank()) close { onCreate(name) } },
+                ),
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
-        },
-        confirmButton = {
-            TextButton(
-                enabled = name.isNotBlank(),
-                onClick = { onCreate(name) },
-            ) { Text(confirmLabel) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = { close(onDismiss) }) {
+                    Text(stringResource(R.string.action_cancel), fontFamily = HeaderFontFamily)
+                }
+                Button(
+                    enabled = name.isNotBlank(),
+                    onClick = { close { onCreate(name) } },
+                    shape = RoundedCornerShape(20.dp),
+                ) {
+                    Text(confirmLabel, fontFamily = HeaderFontFamily)
+                }
+            }
+        }
+    }
 }
