@@ -883,7 +883,7 @@ internal suspend fun DownloadWorker.runDownloadEngines(
     // only the stall check applies: measuring its folder would count its ffmpeg merge
     // output as download speed.
     kotlinx.coroutines.coroutineScope {
-        if (listingAlongside) {
+        if (listingAlongside && browserExtracted == null) {
             alongsideListing.set(async {
                 val listed = withTimeoutOrNull(LISTING_CAP_MS) { GalleryDlListing.listItems(applicationContext, run.url) }
                     ?.items.orEmpty()
