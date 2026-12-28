@@ -1,9 +1,9 @@
 package com.comfort.app.util
 
 import android.content.Context
-import com.comfort.app.data.GalleryDlPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -16,8 +16,7 @@ import java.net.URL
  * login paths and avatar filter.
  *
  * Hosted in the public ComfortDL repo so Instagram CDN and timing changes can be fixed by editing a
- * single JSON file without shipping a new APK. Strictly gated behind
- * [GalleryDlPreferences.hasDevFeatures] so public release builds never fetch it.
+ * single JSON file without shipping a new APK.
  *
  * Data only, never code: the page-reading JavaScript stays in the app. That script runs in the
  * browser signed in to the user's Instagram, so a fetched one (unsigned) would have let anyone
@@ -40,6 +39,7 @@ object InstagramExtractorConfig {
      * connection allows, as a blocking read can't be cut short by a coroutine timeout. */
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
     private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val refreshLock = kotlinx.coroutines.sync.Mutex()
 
     data class Config(
         val version: Int = 1,
@@ -105,63 +105,67 @@ object InstagramExtractorConfig {
     }
 
     /**
-     * Fetches the latest remote config from [SOURCE_URL] using ETag caching. No-op in release
-     * builds, and skipped when [force] is false and checked within [REFRESH_INTERVAL_MS] (failed
-     * within [RETRY_AFTER_FAILURE_MS]), or Reset kept the built-in one. [force] (Update) clears that.
+     * Fetches the latest remote config from [SOURCE_URL] using ETag caching. Skipped when [force]
+     * is false and checked within [REFRESH_INTERVAL_MS] (failed within [RETRY_AFTER_FAILURE_MS]),
+     * or Reset kept the built-in one. [force] (Update) bypasses the time throttle and unpins Reset,
+     * while still sending ETag when a remote config is already cached so unchanged configs report
+     * [UpdateResult.UpToDate].
      */
     suspend fun ensureFresh(context: Context, force: Boolean = false): UpdateResult = withContext(Dispatchers.IO) {
-        val meta = readMeta(context)
-        val now = System.currentTimeMillis()
-        if (!force && (
-                meta.pinnedBuiltIn ||
-                    (meta.lastCheckedMs > 0L && now - meta.lastCheckedMs < REFRESH_INTERVAL_MS) ||
-                    (meta.failedAtMs > 0L && now - meta.failedAtMs < RETRY_AFTER_FAILURE_MS)
-                )
-        ) {
-            return@withContext UpdateResult.UpToDate(current(context).version)
-        }
-        fun failed(message: String): UpdateResult {
-            writeMeta(context, meta.copy(failedAtMs = now))
-            return UpdateResult.Failed(message)
-        }
-        runCatching {
-            val conn = (URL(SOURCE_URL).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 10_000
-                readTimeout = 12_000
-                instanceFollowRedirects = true
-                setRequestProperty("Accept", "application/json")
-                if (!force && meta.etag.isNotBlank() && cacheFile(context).isFile) {
-                    setRequestProperty("If-None-Match", meta.etag)
-                }
+        refreshLock.withLock {
+            val meta = readMeta(context)
+            val now = System.currentTimeMillis()
+            if (!force && (
+                    meta.pinnedBuiltIn ||
+                        (meta.lastCheckedMs > 0L && now - meta.lastCheckedMs < REFRESH_INTERVAL_MS) ||
+                        (meta.failedAtMs > 0L && now - meta.failedAtMs < RETRY_AFTER_FAILURE_MS)
+                    )
+            ) {
+                return@withLock UpdateResult.UpToDate(current(context).version)
             }
-            try {
-                val code = conn.responseCode
-                if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
-                    writeMeta(context, Meta(etag = meta.etag, lastCheckedMs = now))
-                    return@withContext UpdateResult.UpToDate(current(context).version)
-                }
-                if (code !in 200..299) {
-                    return@withContext failed("HTTP $code")
-                }
-                val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val parsed = parseConfig(body, isRemote = true)
-                    ?: return@withContext failed("Invalid config JSON")
-                val tmp = File(context.filesDir, "$CACHE_FILE.tmp")
-                tmp.writeText(body, Charsets.UTF_8)
-                val target = cacheFile(context)
-                if (!tmp.renameTo(target)) {
-                    target.writeText(body, Charsets.UTF_8)
-                    tmp.delete()
-                }
-                val newEtag = conn.getHeaderField("ETag")?.trim().orEmpty()
-                writeMeta(context, Meta(etag = newEtag, lastCheckedMs = now))
-                cached = parsed
-                UpdateResult.Updated(parsed.version)
-            } finally {
-                conn.disconnect()
+            fun failed(message: String): UpdateResult {
+                writeMeta(context, meta.copy(failedAtMs = now))
+                return UpdateResult.Failed(message)
             }
-        }.getOrElse { err ->
-            failed(err.message ?: err.javaClass.simpleName)
+            runCatching {
+                val conn = (URL(SOURCE_URL).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10_000
+                    readTimeout = 12_000
+                    instanceFollowRedirects = true
+                    setRequestProperty("Accept", "application/json")
+                    if (!meta.pinnedBuiltIn && meta.etag.isNotBlank() && cacheFile(context).isFile) {
+                        setRequestProperty("If-None-Match", meta.etag)
+                    }
+                }
+                try {
+                    val code = conn.responseCode
+                    if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                        writeMeta(context, Meta(etag = meta.etag, lastCheckedMs = now))
+                        return@withLock UpdateResult.UpToDate(current(context).version)
+                    }
+                    if (code !in 200..299) {
+                        return@withLock failed("HTTP $code")
+                    }
+                    val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val parsed = parseConfig(body, isRemote = true)
+                        ?: return@withLock failed("Invalid config JSON")
+                    val tmp = File(context.filesDir, "$CACHE_FILE.tmp")
+                    tmp.writeText(body, Charsets.UTF_8)
+                    val target = cacheFile(context)
+                    if (!tmp.renameTo(target)) {
+                        target.writeText(body, Charsets.UTF_8)
+                        tmp.delete()
+                    }
+                    val newEtag = conn.getHeaderField("ETag")?.trim().orEmpty()
+                    writeMeta(context, Meta(etag = newEtag, lastCheckedMs = now))
+                    cached = parsed
+                    UpdateResult.Updated(parsed.version)
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrElse { err ->
+                failed(err.message ?: err.javaClass.simpleName)
+            }
         }
     }
 
