@@ -262,7 +262,6 @@ fun MainScreen(
         quickSwipes = true,
         onSettled = { selectedTab = tabOrder[it] },
     )
-    val swipeNeighborTab = pageSwipe.neighbor?.let { tabOrder.getOrNull(it) }
     val swipeLandingTab = pageSwipe.landing?.let { tabOrder.getOrNull(it) }
     val latestSplashDone by rememberUpdatedState(splashDone)
     suspend fun awaitIdleForPrewarm() {
@@ -629,16 +628,15 @@ fun MainScreen(
         // reveals, so it trails/fades in as one layer (see predictiveBackBehind).
         Box(modifier = Modifier.fillMaxSize().predictiveBackBehind(queueBack, active = showQueueScreen).pageSwipeArea(pageSwipe)) {
         CompositionLocalProvider(LocalPageSwipe provides pageSwipe) {
+        val homeInSwipe = pageSwipe.involves(0)
+        val homeHiddenForTabSwitch = !homeInSwipe && (outgoingTab != null || backTab != null)
         Box(
-            modifier = Modifier.fillMaxSize().then(
-                when {
-                    // A swipe to or from Home: beside the other page, following the finger.
-                    pageSwipe.involves(0) -> Modifier.pageSwipeLayer(pageSwipe, 0, currentPos)
-                    // Between two tabs Home stays hidden; the outgoing tab is the page behind instead.
-                    outgoingTab != null || backTab != null -> Modifier.graphicsLayer { alpha = 0f }
-                    else -> Modifier.predictiveBackBehind(tabBack, active = selectedTab != 0)
+            modifier = Modifier.fillMaxSize()
+                .graphicsLayer {
+                    alpha = if (homeHiddenForTabSwitch) 0f else 1f
+                    translationX = if (homeInSwipe) (0 - pageSwipe.drawPosition(currentPos)) * size.width * pageSwipe.dir else 0f
                 }
-            )
+                .predictiveBackBehind(tabBack, active = !homeInSwipe && !homeHiddenForTabSwitch && selectedTab != 0)
         ) {
             // Remembered, so Home doesn't see new lambdas on every MainScreen recomposition.
             val onConfigureUrl = remember(router) { { url: String -> router.open(url) } }
@@ -672,8 +670,7 @@ fun MainScreen(
                 1.takeIf { shouldKeepLibrary },
                 QUEUE_TAB.takeIf { shouldKeepQueue },
                 preparingTab,
-                swipeNeighborTab?.takeIf { it != 0 },
-            )
+            ) + pageSwipe.involvedPages.mapNotNull { tabOrder.getOrNull(it)?.takeIf { tab -> tab != 0 } }
         ).distinct()
         val pageColor = MaterialTheme.colorScheme.background
         for (tab in keptTabs) key(tab) {
@@ -713,7 +710,7 @@ fun MainScreen(
                         .zIndex(if (hidden) -1f else 0f)
                         .graphicsLayer {
                             alpha = if (hidden) 0f else 1f
-                            translationX = if (inSwipe) (pos - currentPos + pageSwipe.offset) * size.width * pageSwipe.dir else 0f
+                            translationX = if (inSwipe) (pos - pageSwipe.drawPosition(currentPos)) * size.width * pageSwipe.dir else 0f
                         }
                         .pointerInput(hidden) {
                             if (!hidden) return@pointerInput

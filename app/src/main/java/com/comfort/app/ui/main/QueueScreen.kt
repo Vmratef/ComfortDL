@@ -489,14 +489,27 @@ fun QueueScreen(
         val headerFrom = remember { floatArrayOf(0f, 0f, 0f) } // collapse fraction, hidden px, 1 = ease
         // As last composed: collapse fraction shown, and how far a swipe had gone toward the next.
         val headerShown = remember { floatArrayOf(0f, 0f) }
-        fun swipeToward(): Float = if (filterSwipe.neighbor != null) kotlin.math.abs(filterSwipe.offset).coerceIn(0f, 1f) else 0f
+        fun swipeToward(): Float {
+            if (!filterSwipe.isActive) return 0f
+            val cur = filters.indexOf(selectedFilter).coerceAtLeast(0)
+            return kotlin.math.abs(filterSwipe.drawPosition(cur) - cur).coerceIn(0f, 1f)
+        }
         val collapseRangePx = with(density) { 120.dp.toPx() }
         fun collapseOf(state: androidx.compose.foundation.lazy.LazyListState): Float =
             if (state.firstVisibleItemIndex > 0) 1f else (state.firstVisibleItemScrollOffset / collapseRangePx).coerceIn(0f, 1f)
         fun shownCollapse(): Float {
-            val toward = swipeToward()
-            val incoming = filterSwipe.neighbor?.let { filters.getOrNull(it) }?.let { collapseOf(listStateFor(it)) } ?: 0f
-            val own = headerState.collapseFraction + (incoming - headerState.collapseFraction) * toward
+            val own = if (filterSwipe.isActive && filters.isNotEmpty()) {
+                val cur = filters.indexOf(selectedFilter).coerceAtLeast(0)
+                val pos = filterSwipe.drawPosition(cur).coerceIn(0f, filters.lastIndex.toFloat())
+                val lo = kotlin.math.floor(pos).toInt().coerceIn(0, filters.lastIndex)
+                val hi = kotlin.math.ceil(pos).toInt().coerceIn(0, filters.lastIndex)
+                val frac = pos - lo
+                val loCollapse = collapseOf(listStateFor(filters[lo]))
+                val hiCollapse = collapseOf(listStateFor(filters[hi]))
+                loCollapse + (hiCollapse - loCollapse) * frac
+            } else {
+                headerState.collapseFraction
+            }
             return own + (headerFrom[0] - own) * headerCarry.floatValue
         }
         fun shownHiddenPx(): Float {
@@ -762,7 +775,8 @@ fun QueueScreen(
             // read as 0 across the stall, so a quick flick snapped back.
             val shownFilters = (
                 listOf(selectedFilter) +
-                    listOfNotNull(filters.getOrNull(currentIndex - 1), filters.getOrNull(currentIndex + 1), filterSwipe.neighbor?.let { filters[it] })
+                    listOfNotNull(filters.getOrNull(currentIndex - 1), filters.getOrNull(currentIndex + 1)) +
+                    filterSwipe.involvedPages.mapNotNull { filters.getOrNull(it) }
             ).distinct()
             val outerPageSwipe = LocalPageSwipe.current
             CompositionLocalProvider(
