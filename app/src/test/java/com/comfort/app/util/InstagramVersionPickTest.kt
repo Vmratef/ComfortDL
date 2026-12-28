@@ -29,6 +29,8 @@ class InstagramVersionPickTest {
 
     @Test fun lowestTakesTheSmallest() = assertEquals("u480", pick(VideoQuality.LOWEST))
 
+    @Test fun audioOnlyTakesTheSmallest() = assertEquals("u480", pick(VideoQuality.AUDIO_ONLY))
+
     @Test fun unknownSizesStillPick() {
         val noSizes = listOf(Version("a", 0, 0), Version("b", 640, 0))
         assertEquals("b", BackgroundBrowserExtractor.pickVersion(noSizes, VideoQuality.P720)?.url)

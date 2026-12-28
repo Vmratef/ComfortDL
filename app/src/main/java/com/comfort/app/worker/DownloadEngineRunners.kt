@@ -39,9 +39,21 @@ internal suspend fun DownloadWorker.extractInstagramBrowserMedia(
     DownloadLog.line(applicationContext, downloadId, "Instagram: trying passive background browser extraction")
     val effectiveQuality = entity?.videoQuality?.let { runCatching { com.comfort.app.data.VideoQuality.valueOf(it) }.getOrNull() }
         ?: GalleryDlPreferences.getVideoQuality(applicationContext)
-    // What the preview's browser found a minute ago (GalleryDlListing), else afresh.
-    return (com.comfort.app.util.GalleryDlListing.recentBrowserExtraction(url, effectiveQuality)
-        ?: BackgroundBrowserExtractor.extractInstagram(applicationContext, url, effectiveQuality)).also { got ->
+    val rawExtracted = com.comfort.app.util.GalleryDlListing.recentBrowserExtraction(url, effectiveQuality)
+        ?: BackgroundBrowserExtractor.extractInstagram(applicationContext, url, effectiveQuality)
+    // Audio-only on a DASH video: download the separate audio stream directly instead of feeding
+    // a silent video-only MP4 to yt-dlp's ExtractAudio postprocessor.
+    val resolved = if (
+        rawExtracted != null &&
+        effectiveQuality == com.comfort.app.data.VideoQuality.AUDIO_ONLY &&
+        rawExtracted.carouselSlides.size <= 1 &&
+        !rawExtracted.pairedAudioUrl.isNullOrBlank()
+    ) {
+        rawExtracted.copy(primaryUrl = rawExtracted.pairedAudioUrl, pairedAudioUrl = null)
+    } else {
+        rawExtracted
+    }
+    return resolved.also { got ->
         if (got != null) {
             // Its card's picture while it downloads, as an engine's thumbnail
             // report gives (the first file saved replaces it). A direct file has none.

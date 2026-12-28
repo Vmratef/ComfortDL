@@ -721,7 +721,7 @@ object BackgroundBrowserExtractor {
         val videos = tracks.filter { it.isVideo }
         if (videos.isEmpty()) return null
         val chosenVideo = when {
-            quality == com.comfort.app.data.VideoQuality.LOWEST ->
+            quality == com.comfort.app.data.VideoQuality.LOWEST || quality == com.comfort.app.data.VideoQuality.AUDIO_ONLY ->
                 videos.minWithOrNull(compareBy<DashTrack> { if (it.shortSide > 0) it.shortSide else Int.MAX_VALUE }.thenBy { it.bandwidth })
             quality.resolutionCap() != null -> {
                 val cap = quality.resolutionCap()!!
@@ -1072,13 +1072,14 @@ object BackgroundBrowserExtractor {
     }
 
     /** The version [quality] asks for: by the short side, as yt-dlp's res:N (the largest under
-     * the cap, else the smallest there is), the largest for Best, the smallest for Lowest. */
+     * the cap, else the smallest there is), the largest for Best, the smallest for Lowest/Audio-only. */
     internal fun pickVersion(all: List<Version>, quality: com.comfort.app.data.VideoQuality): Version? {
         if (all.isEmpty()) return null
         val smallest = { all.minByOrNull { if (it.shortSide > 0) it.shortSide else Int.MAX_VALUE } }
         val cap = quality.resolutionCap()
         return when {
-            quality == com.comfort.app.data.VideoQuality.LOWEST -> smallest()
+            quality == com.comfort.app.data.VideoQuality.LOWEST ||
+                quality == com.comfort.app.data.VideoQuality.AUDIO_ONLY -> smallest()
             cap != null -> all.filter { it.shortSide in 1..cap }.maxByOrNull { it.shortSide } ?: smallest()
             else -> all.maxByOrNull { it.shortSide }
         }
