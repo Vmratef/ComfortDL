@@ -227,7 +227,7 @@ object BackgroundBrowserExtractor {
         return null
     }
 
-    private val REELS_FEED_PATH = Regex("""^/(?:[A-Za-z0-9_.]+/)?(reels?|tv)/(?!audio(?:/|$))([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
+    private val REELS_FEED_PATH = Regex("""^/(?:(?!share/)[A-Za-z0-9_.]+/)?(reels?|tv)/(?!audio(?:/|$))([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
 
     /**
      * The post's own page for [link]. "/reels/CODE" opens the scrolling Reels feed on the desktop
@@ -235,7 +235,7 @@ object BackgroundBrowserExtractor {
      * "/reel/CODE" is the post alone. A profile's "/name/reel/CODE" likewise. Others as given (a
      * "/share/..." link has to be followed to find its post).
      */
-    private val POST_CODE_PATH = Regex("""^/(?:[A-Za-z0-9_.]+/)?(?:p/([A-Za-z0-9_-]+)|(?:reels?|tv)/(?!audio(?:/|$))([A-Za-z0-9_-]+))""", RegexOption.IGNORE_CASE)
+    private val POST_CODE_PATH = Regex("""^/(?:(?!share/)[A-Za-z0-9_.]+/)?(?:p/([A-Za-z0-9_-]+)|(?:reels?|tv)/(?!audio(?:/|$))([A-Za-z0-9_-]+))""", RegexOption.IGNORE_CASE)
 
     private fun pathOf(link: String): String =
         runCatching { java.net.URI(link).path }.getOrNull()

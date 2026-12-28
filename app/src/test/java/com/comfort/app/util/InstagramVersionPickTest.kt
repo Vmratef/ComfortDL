@@ -51,15 +51,18 @@ class InstagramVersionPickTest {
 
         assertEquals("https://www.instagram.com/reel/D9xyz789/", BackgroundBrowserExtractor.postPage("https://www.instagram.com/reels/D9xyz789/"))
         assertEquals("https://www.instagram.com/reels/audio/123456789/", BackgroundBrowserExtractor.postPage("https://www.instagram.com/reels/audio/123456789/"))
+        assertEquals("https://www.instagram.com/share/reel/TOKEN123/", BackgroundBrowserExtractor.postPage("https://www.instagram.com/share/reel/TOKEN123/"))
 
         assertTrue(BackgroundBrowserExtractor.isVideoOnlyUrl("https://www.instagram.com/reel/D9xyz789/"))
         assertTrue(BackgroundBrowserExtractor.isVideoOnlyUrl("https://www.instagram.com/tv/D9xyz789/"))
         assertFalse(BackgroundBrowserExtractor.isVideoOnlyUrl("https://www.instagram.com/p/C8abc123/"))
         assertFalse(BackgroundBrowserExtractor.isVideoOnlyUrl("https://www.instagram.com/reels/audio/123456789/"))
+        assertFalse(BackgroundBrowserExtractor.isVideoOnlyUrl("https://www.instagram.com/share/reel/TOKEN123/"))
 
         assertFalse(VideoSiteRouter.isInstagramPost("https://www.instagram.com/reels/audio/123456789/"))
         assertFalse(VideoSiteRouter.isInstagramReel("https://www.instagram.com/reels/audio/123456789/"))
         assertTrue(VideoSiteRouter.isInstagramPost("https://www.instagram.com/reel/D9xyz789/"))
+        assertTrue(VideoSiteRouter.isInstagramPost("https://www.instagram.com/share/reel/TOKEN123/"))
     }
 
     @Test fun highTierDistinguishesLowBitrateFromHighTags() {

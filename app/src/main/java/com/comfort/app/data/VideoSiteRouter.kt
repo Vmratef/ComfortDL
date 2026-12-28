@@ -259,9 +259,9 @@ object VideoSiteRouter {
 
     // A single post/reel/IGTV link, optionally under a username ("instagram.com/<user>/p/<code>").
     // Profiles, stories and highlights aren't matched — those stay on the classic path.
-    private val instagramPostPath = Regex("^/(?:[A-Za-z0-9_.]+/)?(?:p/[A-Za-z0-9_-]+|(?:reel|reels|tv)/(?!audio(?:/|$))[A-Za-z0-9_-]+)", RegexOption.IGNORE_CASE)
+    private val instagramPostPath = Regex("^/(?:(?!share/)[A-Za-z0-9_.]+/)?(?:p/[A-Za-z0-9_-]+|(?:reel|reels|tv)/(?!audio(?:/|$))[A-Za-z0-9_-]+)", RegexOption.IGNORE_CASE)
     private val instagramSharePath = Regex("^/share/(?:(?:reel|reels|p|tv)/)?[A-Za-z0-9_-]+", RegexOption.IGNORE_CASE)
-    private val instagramReelPath = Regex("^/(?:[A-Za-z0-9_.]+/)?(?:reel|reels)/(?!audio(?:/|$))[A-Za-z0-9_-]+", RegexOption.IGNORE_CASE)
+    private val instagramReelPath = Regex("^/(?:(?!share/)[A-Za-z0-9_.]+/)?(?:reel|reels)/(?!audio(?:/|$))[A-Za-z0-9_-]+", RegexOption.IGNORE_CASE)
     private val instagramHighlightPath = Regex("^/stories/highlights/\\d+", RegexOption.IGNORE_CASE)
     private val instagramStoryPath = Regex("^/stories/([A-Za-z0-9_.]+)(?:/\\d+)?/?$", RegexOption.IGNORE_CASE)
     private val instagramProfilePath = Regex("^/([A-Za-z0-9_.]+)(?:/(?:reels|tagged|saved|feed))?/?$", RegexOption.IGNORE_CASE)
