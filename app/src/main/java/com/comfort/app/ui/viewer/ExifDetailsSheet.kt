@@ -479,6 +479,7 @@ fun ExifDetailsSheet(
     modal: Boolean = true,
     animateIn: Boolean = true,
     isCurrent: Boolean = true,
+    dismissRequested: Boolean = false,
 ) {
     if (!isOpen || galleryItem == null) return
     val context = LocalContext.current
@@ -494,6 +495,7 @@ fun ExifDetailsSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         animateIn = animateIn,
         isCurrent = isCurrent,
+        dismissRequested = dismissRequested,
     ) {
         Column(
             Modifier

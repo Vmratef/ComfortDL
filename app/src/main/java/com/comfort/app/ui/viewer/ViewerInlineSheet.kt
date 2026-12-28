@@ -68,6 +68,8 @@ internal fun ViewerSheet(
     animateIn: Boolean = true,
     // The page on screen: only its sheet answers Back (see below).
     isCurrent: Boolean = true,
+    // Set by the viewer when tapping outside or toggling ⓘ so the sheet slides down softly.
+    dismissRequested: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (modal) {
@@ -91,6 +93,14 @@ internal fun ViewerSheet(
     var sheetHeight by remember { mutableFloatStateOf(0f) }
     val exitOvershootPx = with(density) { 64.dp.toPx() }
     val backTravel = with(density) { 56.dp.toPx() }
+    LaunchedEffect(dismissRequested) {
+        if (dismissRequested && !drag.dismissing) {
+            val targetH = sheetHeight.takeIf { it > 0f } ?: 2000f
+            drag.animatePopOut(scope, targetH, fastOut = true) { onDismiss() }
+        } else if (!dismissRequested && drag.dismissing) {
+            drag.animatePushOpen(scope, openSpec)
+        }
+    }
     // Back: follows the gesture down a little (Android 13 and later), then slides away cleanly.
     // Only the page on screen's sheet answers so a neighbouring page never steals Back.
     androidx.activity.compose.PredictiveBackHandler(enabled = isCurrent && !drag.dismissing) { events ->

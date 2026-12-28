@@ -286,7 +286,7 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChang
  * none) — its name, resolution, frame rate, codecs, bitrate, length, size and format. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun VideoDetailsSheet(uri: Uri, onDismiss: () -> Unit, modal: Boolean = true, animateIn: Boolean = true, isCurrent: Boolean = true) {
+internal fun VideoDetailsSheet(uri: Uri, onDismiss: () -> Unit, modal: Boolean = true, animateIn: Boolean = true, isCurrent: Boolean = true, dismissRequested: Boolean = false) {
     val context = LocalContext.current
     val rows by produceState<List<Pair<Int, String>>?>(null, uri) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { videoDetails(context, uri) }
@@ -297,6 +297,7 @@ internal fun VideoDetailsSheet(uri: Uri, onDismiss: () -> Unit, modal: Boolean =
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         animateIn = animateIn,
         isCurrent = isCurrent,
+        dismissRequested = dismissRequested,
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
             Text(

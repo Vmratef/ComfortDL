@@ -547,6 +547,7 @@ fun MediaViewerScreen(
     }
 
     var showInfoCard by remember { mutableStateOf(false) }
+    var infoCardClosing by remember { mutableStateOf(false) }
     // Only the page where the sheet was opened slides up; every item swiped to while it is open
     // renders already fully open without re-running the open animation.
     val infoOpenedOnPage = remember(showInfoCard) {
@@ -600,6 +601,7 @@ fun MediaViewerScreen(
     ) { progress ->
         pinchJob?.cancel()
         showInfoCard = false
+        infoCardClosing = false
         try {
             progress.collect { e -> dismissPose.pinchScale = 1f - BACK_CARD_SHRINK * e.progress }
             pinchJob = coroutineScope.launch { cardAway() }
@@ -946,6 +948,7 @@ fun MediaViewerScreen(
                                         if (!infoThresholdTicked) {
                                             viewerHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
                                         }
+                                        infoCardClosing = false
                                         showInfoCard = true
                                     }
                                     // Snap back with spring. From above (a swipe up, to the info sheet)
@@ -1123,8 +1126,10 @@ fun MediaViewerScreen(
                                     onScaleChange = { currentScale = it },
                                     onZoomIn = { showUi = false },
                                     onTap = {
-                                        if (showInfoCard || showUi) {
-                                            showInfoCard = false
+                                        if (showInfoCard) {
+                                            infoCardClosing = true
+                                            showUi = false
+                                        } else if (showUi) {
                                             showUi = false
                                         } else {
                                             showControlsByTap()
@@ -1173,8 +1178,10 @@ fun MediaViewerScreen(
                                     onTap = {
                                         activeHighlight = null
                                         highlightOverlayVisible = false
-                                        if (showInfoCard || showUi) {
-                                            showInfoCard = false
+                                        if (showInfoCard) {
+                                            infoCardClosing = true
+                                            showUi = false
+                                        } else if (showUi) {
                                             showUi = false
                                         } else {
                                             showControlsByTap()
@@ -1336,17 +1343,25 @@ fun MediaViewerScreen(
                     val isCurrent = page == pagerState.currentPage
                     val animateIn = remember(infoOpenedOnPage, page) { page == infoOpenedOnPage }
                     if (item.isVideo) {
-                        VideoDetailsSheet(uri = item.uri, onDismiss = { showInfoCard = false }, modal = false, animateIn = animateIn, isCurrent = isCurrent)
+                        VideoDetailsSheet(
+                            uri = item.uri,
+                            onDismiss = { showInfoCard = false; infoCardClosing = false },
+                            modal = false,
+                            animateIn = animateIn,
+                            isCurrent = isCurrent,
+                            dismissRequested = infoCardClosing,
+                        )
                     } else {
                         val pageExif by produceState<DetailedExifData?>(null, item) { value = extractDetailedExif(context, item) }
                         ExifDetailsSheet(
                             isOpen = true,
-                            onDismiss = { showInfoCard = false },
+                            onDismiss = { showInfoCard = false; infoCardClosing = false },
                             galleryItem = item,
                             exifData = pageExif,
                             modal = false,
                             animateIn = animateIn,
                             isCurrent = isCurrent,
+                            dismissRequested = infoCardClosing,
                         )
                     }
                 }
@@ -1444,9 +1459,16 @@ fun MediaViewerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ExpressiveFilledIconButton(
-                        onClick = { showInfoCard = !showInfoCard },
+                        onClick = {
+                            if (showInfoCard && !infoCardClosing) {
+                                infoCardClosing = true
+                            } else {
+                                infoCardClosing = false
+                                showInfoCard = true
+                            }
+                        },
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = if (showInfoCard) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
+                            containerColor = if (showInfoCard && !infoCardClosing) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
                             contentColor = MaterialTheme.colorScheme.onSurface
                         )
                     ) {
