@@ -444,7 +444,9 @@ object GalleryDlListing {
     fun recentBrowserExtraction(url: String, quality: com.comfort.app.data.VideoQuality): BackgroundBrowserExtractor.ExtractedMedia? {
         val hit = browserCache[url]?.takeIf { System.currentTimeMillis() - it.atMs < BROWSER_CACHE_MS } ?: return null
         if (hit.quality == quality) return hit.media
-        if (hit.media.dashManifest.isNotBlank() || !hit.media.isVideo) return hit.media.withQuality(quality)
+        if (hit.media.dashManifest.isNotBlank() || (!hit.media.isVideo && hit.media.carouselSlides.none { it.isVideo })) {
+            return hit.media.withQuality(quality)
+        }
         return null
     }
 
@@ -454,7 +456,9 @@ object GalleryDlListing {
         recentBrowserExtraction(url, quality)?.let { return it }
         val got = runCatching {
             BackgroundBrowserExtractor.extractInstagram(context, url, quality, capMs = BROWSER_LISTING_CAP_MS)
-        }.onFailure { if (it is CancellationException) throw it }.getOrNull() ?: return null
+        }.onFailure {
+            if (it is CancellationException || it is BackgroundBrowserExtractor.PostUnavailable) throw it
+        }.getOrNull() ?: return null
         val ts = System.currentTimeMillis()
         if (browserCache.size >= 32) {
             browserCache.entries.removeIf { ts - it.value.atMs >= BROWSER_CACHE_MS }
@@ -489,7 +493,11 @@ object GalleryDlListing {
     }
 
     private suspend fun listItemsUncached(context: Context, url: String): ListingResult {
-        browserExtraction(context, url)?.let { return browserListing(it) }
+        try {
+            browserExtraction(context, url)?.let { return browserListing(it) }
+        } catch (e: BackgroundBrowserExtractor.PostUnavailable) {
+            return ListingResult(emptyList(), errorMessage = e.message)
+        }
         if (VideoSiteRouter.resolveEngine(context, url) == DownloadEngine.INSTALOADER) {
             val result = listViaInstaloader(context, url)
             // A blocked site: yt-dlp and gallery-dl don't run for it (VideoSiteRouter.isInstaloaderOnly).
@@ -939,14 +947,19 @@ object GalleryDlListing {
             kotlinx.coroutines.withTimeout(SHEET_LISTING_CAP_MS) {
             // An Instagram post: from the app's browser, as its listing (a single video's sheet).
             if (VideoSiteRouter.isInstagramPost(url) && GalleryDlPreferences.isBrowserRouteInstagram(context)) {
-                browserExtraction(context, url)?.let { media ->
-                    if (media.carouselSlides.size <= 1) return@withTimeout PreviewInfo(
-                        title = media.pageTitle.ifBlank { null },
-                        uploader = media.uploader.ifBlank { null },
-                        thumbnail = media.coverUrl,
+                val media = try {
+                    browserExtraction(context, url)
+                } catch (_: BackgroundBrowserExtractor.PostUnavailable) {
+                    return@withTimeout null
+                }
+                media?.let {
+                    if (it.carouselSlides.size <= 1) return@withTimeout PreviewInfo(
+                        title = it.pageTitle.ifBlank { null },
+                        uploader = it.uploader.ifBlank { null },
+                        thumbnail = it.coverUrl,
                         filesizeBytes = null,
-                        durationMs = (media.carouselSlides.singleOrNull()?.durationMs ?: media.durationMs).takeIf { media.isVideo },
-                        streamUrls = listOfNotNull(media.primaryUrl.takeIf { media.isVideo }),
+                        durationMs = (it.carouselSlides.singleOrNull()?.durationMs ?: it.durationMs).takeIf { _ -> it.isVideo },
+                        streamUrls = listOfNotNull(it.primaryUrl.takeIf { _ -> it.isVideo }),
                     )
                     // Several: the browser's own list, as a checklist. Falling through reached yt-dlp,
                     // which takes a /reel/ link for its first video only (a 5-video post previewed as

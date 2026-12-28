@@ -39,9 +39,21 @@ internal suspend fun DownloadWorker.extractInstagramBrowserMedia(
     DownloadLog.line(applicationContext, downloadId, "Instagram: trying passive background browser extraction")
     val effectiveQuality = entity?.videoQuality?.let { runCatching { com.comfort.app.data.VideoQuality.valueOf(it) }.getOrNull() }
         ?: GalleryDlPreferences.getVideoQuality(applicationContext)
-    // What the preview's browser found a minute ago (GalleryDlListing), else afresh.
-    return (com.comfort.app.util.GalleryDlListing.recentBrowserExtraction(url, effectiveQuality)
-        ?: BackgroundBrowserExtractor.extractInstagram(applicationContext, url, effectiveQuality)).also { got ->
+    val rawExtracted = com.comfort.app.util.GalleryDlListing.recentBrowserExtraction(url, effectiveQuality)
+        ?: BackgroundBrowserExtractor.extractInstagram(applicationContext, url, effectiveQuality)
+    // Audio-only on a DASH video: download the separate audio stream directly instead of feeding
+    // a silent video-only MP4 to yt-dlp's ExtractAudio postprocessor.
+    val resolved = if (
+        rawExtracted != null &&
+        effectiveQuality == com.comfort.app.data.VideoQuality.AUDIO_ONLY &&
+        rawExtracted.carouselSlides.size <= 1 &&
+        !rawExtracted.pairedAudioUrl.isNullOrBlank()
+    ) {
+        rawExtracted.copy(primaryUrl = rawExtracted.pairedAudioUrl, pairedAudioUrl = null)
+    } else {
+        rawExtracted
+    }
+    return resolved.also { got ->
         if (got != null) {
             // Its card's picture while it downloads, as an engine's thumbnail
             // report gives (the first file saved replaces it). A direct file has none.
@@ -66,6 +78,7 @@ internal suspend fun applyBrowserExtractedEntity(
     url: String,
     entity: com.comfort.app.data.DownloadEntity?,
     browserExtracted: BackgroundBrowserExtractor.ExtractedMedia?,
+    canUpdateTitle: Boolean = true,
     updateTitle: suspend (String) -> Unit,
 ): com.comfort.app.data.DownloadEntity? {
     if (browserExtracted == null || entity == null) return entity
@@ -83,10 +96,11 @@ internal suspend fun applyBrowserExtractedEntity(
         // cdninstagram.com CDN link, making [{category}] in the filename say "fbcdn".
         append(" --parse-metadata ").append(shellQ("#instagram:#(?P<extractor>.+)"))
         append(" --parse-metadata ").append(shellQ("#Instagram:#(?P<extractor_key>.+)"))
-        val shortcode = android.net.Uri.parse(url).pathSegments.lastOrNull { it.isNotBlank() && it != "reel" && it != "reels" && it != "p" }
-        val cleanTitle = browserExtracted.description.trim()
+        val shortcode = BackgroundBrowserExtractor.postCode(browserExtracted.referer)
+            ?: BackgroundBrowserExtractor.postCode(url)
+        val cleanTitle = browserExtracted.description.replace(Regex("""\s+"""), " ").trim()
             .ifBlank {
-                browserExtracted.pageTitle.trim()
+                browserExtracted.pageTitle.replace(Regex("""\s+"""), " ").trim()
                     .removeSuffix("• Instagram").removeSuffix("| Instagram").trim()
             }
             .ifBlank { if (shortcode != null) "Instagram $shortcode" else "Instagram" }
@@ -102,7 +116,7 @@ internal suspend fun applyBrowserExtractedEntity(
             append(" --parse-metadata ").append(shellQ(metaLit(caption) + ":(?s)#(?P<description>.+)"))
         }
     }
-    if (browserExtracted.pageTitle.isNotBlank()) {
+    if (canUpdateTitle && browserExtracted.pageTitle.isNotBlank()) {
         val extractedTitle = browserExtracted.pageTitle.trim()
             .removeSuffix("• Instagram").removeSuffix("| Instagram").trim()
         if (extractedTitle.isNotBlank()) updateTitle(extractedTitle)
@@ -490,11 +504,12 @@ internal suspend fun DownloadWorker.runInstagramBrowserCarousel(
     // 4") with a slide or two well on their way.
     val uploader = browserExtracted.uploader.ifBlank { "instagram" }
     val rawTitle = browserExtracted.description.ifBlank { browserExtracted.pageTitle }.ifBlank { "Instagram" }
+    val displayTitle = browserExtracted.pageTitle.ifBlank { rawTitle.replace(Regex("""\s+"""), " ").trim().take(120) }
     if (browserExtracted.uploader.isNotBlank()) {
         cb(emit(org.json.JSONObject().put("type", "artist").put("artist", uploader)))
     }
-    if (rawTitle.isNotBlank()) {
-        cb(emit(org.json.JSONObject().put("type", "title").put("title", "$uploader - $rawTitle")))
+    if (displayTitle.isNotBlank()) {
+        cb(emit(org.json.JSONObject().put("type", "title").put("title", "$uploader - $displayTitle")))
     }
     val maxBaseChars = if (GalleryDlPreferences.isTrimFilenames(applicationContext)) 150 else 180
     val safeBase = "$uploader - $rawTitle"
@@ -559,12 +574,14 @@ internal suspend fun DownloadWorker.runInstagramBrowserCarousel(
     // Reported in the post's order, each as soon as those before it are done:
     // the Library numbers a download's files as they're reported, and its
     // card shows the first (in parallel, slide 4 came in first and would
-    // have been the cover).
+    // have been the cover). All reads/writes of saved[], finished[], and
+    // reported are guarded by reportLock so concurrent slide coroutines
+    // never race on array visibility.
     val saved = arrayOfNulls<File>(slides.size)
     val finished = BooleanArray(slides.size)
     var reported = 0
     val reportLock = kotlinx.coroutines.sync.Mutex()
-    suspend fun reportReady() = reportLock.withLock {
+    suspend fun reportReadyLocked() {
         while (reported < slides.size && finished[reported]) {
             saved[reported]?.let { outFile ->
                 slideNums.getOrNull(reported)?.let { run.slideOfFile[outFile.absolutePath] = it }
@@ -640,8 +657,10 @@ internal suspend fun DownloadWorker.runInstagramBrowserCarousel(
                             // On resume, skip slides already saved by an earlier run so
                             // they aren't re-downloaded or temporarily double-counted.
                             if (outFile.name in alreadyDownloaded) {
-                                finished[idx] = true
-                                reportReady()
+                                reportLock.withLock {
+                                    finished[idx] = true
+                                    reportReadyLocked()
+                                }
                                 return@withPermit
                             }
                             var ok = false
@@ -711,29 +730,32 @@ internal suspend fun DownloadWorker.runInstagramBrowserCarousel(
                                 outFile.delete()
                                 if (attempt < 3) kotlinx.coroutines.delay(attempt * 1_000L)
                             }
-                            if (ok) {
-                                run.countAhead.incrementAndGet()
-                                saved[idx] = outFile
-                            } else {
-                                inFlight.addAndGet(-outFile.length().coerceAtLeast(0L))
-                                outFile.delete()
-                                // An error, so the download ends as "N of M couldn't be
-                                // downloaded" (with Download missing), not as all of it.
-                                if (!isStopped) reportLock.withLock {
-                                    cb(emit(org.json.JSONObject().put("type", "error").put("message", "Slide ${idx + 1} of ${slides.size} couldn't be downloaded ($lastWhy)")))
+                            val savedBytes = if (ok) outFile.length() else 0L
+                            reportLock.withLock {
+                                if (ok) {
+                                    run.countAhead.incrementAndGet()
+                                    saved[idx] = outFile
+                                } else {
+                                    inFlight.addAndGet(-outFile.length().coerceAtLeast(0L))
+                                    outFile.delete()
+                                    // An error, so the download ends as "N of M couldn't be
+                                    // downloaded" (with Download missing), not as all of it.
+                                    if (!isStopped) {
+                                        cb(emit(org.json.JSONObject().put("type", "error").put("message", "Slide ${idx + 1} of ${slides.size} couldn't be downloaded ($lastWhy)")))
+                                    }
+                                }
+                                finished[idx] = true
+                                reportReadyLocked()
+                                if (ok) {
+                                    val done = run.savedCount.get() + run.countAhead.get()
+                                    run.dao.setDownloadedItems(run.downloadId, done)
+                                    DownloadNotifications.updateProgress(
+                                        applicationContext, run.downloadId, run.liveTitle.get(), done, run.computeProgressPercent(),
+                                        speedMbs = run.measuredSpeedMbs.get(), expectedBytes = run.expectedBytesRef.get(),
+                                    )
                                 }
                             }
-                            finished[idx] = true
-                            reportReady()
-                            if (ok) reportLock.withLock {
-                                val done = run.savedCount.get() + run.countAhead.get()
-                                run.dao.setDownloadedItems(run.downloadId, done)
-                                DownloadNotifications.updateProgress(
-                                    applicationContext, run.downloadId, run.liveTitle.get(), done, run.computeProgressPercent(),
-                                    speedMbs = run.measuredSpeedMbs.get(), expectedBytes = run.expectedBytesRef.get(),
-                                )
-                            }
-                            DownloadLog.line(applicationContext, run.downloadId, "Instagram: slide ${idx + 1} of ${slides.size} ${if (ok) "saved (${outFile.length() / 1024} KB)" else "not saved"} in ${(android.os.SystemClock.elapsedRealtime() - slideStart) / 1000}s")
+                            DownloadLog.line(applicationContext, run.downloadId, "Instagram: slide ${idx + 1} of ${slides.size} ${if (ok) "saved (${savedBytes / 1024} KB)" else "not saved"} in ${(android.os.SystemClock.elapsedRealtime() - slideStart) / 1000}s")
                         }
                     }
                 }
@@ -861,7 +883,7 @@ internal suspend fun DownloadWorker.runDownloadEngines(
     // only the stall check applies: measuring its folder would count its ffmpeg merge
     // output as download speed.
     kotlinx.coroutines.coroutineScope {
-        if (listingAlongside) {
+        if (listingAlongside && browserExtracted == null) {
             alongsideListing.set(async {
                 val listed = withTimeoutOrNull(LISTING_CAP_MS) { GalleryDlListing.listItems(applicationContext, run.url) }
                     ?.items.orEmpty()
