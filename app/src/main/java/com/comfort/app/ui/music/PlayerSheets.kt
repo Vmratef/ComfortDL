@@ -178,7 +178,7 @@ private fun SheetLayer(host: PlayerSheetHost) {
                 .fillMaxSize()
                 .drawBehind {
                     val dragFactor = if (host.entries.size <= 1) {
-                        val active = shown
+                        val active = host.top ?: shown
                         val h = active?.let { heights[it]?.toFloat() }?.takeIf { it > 0f }
                         val off = active?.let { drags[it]?.offset } ?: 0f
                         if (h != null) (1f - off / h).coerceIn(0f, 1f) else 1f
