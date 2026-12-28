@@ -10,6 +10,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -46,9 +48,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.onSizeChanged
@@ -254,8 +258,8 @@ private fun SheetLayer(host: PlayerSheetHost) {
             for (e in listOfNotNull(below, entry, going)) {
                 androidx.compose.runtime.key(e) {
                     val isTop = e === entry
-                    Box(
-                        if (!isTop) Modifier else Modifier
+                    val sheetModifier = when {
+                        isTop -> Modifier
                             // Its own taps stay on it (not the dim behind).
                             .pointerInput(Unit) { detectTapGestures { } }
                             // Dragged down by any part that doesn't scroll: far enough, it closes.
@@ -266,8 +270,43 @@ private fun SheetLayer(host: PlayerSheetHost) {
                                     if (drag.value >= dismissAfter) entry.onDismiss() else drag.animateTo(0f)
                                 },
                             )
-                            .nestedScroll(pullDown),
-                    ) {
+                            .nestedScroll(pullDown)
+                        e === below -> Modifier
+                            // The dimmed sheet underneath cannot be tapped or dragged while another
+                            // sheet is open on top; tapping any exposed part dismisses the top sheet.
+                            .pointerInput(entry) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                    down.consume()
+                                    val slop = viewConfiguration.touchSlop
+                                    var moved = false
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        event.changes.forEach { it.consume() }
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!change.pressed) {
+                                            if (!moved) entry.onDismiss()
+                                            break
+                                        }
+                                        if ((change.position - down.position).getDistance() > slop) {
+                                            moved = true
+                                        }
+                                    }
+                                }
+                            }
+                            .clearAndSetSemantics {}
+                        else -> Modifier
+                            // A departing sheet sliding away ignores all touches.
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                    }
+                                }
+                            }
+                            .clearAndSetSemantics {}
+                    }
+                    Box(sheetModifier) {
                         SheetSurface(
                             e, maxSheet,
                             when {
