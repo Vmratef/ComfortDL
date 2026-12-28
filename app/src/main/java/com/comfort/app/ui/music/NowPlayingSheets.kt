@@ -3,9 +3,24 @@ package com.comfort.app.ui.music
 // The music player's own sheets: sleep timer, speed and pitch, music settings, a song's properties.
 
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.comfort.app.theme.DialogShape
+import com.comfort.app.ui.icons.outlined.Lyrics
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -260,40 +275,13 @@ internal fun MusicSettingsSheet(lyricLine: Boolean, onLyricLineChange: (Boolean)
             onClick = { choosingProvider = true },
         ) {}
         if (choosingProvider) {
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { choosingProvider = false },
-                title = { Text(stringResource(R.string.default_lyrics_provider)) },
-                text = {
-                    androidx.compose.foundation.layout.Column {
-                        providers.forEach { (key, label) ->
-                            androidx.compose.foundation.layout.Row(
-                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        m.lyricsProvider.set(key)
-                                        choosingProvider = false
-                                    }
-                                    .padding(vertical = 4.dp),
-                            ) {
-                                androidx.compose.material3.RadioButton(selected = key == provider, onClick = null)
-                                androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
-                                androidx.compose.foundation.layout.Column {
-                                    Text(label, style = MaterialTheme.typography.bodyLarge)
-                                    if (key.isEmpty()) {
-                                        Text(
-                                            stringResource(R.string.default_lyrics_provider_automatic_subtitle),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+            DefaultLyricsProviderDialog(
+                selectedKey = provider,
+                onSelect = { key ->
+                    m.lyricsProvider.set(key)
+                    choosingProvider = false
                 },
-                confirmButton = {},
+                onDismiss = { choosingProvider = false },
             )
         }
         SettingRow(stringResource(R.string.lyric_lines), stringResource(R.string.lyric_lines_subtitle), onClick = {
@@ -365,7 +353,190 @@ private fun SettingSwitch(title: String, subtitle: String, setting: com.comfort.
     }
 }
 
-/** What a song's file is: its name and where it's saved, format, length, bitrate, sample rate and
+@Composable
+private fun DefaultLyricsProviderDialog(
+    selectedKey: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val automaticLabel = stringResource(R.string.default_lyrics_provider_automatic)
+    val automaticSubtitle = stringResource(R.string.default_lyrics_provider_automatic_subtitle)
+    val inSongLabel = stringResource(R.string.lyrics_source_in_song)
+    val wordByWord = stringResource(R.string.lyrics_word_by_word)
+    val byLine = stringResource(R.string.lyrics_by_line)
+
+    data class ProviderOption(val key: String, val label: String, val subtitle: String?, val badge: String?)
+    val options = remember(automaticLabel, automaticSubtitle, inSongLabel, wordByWord, byLine) {
+        buildList {
+            add(ProviderOption("", automaticLabel, automaticSubtitle, null))
+            add(ProviderOption(com.comfort.app.music.MusicSettings.LYRICS_IN_SONG, inSongLabel, null, null))
+            com.comfort.app.music.lyrics.LyricsSource.offered.forEach { source ->
+                add(
+                    ProviderOption(
+                        key = source.name,
+                        label = source.label,
+                        subtitle = source.detail,
+                        badge = if (source.wordSynced) wordByWord else byLine,
+                    ),
+                )
+            }
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            shape = DialogShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .fillMaxWidth()
+                .widthIn(max = 400.dp),
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Outlined.Lyrics,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        stringResource(R.string.default_lyrics_provider),
+                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.comfort.app.theme.HeaderFontFamily),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    options.forEach { option ->
+                        val isSelected = option.key == selectedKey
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            },
+                            border = if (isSelected) {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+                            } else null,
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(option.key)
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            option.label,
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontFamily = com.comfort.app.theme.HeaderFontFamily,
+                                            ),
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        option.badge?.let { badge ->
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                badge,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFamily = com.comfort.app.theme.HeaderFontFamily,
+                                                ),
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                            )
+                                        }
+                                    }
+                                    option.subtitle?.let { sub ->
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            sub,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .then(
+                                            if (isSelected) {
+                                                Modifier.background(MaterialTheme.colorScheme.primary)
+                                            } else {
+                                                Modifier.border(
+                                                    width = 1.5.dp,
+                                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                                    shape = CircleShape,
+                                                )
+                                            },
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (isSelected) {
+                                        Icon(
+                                            Icons.Rounded.Check,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text(
+                            stringResource(R.string.action_cancel),
+                            fontFamily = com.comfort.app.theme.HeaderFontFamily,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** What the song's file is: its name and where it's saved, format, length, bitrate, sample rate and
  * size (Auxio's "Song properties"). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
