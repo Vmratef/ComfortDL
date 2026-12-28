@@ -95,7 +95,8 @@ internal suspend fun applyBrowserExtractedEntity(
         // cdninstagram.com CDN link, making [{category}] in the filename say "fbcdn".
         append(" --parse-metadata ").append(shellQ("#instagram:#(?P<extractor>.+)"))
         append(" --parse-metadata ").append(shellQ("#Instagram:#(?P<extractor_key>.+)"))
-        val shortcode = android.net.Uri.parse(url).pathSegments.lastOrNull { it.isNotBlank() && it != "reel" && it != "reels" && it != "p" }
+        val shortcode = BackgroundBrowserExtractor.postCode(browserExtracted.referer)
+            ?: BackgroundBrowserExtractor.postCode(url)
         val cleanTitle = browserExtracted.description.trim()
             .ifBlank {
                 browserExtracted.pageTitle.trim()

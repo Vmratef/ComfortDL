@@ -1,6 +1,7 @@
 package com.comfort.app.util
 
 import com.comfort.app.data.VideoQuality
+import com.comfort.app.data.VideoSiteRouter
 import com.comfort.app.util.BackgroundBrowserExtractor.Version
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,6 +41,26 @@ class InstagramVersionPickTest {
     }
 
     @Test fun noneIsNull() = assertNull(BackgroundBrowserExtractor.pickVersion(emptyList(), VideoQuality.BEST))
+
+    @Test fun postCodeAndVideoOnlyUrls() {
+        assertEquals("C8abc123", BackgroundBrowserExtractor.postCode("https://www.instagram.com/p/C8abc123/c/99999/"))
+        assertEquals("C8abc123", BackgroundBrowserExtractor.postCode("https://www.instagram.com/user.name/p/C8abc123/embed/"))
+        assertEquals("D9xyz789", BackgroundBrowserExtractor.postCode("https://www.instagram.com/reels/D9xyz789/?igsh=1"))
+        assertNull(BackgroundBrowserExtractor.postCode("https://www.instagram.com/share/reel/TOKEN123/"))
+        assertNull(BackgroundBrowserExtractor.postCode("https://www.instagram.com/reels/audio/123456789/"))
+
+        assertEquals("https://www.instagram.com/reel/D9xyz789/", BackgroundBrowserExtractor.postPage("https://www.instagram.com/reels/D9xyz789/"))
+        assertEquals("https://www.instagram.com/reels/audio/123456789/", BackgroundBrowserExtractor.postPage("https://www.instagram.com/reels/audio/123456789/"))
+
+        assertTrue(BackgroundBrowserExtractor.isVideoOnlyUrl("https://www.instagram.com/reel/D9xyz789/"))
+        assertTrue(BackgroundBrowserExtractor.isVideoOnlyUrl("https://www.instagram.com/tv/D9xyz789/"))
+        assertFalse(BackgroundBrowserExtractor.isVideoOnlyUrl("https://www.instagram.com/p/C8abc123/"))
+        assertFalse(BackgroundBrowserExtractor.isVideoOnlyUrl("https://www.instagram.com/reels/audio/123456789/"))
+
+        assertFalse(VideoSiteRouter.isInstagramPost("https://www.instagram.com/reels/audio/123456789/"))
+        assertFalse(VideoSiteRouter.isInstagramReel("https://www.instagram.com/reels/audio/123456789/"))
+        assertTrue(VideoSiteRouter.isInstagramPost("https://www.instagram.com/reel/D9xyz789/"))
+    }
 
     @Test fun highTierDistinguishesLowBitrateFromHighTags() {
         assertFalse(BackgroundBrowserExtractor.isHighTierVideo(efgBitrate = 250_000, rank = 250_000))

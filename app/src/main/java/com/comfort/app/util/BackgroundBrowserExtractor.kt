@@ -227,7 +227,7 @@ object BackgroundBrowserExtractor {
         return null
     }
 
-    private val REELS_FEED_PATH = Regex("""^/(?:[A-Za-z0-9_.]+/)?(reels?|tv)/([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
+    private val REELS_FEED_PATH = Regex("""^/(?:[A-Za-z0-9_.]+/)?(reels?|tv)/(?!audio(?:/|$))([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
 
     /**
      * The post's own page for [link]. "/reels/CODE" opens the scrolling Reels feed on the desktop
@@ -235,18 +235,22 @@ object BackgroundBrowserExtractor {
      * "/reel/CODE" is the post alone. A profile's "/name/reel/CODE" likewise. Others as given (a
      * "/share/..." link has to be followed to find its post).
      */
-    private val POST_CODE_PATH = Regex("""^/(?:[A-Za-z0-9_.]+/)?(?:p|reels?|tv)/([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
+    private val POST_CODE_PATH = Regex("""^/(?:[A-Za-z0-9_.]+/)?(?:p/([A-Za-z0-9_-]+)|(?:reels?|tv)/(?!audio(?:/|$))([A-Za-z0-9_-]+))""", RegexOption.IGNORE_CASE)
+
+    private fun pathOf(link: String): String =
+        runCatching { java.net.URI(link).path }.getOrNull()
+            ?: runCatching { Uri.parse(link).path }.getOrNull().orEmpty()
 
     /** A post's code from its link ("/p/CODE", "/reel/CODE", ...); null for any other page. */
     internal fun postCode(link: String): String? =
-        POST_CODE_PATH.find(runCatching { Uri.parse(link).path }.getOrNull().orEmpty())?.groupValues?.get(1)
+        POST_CODE_PATH.find(pathOf(link))
+            ?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } }
 
     internal fun isVideoOnlyUrl(link: String): Boolean =
-        REELS_FEED_PATH.containsMatchIn(runCatching { Uri.parse(link).path }.getOrNull().orEmpty())
+        REELS_FEED_PATH.containsMatchIn(pathOf(link))
 
     internal fun postPage(link: String): String {
-        val uri = runCatching { Uri.parse(link) }.getOrNull() ?: return link
-        val m = REELS_FEED_PATH.find(uri.path.orEmpty()) ?: return link
+        val m = REELS_FEED_PATH.find(pathOf(link)) ?: return link
         val kind = if (m.groupValues[1].equals("tv", ignoreCase = true)) "tv" else "reel"
         return "https://www.instagram.com/$kind/${m.groupValues[2]}/"
     }
@@ -480,9 +484,7 @@ object BackgroundBrowserExtractor {
             suspend fun currentUrl(): String =
                 withContext(Dispatchers.Main) { runCatching { activeView.url }.getOrNull() } ?: pageUrl
             suspend fun shortcodeNow(url: String): String =
-                runCatching {
-                    Uri.parse(url).pathSegments.lastOrNull { it.isNotBlank() && it != "p" && it != "reel" && it != "reels" && it != "tv" && it != "share" }
-                }.getOrNull().orEmpty()
+                postCode(url) ?: postCode(pageUrl).orEmpty()
 
             // Wait passively (no JS polling) until either the page finishes loading, the player
             // settles, or a stop condition (auth wall / 404) fires. Then run readPageMetadata at
