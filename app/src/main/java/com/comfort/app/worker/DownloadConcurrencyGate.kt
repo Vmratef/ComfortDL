@@ -153,14 +153,11 @@ internal object DownloadConcurrencyGate {
 }
 
 /** [DownloadConcurrencyGate.INSTAGRAM_ACCOUNT_LANE] for an Instagram post that goes through the
- * background browser (with the route on and no engine picked for it) while an account is signed
- * in: in the app's browser (its cookies are the background browser's) or in the cookies saved in
- * Settings (the engines' when it falls back to them). Null otherwise.
- *
- * Intentionally gated behind [GalleryDlPreferences.hasDevFeatures] for developer-only use — public
- * release builds do not enforce this lane even though the browser route is available there. */
+ * background browser (debug and personal side-by-side release builds only, via
+ * [GalleryDlPreferences.hasDevFeatures], with the route on and no engine picked for it) while an
+ * account is signed in: in the app's browser (its cookies are the background browser's) or in the
+ * cookies saved in Settings (the engines' when it falls back to them). Null otherwise. */
 internal fun instagramAccountLane(context: Context, url: String, engineOverride: String?): String? {
-    // Intentional: dev/side-by-side builds only (for the developer's own use).
     if (!GalleryDlPreferences.hasDevFeatures(context)) return null
     if (engineOverride != null || !VideoSiteRouter.isInstagramPost(url)) return null
     if (!GalleryDlPreferences.isBrowserRouteInstagram(context)) return null

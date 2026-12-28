@@ -1519,7 +1519,7 @@ def _literal_metadata(extra_args):
     for i, token in enumerate(tokens[:-1]):
         if token != "--parse-metadata":
             continue
-        m = re.match(r"^#(.*?)(?<!\\):(?:\(\?s\))?#\(\?P<(\w+)>", tokens[i + 1], re.DOTALL)
+        m = re.match(r"^#(.*?)(?<!\\):#\(\?P<(\w+)>", tokens[i + 1])
         if m:
             found[m.group(2)] = m.group(1).replace("\\:", ":").replace("%%", "%")
     return found

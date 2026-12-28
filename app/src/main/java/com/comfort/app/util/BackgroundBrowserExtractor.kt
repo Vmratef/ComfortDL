@@ -23,8 +23,8 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Passively resolves Instagram post/reel CDN media URLs using a standard offscreen Android WebView
  * and the user's real browser cookies — with no JavascriptInterface globals and no DOM/prototype
- * tampering. One read-only script runs at most once per page (readPageMetadata, after the page
- * finishes loading) to read the post's data from the page's JSON without changing anything.
+ * tampering. One script does run on the page: readPageMetadata, every META_POLL_MS, reading the
+ * post's data from the page's JSON (it changes nothing).
  *
  * All media URLs are observed strictly at the native [WebViewClient.shouldInterceptRequest] layer
  * (plus [ServiceWorkerController]) as Instagram's own web player fetches them. If Instagram
@@ -160,10 +160,9 @@ object BackgroundBrowserExtractor {
     private suspend fun paceBeforeLoad(
         context: Context,
         cfg: InstagramExtractorConfig.Config,
-        deadlineMs: Long?,
+        capMs: Long?,
     ): Boolean {
         val now = System.currentTimeMillis()
-        if (deadlineMs != null && deadlineMs - now < 2_000L) return false
         val recent = readRecentLoads(context, now)
         if (cfg.maxLoadsPerHour > 0 && recent.size >= cfg.maxLoadsPerHour) {
             android.util.Log.i("BackgroundBrowserExtractor", "Hourly cap reached (${recent.size}/${cfg.maxLoadsPerHour}); falling back to engines")
@@ -178,7 +177,7 @@ object BackgroundBrowserExtractor {
             }
             val remaining = (prev + gap) - System.currentTimeMillis()
             if (remaining > 0L) {
-                if (deadlineMs != null && remaining >= (deadlineMs - System.currentTimeMillis()) - 2_000L) return false
+                if (capMs != null && remaining >= capMs - 2_000L) return false
                 kotlinx.coroutines.delay(remaining)
             }
         }
@@ -210,9 +209,8 @@ object BackgroundBrowserExtractor {
         InstagramExtractorConfig.refreshInBackground(context)
         val cfg = InstagramExtractorConfig.current(context)
         val pageUrl = postPage(link)
-        val deadlineMs = capMs?.let { System.currentTimeMillis() + it }
         for (attempt in 1..cfg.maxAttempts) {
-            if (!paceBeforeLoad(context, cfg, deadlineMs)) return null
+            if (!paceBeforeLoad(context, cfg, capMs)) return null
             val (media, stop) = try {
                 extractInstagramOnce(context, pageUrl, quality, cfg)
             } finally {
@@ -227,7 +225,7 @@ object BackgroundBrowserExtractor {
         return null
     }
 
-    private val REELS_FEED_PATH = Regex("""^/(?:[A-Za-z0-9_.]+/)?(reels?|tv)/(?!audio(?:/|$))([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
+    private val REELS_FEED_PATH = Regex("""^/(?:[A-Za-z0-9_.]+/)?(reels?|tv)/([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
 
     /**
      * The post's own page for [link]. "/reels/CODE" opens the scrolling Reels feed on the desktop
@@ -235,22 +233,15 @@ object BackgroundBrowserExtractor {
      * "/reel/CODE" is the post alone. A profile's "/name/reel/CODE" likewise. Others as given (a
      * "/share/..." link has to be followed to find its post).
      */
-    private val POST_CODE_PATH = Regex("""^/(?:[A-Za-z0-9_.]+/)?(?:p/([A-Za-z0-9_-]+)|(?:reels?|tv)/(?!audio(?:/|$))([A-Za-z0-9_-]+))""", RegexOption.IGNORE_CASE)
-
-    private fun pathOf(link: String): String =
-        runCatching { java.net.URI(link).path }.getOrNull()
-            ?: runCatching { Uri.parse(link).path }.getOrNull().orEmpty()
+    private val POST_CODE_PATH = Regex("""^/(?:[A-Za-z0-9_.]+/)?(?:p|reels?|tv)/([A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
 
     /** A post's code from its link ("/p/CODE", "/reel/CODE", ...); null for any other page. */
     internal fun postCode(link: String): String? =
-        POST_CODE_PATH.find(pathOf(link))
-            ?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } }
-
-    internal fun isVideoOnlyUrl(link: String): Boolean =
-        REELS_FEED_PATH.containsMatchIn(pathOf(link))
+        POST_CODE_PATH.find(runCatching { Uri.parse(link).path }.getOrNull().orEmpty())?.groupValues?.get(1)
 
     internal fun postPage(link: String): String {
-        val m = REELS_FEED_PATH.find(pathOf(link)) ?: return link
+        val uri = runCatching { Uri.parse(link) }.getOrNull() ?: return link
+        val m = REELS_FEED_PATH.find(uri.path.orEmpty()) ?: return link
         val kind = if (m.groupValues[1].equals("tv", ignoreCase = true)) "tv" else "reel"
         return "https://www.instagram.com/$kind/${m.groupValues[2]}/"
     }
@@ -260,8 +251,9 @@ object BackgroundBrowserExtractor {
     // signed-out downloads, or the preview and a download) took each other's videos.
     private val oneAtATime = kotlinx.coroutines.sync.Mutex()
 
-    // How long the single post-load metadata read may take.
-    private const val META_READ_TIMEOUT_MS = 2_000L
+    // How often the page's own data is looked at while it loads, and how long one look may take.
+    private const val META_POLL_MS = 700L
+    private const val META_READ_TIMEOUT_MS = 1_500L
     // Instagram's title for a post that isn't there ("Page not found • Instagram", and the like).
     // From the start only: a post's own title is its caption, which may say anything.
     // A missing post's page loads like any other (200) with "Post isn't available • Instagram".
@@ -281,7 +273,7 @@ object BackgroundBrowserExtractor {
         val settleScheduled = java.util.concurrent.atomic.AtomicBoolean(false)
         val stop = java.util.concurrent.atomic.AtomicReference(Stop.NONE)
         val pageLoaded = java.util.concurrent.atomic.AtomicBoolean(false)
-        val pageFinished = CompletableDeferred<Unit>()
+        val pageFinished = java.util.concurrent.atomic.AtomicBoolean(false)
         var webView: WebView? = null
         val settleRunnable = Runnable {
             if (!done.isCompleted) {
@@ -301,7 +293,6 @@ object BackgroundBrowserExtractor {
         }
 
         val bestVideoRankRef = java.util.concurrent.atomic.AtomicInteger(-1)
-        val hasHighTierVideoRef = java.util.concurrent.atomic.AtomicBoolean(false)
         val hasAudioRef = java.util.concurrent.atomic.AtomicBoolean(false)
 
         fun inspectRequest(rawUrl: String, headers: Map<String, String>) {
@@ -359,7 +350,6 @@ object BackgroundBrowserExtractor {
                 ) == null
                 if (!inserted) return
                 val improvedVideo = isVideo && rank > bestVideoRankRef.getAndUpdate { prev -> maxOf(prev, rank) }
-                if (isVideo && isHighTierVideo(efgBitrate, rank)) hasHighTierVideoRef.set(true)
                 val firstAudio = isAudio && hasAudioRef.compareAndSet(false, true)
                 // Once we have a video track (and ideally an audio track), give the player a brief
                 // natural window to fetch the companion track (and step up ABR if it started low).
@@ -367,7 +357,7 @@ object BackgroundBrowserExtractor {
                 val hasVideo = bestVideoRank >= 0
                 val hasAudio = hasAudioRef.get()
                 if (hasVideo && hasAudio && (improvedVideo || firstAudio)) {
-                    val highTier = hasHighTierVideoRef.get()
+                    val highTier = bestVideoRank >= 1_000_000 || (bestVideoRank in 80_000..999_999)
                     settleScheduled.set(true)
                     mainHandler.removeCallbacks(settleRunnable)
                     mainHandler.postDelayed(settleRunnable, if (highTier) cfg.settleHighTierMs else cfg.settleLowTierMs)
@@ -471,7 +461,7 @@ object BackgroundBrowserExtractor {
                                 return
                             }
                             pageLoaded.set(true)
-                            pageFinished.complete(Unit)
+                            pageFinished.set(true)
                             scheduleSettle(cfg.settleAfterLoadMs)
                         }
                     }
@@ -481,50 +471,55 @@ object BackgroundBrowserExtractor {
             }
 
             val activeView = webView ?: return null to Stop.NONE
-            suspend fun currentUrl(): String =
-                withContext(Dispatchers.Main) { runCatching { activeView.url }.getOrNull() } ?: pageUrl
-            suspend fun shortcodeNow(url: String): String =
-                postCode(url) ?: postCode(pageUrl).orEmpty()
-
-            // Wait passively (no JS polling) until either the page finishes loading, the player
-            // settles, or a stop condition (auth wall / 404) fires. Then run readPageMetadata at
-            // most once to read the embedded JSON (carousels, DASH rungs, caption, date, cover).
+            suspend fun shortcodeNow(): String {
+                val url = withContext(Dispatchers.Main) { runCatching { activeView.url }.getOrNull() } ?: pageUrl
+                return runCatching {
+                    Uri.parse(url).pathSegments.lastOrNull { it.isNotBlank() && it != "p" && it != "reel" && it != "reels" && it != "tv" && it != "share" }
+                }.getOrNull().orEmpty()
+            }
+            // The page's own data is the better source (every quality the post has, each slide at
+            // full size) and is usually there as soon as the page has loaded: looked at as it
+            // loads, not only after the player has fetched its streams and things have settled,
+            // which took 5-20 s a post (logged). Done as soon as it says enough.
             val deadline = System.currentTimeMillis() + cfg.maxWaitMs
-            val firstEvent = CompletableDeferred<Unit>()
-            done.invokeOnCompletion { firstEvent.complete(Unit) }
-            pageFinished.invokeOnCompletion { firstEvent.complete(Unit) }
-            withTimeoutOrNull(cfg.maxWaitMs) { firstEvent.await() }
-            if (stop.get() != Stop.NONE) return null to stop.get()
-
             var meta: PageMeta? = null
-            var metaRead = false
-            if (pageFinished.isCompleted && !done.isCompleted) {
-                val nowUrl = currentUrl()
-                meta = withTimeoutOrNull(META_READ_TIMEOUT_MS) {
-                    readPageMetadata(activeView, pageTitle.get(), shortcodeNow(nowUrl), quality, cfg)
+            var bestNonDecisiveMeta: PageMeta? = null
+            var polledAfterFinish = false
+            while (!done.isCompleted && System.currentTimeMillis() < deadline) {
+                kotlinx.coroutines.delay(META_POLL_MS)
+                if (done.isCompleted || !pageLoaded.get()) continue
+                val finishedNow = pageFinished.get()
+                if (meta == null && (!finishedNow || !polledAfterFinish)) {
+                    val m = withTimeoutOrNull(META_READ_TIMEOUT_MS) { readPageMetadata(activeView, pageTitle.get(), shortcodeNow(), quality, cfg) }
+                    if (m != null) {
+                        if (m.isDecisive()) {
+                            meta = m
+                        } else if (m.slides.isNotEmpty() || m.title.isNotBlank() || m.description.isNotBlank()) {
+                            bestNonDecisiveMeta = m
+                        }
+                    }
+                    // Once the page finished loading and we've done one final metadata scan, stop
+                    // re-parsing multi-MB JSON scripts every 700ms while waiting for the player.
+                    if (finishedNow) polledAfterFinish = true
                 }
-                metaRead = true
-                val videoOnly = isVideoOnlyUrl(nowUrl) || isVideoOnlyUrl(pageUrl)
-                if (meta != null && meta.isDecisive(videoOnly)) {
-                    // Brief human-like dwell after initial page load finishes.
+                // Let the initial page load finish naturally instead of hard-killing WebView
+                // mid-flight 0.7 s after first paint, then add a brief human-like dwell.
+                if (meta != null && finishedNow) {
                     val dwellMs = kotlin.random.Random.nextLong(500L, 1_501L)
                     val remaining = deadline - System.currentTimeMillis()
                     if (remaining > dwellMs) kotlinx.coroutines.delay(dwellMs)
-                } else {
-                    val remaining = deadline - System.currentTimeMillis()
-                    if (remaining > 0L) withTimeoutOrNull(remaining) { done.await() }
+                    break
                 }
             }
             if (stop.get() != Stop.NONE) return null to stop.get()
             val base = if (done.isCompleted) done.await()
             else pickBest(candidates.values.toList(), pageTitle.get(), pageUrl, currentUserAgent.get())
-            val finalUrl = currentUrl()
-            if (!metaRead && (done.isCompleted || pageLoaded.get())) {
-                meta = withTimeoutOrNull(META_READ_TIMEOUT_MS) {
-                    readPageMetadata(activeView, pageTitle.get(), shortcodeNow(finalUrl), quality, cfg)
-                }
+            val finalUrl = withContext(Dispatchers.Main) { runCatching { activeView.url }.getOrNull() } ?: pageUrl
+            if (meta == null) {
+                meta = bestNonDecisiveMeta
+                    ?: withTimeoutOrNull(2_000L) { readPageMetadata(activeView, pageTitle.get(), shortcodeNow(), quality, cfg) }
             }
-            return build(meta, base, finalUrl, pageUrl, currentUserAgent.get(), quality) to Stop.NONE
+            return build(meta, base, finalUrl, currentUserAgent.get(), quality) to Stop.NONE
         } finally {
             mainHandler.removeCallbacks(settleRunnable)
             withContext(Dispatchers.Main + kotlinx.coroutines.NonCancellable) {
@@ -532,7 +527,6 @@ object BackgroundBrowserExtractor {
                 runCatching {
                     webView?.apply {
                         stopLoading()
-                        onPause()
                         destroy()
                     }
                 }
@@ -541,11 +535,10 @@ object BackgroundBrowserExtractor {
         }
     }
 
-    /** What the page's data alone settles: a carousel, the post's quality list, or a photo on a
-     * non-video-only URL. A reel/TV link never settles on a cover photo, and a single video
-     * without a quality list waits on what the player fetches. */
-    private fun PageMeta.isDecisive(videoOnly: Boolean): Boolean =
-        slides.size > 1 || dashManifest.isNotBlank() || (!videoOnly && slides.size == 1 && !slides[0].isVideo)
+    /** What the page's data alone settles: a carousel, the post's quality list, a photo. A single
+     * video without a quality list waits on what the player fetches. */
+    private fun PageMeta.isDecisive(): Boolean =
+        slides.size > 1 || dashManifest.isNotBlank() || (slides.size == 1 && !slides[0].isVideo)
 
     /** The result from the page's data ([meta]) and what the player fetched ([base]), with the
      * post's date and whole caption when the page had them. */
@@ -553,10 +546,9 @@ object BackgroundBrowserExtractor {
         meta: PageMeta?,
         base: ExtractedMedia?,
         finalUrl: String,
-        pageUrl: String,
         userAgent: String,
         quality: com.comfort.app.data.VideoQuality,
-    ): ExtractedMedia? = buildMedia(meta, base, finalUrl, pageUrl, userAgent, quality)?.let { got ->
+    ): ExtractedMedia? = buildMedia(meta, base, finalUrl, userAgent, quality)?.let { got ->
         if (meta == null) got else got.copy(
             uploadedAt = meta.takenAt ?: got.uploadedAt,
             description = meta.description.ifBlank { got.description },
@@ -569,11 +561,9 @@ object BackgroundBrowserExtractor {
         meta: PageMeta?,
         base: ExtractedMedia?,
         finalUrl: String,
-        pageUrl: String,
         userAgent: String,
         quality: com.comfort.app.data.VideoQuality,
     ): ExtractedMedia? {
-        val videoOnly = isVideoOnlyUrl(finalUrl) || isVideoOnlyUrl(pageUrl)
         if (meta != null && meta.slides.size > 1) {
             val first = meta.slides.first()
             return ExtractedMedia(
@@ -608,13 +598,10 @@ object BackgroundBrowserExtractor {
         // A photo: the page data's, its largest size. What the player fetched may have been a
         // smaller copy, for the size it was shown at. A video: the version picked by the quality
         // setting, not the rung the player happened to start on (360p on a slow network, set to
-        // Best). Not a "photo" over a video the player fetched (or on a /reel/ or /tv/ link): the
-        // page's data says photo for a reel it has only the cover of.
-        if (only != null && (!videoOnly || only.isVideo) &&
-            (base == null || (!only.isVideo && !base.isVideo) || (only.isVideo && only.picked))
-        ) {
+        // Best). Not a "photo" over a video the player fetched: the page's data says photo for a
+        // reel it has only the cover of.
+        if (only != null && (base == null || (!only.isVideo && !base.isVideo) || (only.isVideo && only.picked))) {
             return ExtractedMedia(
-                durationMs = only.durationMs,
                 primaryUrl = only.url,
                 pairedAudioUrl = null,
                 isVideo = only.isVideo,
@@ -626,7 +613,7 @@ object BackgroundBrowserExtractor {
                 carouselSlides = meta.slides,
             )
         }
-        if (base == null || (videoOnly && !base.isVideo)) return null
+        if (base == null) return null
         return if (meta != null) {
             base.copy(
                 durationMs = meta.slides.singleOrNull()?.takeIf { base.isVideo }?.durationMs,
@@ -734,7 +721,7 @@ object BackgroundBrowserExtractor {
         val videos = tracks.filter { it.isVideo }
         if (videos.isEmpty()) return null
         val chosenVideo = when {
-            quality == com.comfort.app.data.VideoQuality.LOWEST || quality == com.comfort.app.data.VideoQuality.AUDIO_ONLY ->
+            quality == com.comfort.app.data.VideoQuality.LOWEST ->
                 videos.minWithOrNull(compareBy<DashTrack> { if (it.shortSide > 0) it.shortSide else Int.MAX_VALUE }.thenBy { it.bandwidth })
             quality.resolutionCap() != null -> {
                 val cap = quality.resolutionCap()!!
@@ -888,26 +875,10 @@ object BackgroundBrowserExtractor {
                   if (item.display_url) return { url: item.display_url, isVideo: false };
                   return null;
                 };
-                var captionOf = function(n){
-                  if (!n) return '';
-                  if (n.caption && n.caption.text) return n.caption.text;
-                  var e = n.edge_media_to_caption && n.edge_media_to_caption.edges;
-                  if (Array.isArray(e) && e.length && e[0] && e[0].node && e[0].node.text) return e[0].node.text;
-                  return '';
-                };
-                var isVideoStub = function(n){
-                  return !!(n && (n.is_video || n.media_type === 2 || n.product_type === 'clips' || /video/i.test(n.__typename || '')));
-                };
-                var isCarouselStub = function(n){
-                  return !!(n && (n.media_type === 8 || /sidecar/i.test(n.__typename || '')));
-                };
-                var hasDecisive = function(){
-                  return slides.length > 1 || !!dashManifest || (slides.length === 1 && slides[0].isVideo);
-                };
                 var visit = function(node, depth){
-                  if (!node || typeof node !== 'object' || depth > 18 || hasDecisive()) return;
+                  if (!node || typeof node !== 'object' || depth > 18 || slides.length > 0) return;
                   if (Array.isArray(node)) {
-                    for (var i = 0; i < node.length; i++) { visit(node[i], depth + 1); if (hasDecisive()) return; }
+                    for (var i = 0; i < node.length; i++) { visit(node[i], depth + 1); if (slides.length > 0) return; }
                     return;
                   }
                   var code = node.code || node.shortcode || '';
@@ -915,13 +886,11 @@ object BackgroundBrowserExtractor {
                   if (matchesCode && Array.isArray(node.carousel_media) && node.carousel_media.length > 0) {
                     if (!cover) cover = smallOf(node.carousel_media[0]) || smallOf(node);
                     coverOf(node.carousel_media[0]);
-                    slides = [];
                     for (var j = 0; j < node.carousel_media.length; j++) {
                       var s = extractItem(node.carousel_media[j]);
                       if (s) slides.push(s);
                     }
-                    var cap1 = captionOf(node);
-                    if (cap1) jsonCaption = cap1;
+                    if (node.caption && node.caption.text) jsonCaption = node.caption.text;
                     if (node.user && node.user.username) jsonAuthor = node.user.username;
                     when(node);
                     return;
@@ -930,14 +899,11 @@ object BackgroundBrowserExtractor {
                     var firstEdge = node.edge_sidecar_to_children.edges[0];
                     if (!cover) cover = smallOf(firstEdge && firstEdge.node) || smallOf(node);
                     coverOf(node);
-                    slides = [];
                     var edges = node.edge_sidecar_to_children.edges;
                     for (var k = 0; k < edges.length; k++) {
                       var s2 = extractItem(edges[k] && edges[k].node);
                       if (s2) slides.push(s2);
                     }
-                    var cap2 = captionOf(node);
-                    if (cap2) jsonCaption = cap2;
                     if (node.owner && node.owner.username) jsonAuthor = node.owner.username;
                     when(node);
                     return;
@@ -945,15 +911,10 @@ object BackgroundBrowserExtractor {
                   if (targetCode && code === targetCode && (node.image_versions2 || node.video_versions || node.display_url || node.video_url || node.video_dash_manifest || (node.dash_info && node.dash_info.video_dash_manifest))) {
                     coverOf(node);
                     var single = extractItem(node);
-                    if (single && single.isVideo) {
-                      slides = [single];
-                    } else if (single && !isVideoStub(node) && !isCarouselStub(node) && slides.length === 0) {
-                      slides = [single];
-                    }
+                    if (single) slides.push(single);
                     var dm = node.video_dash_manifest || (node.dash_info && node.dash_info.video_dash_manifest) || '';
                     if (typeof dm === 'string' && dm.indexOf('<MPD') !== -1) dashManifest = dm;
-                    var cap3 = captionOf(node);
-                    if (cap3 && cap3.length > jsonCaption.length) jsonCaption = cap3;
+                    if (node.caption && node.caption.text) jsonCaption = node.caption.text;
                     if (node.user && node.user.username) jsonAuthor = node.user.username;
                     if (!jsonAuthor && node.owner && node.owner.username) jsonAuthor = node.owner.username;
                     when(node);
@@ -962,11 +923,11 @@ object BackgroundBrowserExtractor {
                   var keys = Object.keys(node);
                   for (var idx = 0; idx < keys.length; idx++) {
                     var v = node[keys[idx]];
-                    if (v && typeof v === 'object') { visit(v, depth + 1); if (hasDecisive()) return; }
+                    if (v && typeof v === 'object') { visit(v, depth + 1); if (slides.length > 0) return; }
                   }
                 };
                 var scripts = document.querySelectorAll('script[type="application/json"]');
-                for (var si = 0; si < scripts.length && !hasDecisive(); si++) {
+                for (var si = 0; si < scripts.length && slides.length === 0; si++) {
                   var txt = scripts[si].textContent || '';
                   if (txt.indexOf('carousel_media') === -1 && txt.indexOf('edge_sidecar_to_children') === -1 && (!targetCode || txt.indexOf(targetCode) === -1)) continue;
                   try { visit(JSON.parse(txt), 0); } catch (e) {}
@@ -1111,14 +1072,13 @@ object BackgroundBrowserExtractor {
     }
 
     /** The version [quality] asks for: by the short side, as yt-dlp's res:N (the largest under
-     * the cap, else the smallest there is), the largest for Best, the smallest for Lowest/Audio-only. */
+     * the cap, else the smallest there is), the largest for Best, the smallest for Lowest. */
     internal fun pickVersion(all: List<Version>, quality: com.comfort.app.data.VideoQuality): Version? {
         if (all.isEmpty()) return null
         val smallest = { all.minByOrNull { if (it.shortSide > 0) it.shortSide else Int.MAX_VALUE } }
         val cap = quality.resolutionCap()
         return when {
-            quality == com.comfort.app.data.VideoQuality.LOWEST ||
-                quality == com.comfort.app.data.VideoQuality.AUDIO_ONLY -> smallest()
+            quality == com.comfort.app.data.VideoQuality.LOWEST -> smallest()
             cap != null -> all.filter { it.shortSide in 1..cap }.maxByOrNull { it.shortSide } ?: smallest()
             else -> all.maxByOrNull { it.shortSide }
         }
@@ -1140,9 +1100,6 @@ object BackgroundBrowserExtractor {
             Efg(obj.optString("vencode_tag").ifBlank { null }, obj.optInt("bitrate", 0), ASSET_ID_RE.find(jsonText)?.groupValues?.get(1))
         }.getOrNull()
     }
-
-    internal fun isHighTierVideo(efgBitrate: Int, rank: Int): Boolean =
-        if (efgBitrate > 0) efgBitrate >= 1_000_000 else rank >= 80_000
 
     private fun qualityRank(efgTag: String?, bitrate: Int, url: String): Int {
         if (bitrate > 0) return bitrate

@@ -178,7 +178,6 @@ class DownloadWorker(
         val liveRun = com.comfort.app.data.LiveProgress.begin(downloadId)
         val foregroundStarted = AtomicBoolean(false)
         val gateAcquired = AtomicBoolean(false)
-        var browserCookieKey: String? = null
         val gateLane = instagramAccountLane(applicationContext, url, entity.engineOverride)
         // Random start times (Settings › Downloads › Schedule, see PacingGate): downloads given a
         // random time in the window run one at a time; one whose time comes while another is still
@@ -540,13 +539,8 @@ class DownloadWorker(
                         if (browserExtracted == null && VideoSiteRouter.isBrowserOnly(applicationContext, url)) {
                             throw java.io.IOException("Background browser found no media and other engines are blocked for instagram.com")
                         }
-                        browserCookieKey = browserExtracted?.primaryUrl
                         val effectiveUrl = browserExtracted?.primaryUrl ?: url
-                        val effectiveEntity = applyBrowserExtractedEntity(
-                            url, entity, browserExtracted,
-                            canUpdateTitle = isPlaceholderTitle(entity.title, url),
-                            updateTitle = ::updateTitle,
-                        )
+                        val effectiveEntity = applyBrowserExtractedEntity(url, entity, browserExtracted, ::updateTitle)
 
                         // A file caught in the in-app browser: the browser's cookies for it, for this
                         // download alone (BrowserCookies), never the cookie list's.
@@ -866,11 +860,8 @@ class DownloadWorker(
             // success path, same reasoning as markForegroundStopped needing its own finally.
             File(applicationContext.cacheDir, "cookies-normalized-$downloadId.txt").delete()
             // A caught file's browser cookies: kept while it may run again, gone once it's done.
-            // A headless-browser CDN extraction's cookies are per-run only (a retry re-extracts a
-            // fresh signed URL), so always remove them when the run ends.
             val done = runCatching { dao.getById(downloadId)?.status == com.comfort.app.data.DownloadStatus.FINISHED }.getOrDefault(false)
             if (done) com.comfort.app.data.BrowserCookies.forget(applicationContext, url)
-            browserCookieKey?.takeIf { it != url }?.let { com.comfort.app.data.BrowserCookies.forget(applicationContext, it) }
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
                 DownloadDispatcher.syncScheduleAlarmsAndWatchdog(applicationContext)
             }

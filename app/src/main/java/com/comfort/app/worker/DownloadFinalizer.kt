@@ -322,11 +322,8 @@ internal suspend fun DownloadWorker.postProcessMediaFile(run: DownloadRunContext
     var candidate = initialFile
     // A browser-route slide with settings of its own: its trim (no
     // engine cut it) and its format.
-    val slideNum = run.slideOfFile[candidate.absolutePath]
-    val slideSettings = slideNum?.let { run.itemOwnSettings[it] }
-    val slideClipRange = slideSettings?.clipRange?.takeIf { it.isNotBlank() }
-        ?: run.entity?.clipRange?.takeIf { slideNum != null && it.isNotBlank() }
-    slideClipRange?.takeIf { candidate.extension.lowercase() in GIF_SOURCE_EXTENSIONS }?.let { range ->
+    val slideSettings = run.slideOfFile[candidate.absolutePath]?.let { run.itemOwnSettings[it] }
+    slideSettings?.clipRange?.takeIf { it.isNotBlank() && candidate.extension.lowercase() in GIF_SOURCE_EXTENSIONS }?.let { range ->
         DownloadNotes.set(run.downloadId, applicationContext.getString(R.string.trimming_video))
         val cut = kotlinx.coroutines.runInterruptible(Dispatchers.IO) {
             com.comfort.app.util.VideoClipper.cut(applicationContext, candidate, range)

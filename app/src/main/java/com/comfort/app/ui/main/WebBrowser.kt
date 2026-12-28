@@ -397,7 +397,7 @@ internal fun BrowserTabPage(
             if (mediaSnifferOn) sniffer.onRequest(request.url.toString(), request.requestHeaders.orEmpty())
             null
         }
-        if (!activeInFront) {
+        if (!active) {
             onDispose { }
         } else if (private) {
             // Its own profile: its client is the tab's alone.
