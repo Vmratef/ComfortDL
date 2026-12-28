@@ -64,6 +64,7 @@ import compose.icons.FeatherIcons
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
+import com.comfort.app.ui.icons.automirrored.outlined.OpenInNew
 import com.comfort.app.ui.icons.outlined.*
 import kotlinx.coroutines.launch
 import compose.icons.feathericons.*
@@ -467,15 +468,64 @@ fun HomeScreen(
 
             // Browse: for sites the engines don't know — the browser finds the media a page loads
             // and downloads it from there. A link in the box above opens in it; otherwise search.
+            val hasLinkForBrowser = url.isNotBlank() && looksLikeLink(url)
+            val browserHost = remember(url, hasLinkForBrowser) {
+                if (!hasLinkForBrowser) null
+                else runCatching { java.net.URI(normalizeInputUrl(url)).host }
+                    .getOrNull()?.lowercase()?.removePrefix("www.")?.takeIf { it.isNotBlank() }
+            }
+            val browserReducedMotion = com.comfort.app.util.rememberIsReducedMotionEnabled()
+            val cardBg by androidx.compose.animation.animateColorAsState(
+                targetValue = if (hasLinkForBrowser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                label = "browse-card-bg",
+            )
+            val borderColor by androidx.compose.animation.animateColorAsState(
+                targetValue = if (hasLinkForBrowser) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else androidx.compose.ui.graphics.Color.Transparent,
+                label = "browse-card-border",
+            )
+            val iconBg by androidx.compose.animation.animateColorAsState(
+                targetValue = if (hasLinkForBrowser) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                label = "browse-icon-bg",
+            )
+            val iconTint by androidx.compose.animation.animateColorAsState(
+                targetValue = if (hasLinkForBrowser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                label = "browse-icon-tint",
+            )
+            val titleColor by androidx.compose.animation.animateColorAsState(
+                targetValue = if (hasLinkForBrowser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                label = "browse-title-color",
+            )
+            val subtitleColor by androidx.compose.animation.animateColorAsState(
+                targetValue = if (hasLinkForBrowser) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                label = "browse-subtitle-color",
+            )
+            val cardScale = remember { androidx.compose.animation.core.Animatable(1f) }
+            LaunchedEffect(hasLinkForBrowser, browserReducedMotion) {
+                if (hasLinkForBrowser && !browserReducedMotion) {
+                    cardScale.animateTo(1.018f, tween(120))
+                    cardScale.animateTo(
+                        1f,
+                        androidx.compose.animation.core.spring(dampingRatio = 0.65f, stiffness = 500f),
+                    )
+                } else {
+                    cardScale.snapTo(1f)
+                }
+            }
             Surface(
                 onClick = {
                     val raw = url.trim()
                     browserUrl = if (raw.isBlank()) "" else normalizeInputUrl(raw)
                     url = ""
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        scaleX = cardScale.value
+                        scaleY = cardScale.value
+                    },
                 shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = cardBg,
+                border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -485,25 +535,78 @@ fun HomeScreen(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                            .background(iconBg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Outlined.TravelExplore, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        AnimatedContent(targetState = hasLinkForBrowser, label = "browse-icon") { isLink ->
+                            Icon(
+                                if (isLink) Icons.AutoMirrored.Outlined.OpenInNew else Icons.Outlined.TravelExplore,
+                                contentDescription = null,
+                                tint = iconTint,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            if (url.isNotBlank() && looksLikeLink(url)) stringResource(R.string.open_this_link_in_the_browser) else stringResource(R.string.browse_the_web),
-                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = com.comfort.app.theme.HeaderFontFamily),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            stringResource(R.string.find_videos_and_pictures_on_any),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        AnimatedContent(targetState = hasLinkForBrowser to browserHost, label = "browse-text") { (isLink, host) ->
+                            Column {
+                                Text(
+                                    if (isLink) stringResource(R.string.open_this_link_in_the_browser) else stringResource(R.string.browse_the_web),
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = com.comfort.app.theme.HeaderFontFamily,
+                                        fontWeight = if (isLink) FontWeight.SemiBold else FontWeight.Medium,
+                                    ),
+                                    color = titleColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    host ?: stringResource(R.string.find_videos_and_pictures_on_any),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = subtitleColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(8.dp))
+                    AnimatedContent(targetState = hasLinkForBrowser, label = "browse-action") { isLink ->
+                        if (isLink) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary,
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        stringResource(R.string.open),
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = com.comfort.app.theme.HeaderFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                        ),
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                    )
+                                    Spacer(Modifier.width(2.dp))
+                                    Icon(
+                                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        } else {
+                            Icon(
+                                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
             androidx.compose.animation.AnimatedVisibility(visible = savedLinks.isNotEmpty()) {
