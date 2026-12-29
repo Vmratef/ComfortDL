@@ -37,7 +37,7 @@ jobs:
 
       # The runner's Android SDK has its licences accepted; the Android Gradle plugin fetches the
       # platform (compileSdk 36) and build tools itself if they're missing.
-      - name: Build debug and run unit tests
+      - name: Build ARM64 debug APK and run unit tests
         run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace -Parm64Only=true
 
       # Each APK's size on the run's summary page, to see what a change does to it. Debug builds
