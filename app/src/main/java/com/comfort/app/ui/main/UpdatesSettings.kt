@@ -209,6 +209,7 @@ private fun EngineChoiceSection(onOpen: (com.comfort.app.data.DownloadEngine) ->
 
     fun setOn(engine: com.comfort.app.data.DownloadEngine, on: Boolean) {
         GalleryDlPreferences.setEngineEnabled(context, engine, on)
+        com.comfort.app.util.PythonRuntime.onEngineEnabledChanged(context, engine, on)
         choice = com.comfort.app.worker.EngineChoice.load(context)
     }
 

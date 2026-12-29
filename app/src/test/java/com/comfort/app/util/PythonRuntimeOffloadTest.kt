@@ -29,6 +29,23 @@ class PythonRuntimeOffloadTest {
     }
 
     @Test
+    fun engineSiteEntryMatchesEachEngineCleanly() {
+        assertTrue(PythonRuntime.isEngineSiteEntry(com.comfort.app.data.DownloadEngine.YT_DLP, "yt_dlp"))
+        assertTrue(PythonRuntime.isEngineSiteEntry(com.comfort.app.data.DownloadEngine.YT_DLP, "yt_dlp-2026.10.26.dist-info"))
+        assertTrue(PythonRuntime.isEngineSiteEntry(com.comfort.app.data.DownloadEngine.YT_DLP, "yt_dlp_ejs"))
+        assertTrue(PythonRuntime.isEngineSiteEntry(com.comfort.app.data.DownloadEngine.YT_DLP, "yt_dlp_ejs-0.9.0.dist-info"))
+        assertFalse(PythonRuntime.isEngineSiteEntry(com.comfort.app.data.DownloadEngine.YT_DLP, "gallery_dl"))
+
+        assertTrue(PythonRuntime.isEngineSiteEntry(com.comfort.app.data.DownloadEngine.GALLERY_DL, "gallery_dl"))
+        assertTrue(PythonRuntime.isEngineSiteEntry(com.comfort.app.data.DownloadEngine.GALLERY_DL, "gallery_dl-1.32.19.dist-info"))
+        assertFalse(PythonRuntime.isEngineSiteEntry(com.comfort.app.data.DownloadEngine.GALLERY_DL, "yt_dlp"))
+
+        assertTrue(PythonRuntime.isEngineSiteEntry(com.comfort.app.data.DownloadEngine.INSTALOADER, "instaloader"))
+        assertTrue(PythonRuntime.isEngineSiteEntry(com.comfort.app.data.DownloadEngine.INSTALOADER, "instaloader-4.16.dist-info"))
+        assertFalse(PythonRuntime.isEngineSiteEntry(com.comfort.app.data.DownloadEngine.INSTALOADER, "curl_cffi"))
+    }
+
+    @Test
     fun curlCffiTarEntryMatchesNestedRuntimePaths() {
         assertTrue(PythonRuntime.isCurlCffiTarEntry("usr/lib/python3.14/site-packages/curl_cffi/_wrapper.abi3.so"))
         assertTrue(PythonRuntime.isCurlCffiTarEntry("./usr/lib/python3.14/site-packages/cffi/__init__.py"))

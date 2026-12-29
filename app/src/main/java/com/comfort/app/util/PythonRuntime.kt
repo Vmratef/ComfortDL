@@ -146,7 +146,9 @@ object PythonRuntime {
                 }
                 copyScriptsIfStale(context, root)
                 recoverStaleEngineBackups(context)
-                if (restoreMissingCurlCffiLocked(context, root, zipSo)) {
+                val restoredCurl = restoreMissingCurlCffiLocked(context, root, zipSo)
+                val restoredEngines = restoreMissingEnginesLocked(context, sitePackagesDir(context))
+                if (restoredCurl || restoredEngines) {
                     restartServer()
                 }
                 provisionedReady = true
@@ -165,12 +167,11 @@ object PythonRuntime {
             fixBrokenSymlinks(File(root, "usr/lib"))
 
             val sitePackages = sitePackagesDir(context)
-            context.assets.open("python_packages/gallery_dl.tar.zst").use { unpackZstTar(it, sitePackages) }
-            context.assets.open("python_packages/yt_dlp.tar.zst").use { unpackZstTar(it, sitePackages) }
-            // Instagram posts/reels by default (see VideoSiteRouter.resolveEngine). Pure Python; its
-            // only dependency, requests (plus the stdlib lzma it imports unconditionally), already
-            // ships in the runtime zip above.
-            context.assets.open("python_packages/instaloader.tar.zst").use { unpackZstTar(it, sitePackages) }
+            for (engine in OFFLOADABLE_ENGINES) {
+                if (GalleryDlPreferences.isEngineEnabled(context, engine)) {
+                    unpackBundledEngineLocked(context, sitePackages, engine)
+                }
+            }
 
             // curl_cffi (bundled as part of the native runtime zip above) was previously deleted here —
             // it was suspected of causing Reddit's "Your IP address is unable to access the Reddit API"
@@ -298,7 +299,9 @@ object PythonRuntime {
             // fetched again on its next check.
             sitePackagesDir(context).listFiles { f -> f.name == "yt_dlp_ejs" || (f.name.startsWith("yt_dlp_ejs-") && f.name.endsWith(".dist-info")) }
                 ?.forEach { it.deleteRecursively() }
-            context.assets.open("python_packages/yt_dlp_ejs.tar.zst").use { unpackZstTar(it, sitePackagesDir(context)) }
+            if (GalleryDlPreferences.isEngineEnabled(context, com.comfort.app.data.DownloadEngine.YT_DLP)) {
+                context.assets.open("python_packages/yt_dlp_ejs.tar.zst").use { unpackZstTar(it, sitePackagesDir(context)) }
+            }
             marker.writeText(installId)
             android.util.Log.i("PythonRuntime", "wrapper scripts copied for $installId")
         }
@@ -732,6 +735,119 @@ object PythonRuntime {
         }
     }
 
+    private val OFFLOADABLE_ENGINES = listOf(
+        com.comfort.app.data.DownloadEngine.GALLERY_DL,
+        com.comfort.app.data.DownloadEngine.YT_DLP,
+        com.comfort.app.data.DownloadEngine.INSTALOADER,
+    )
+
+    internal fun isEngineSiteEntry(engine: com.comfort.app.data.DownloadEngine, name: String): Boolean {
+        val clean = name.trimEnd('/')
+        return when (engine) {
+            com.comfort.app.data.DownloadEngine.YT_DLP ->
+                clean == "yt_dlp" || clean.startsWith("yt_dlp-") ||
+                    clean == "yt_dlp_ejs" || clean.startsWith("yt_dlp_ejs-")
+            com.comfort.app.data.DownloadEngine.GALLERY_DL ->
+                clean == "gallery_dl" || clean.startsWith("gallery_dl-")
+            com.comfort.app.data.DownloadEngine.INSTALOADER ->
+                clean == "instaloader" || clean.startsWith("instaloader-")
+            com.comfort.app.data.DownloadEngine.SPOTIFY -> false
+        }
+    }
+
+    private fun enginePackageDirName(engine: com.comfort.app.data.DownloadEngine): String? = when (engine) {
+        com.comfort.app.data.DownloadEngine.YT_DLP -> "yt_dlp"
+        com.comfort.app.data.DownloadEngine.GALLERY_DL -> "gallery_dl"
+        com.comfort.app.data.DownloadEngine.INSTALOADER -> "instaloader"
+        com.comfort.app.data.DownloadEngine.SPOTIFY -> null
+    }
+
+    private fun isEnginePresent(sitePackages: File, engine: com.comfort.app.data.DownloadEngine): Boolean {
+        val pkg = enginePackageDirName(engine) ?: return true
+        return File(sitePackages, "$pkg/__init__.py").isFile
+    }
+
+    private fun unpackBundledEngineLocked(context: Context, sitePackages: File, engine: com.comfort.app.data.DownloadEngine) {
+        when (engine) {
+            com.comfort.app.data.DownloadEngine.GALLERY_DL ->
+                context.assets.open("python_packages/gallery_dl.tar.zst").use { unpackZstTar(it, sitePackages) }
+            com.comfort.app.data.DownloadEngine.YT_DLP -> {
+                context.assets.open("python_packages/yt_dlp.tar.zst").use { unpackZstTar(it, sitePackages) }
+                sitePackages.listFiles { f -> f.name == "yt_dlp_ejs" || (f.name.startsWith("yt_dlp_ejs-") && f.name.endsWith(".dist-info")) }
+                    ?.forEach { it.deleteRecursively() }
+                context.assets.open("python_packages/yt_dlp_ejs.tar.zst").use { unpackZstTar(it, sitePackages) }
+            }
+            com.comfort.app.data.DownloadEngine.INSTALOADER ->
+                context.assets.open("python_packages/instaloader.tar.zst").use { unpackZstTar(it, sitePackages) }
+            com.comfort.app.data.DownloadEngine.SPOTIFY -> Unit
+        }
+    }
+
+    private fun restoreMissingEnginesLocked(context: Context, sitePackages: File): Boolean {
+        var restored = false
+        for (engine in OFFLOADABLE_ENGINES) {
+            if (GalleryDlPreferences.isEngineEnabled(context, engine) && !isEnginePresent(sitePackages, engine)) {
+                val started = System.currentTimeMillis()
+                unpackBundledEngineLocked(context, sitePackages, engine)
+                android.util.Log.i("PythonRuntime", "restored bundled $engine in ${System.currentTimeMillis() - started}ms")
+                restored = true
+            }
+        }
+        return restored
+    }
+
+    private fun deleteEngineLocked(sitePackages: File, engine: com.comfort.app.data.DownloadEngine): Long {
+        if (!sitePackages.isDirectory) return 0L
+        val pkg = enginePackageDirName(engine) ?: return 0L
+        if (stagingInUse.any { it.contains(pkg) }) return 0L
+        var freed = 0L
+        sitePackages.listFiles { f -> isEngineSiteEntry(engine, f.name) }?.forEach { entry ->
+            freed += dirSizeBytes(entry)
+            entry.deleteRecursively()
+        }
+        return freed
+    }
+
+    /** Called when an engine is switched on or off in Settings › Updates and engines. Turning an
+     * engine off deletes its unpacked files from app storage (unless a download is running, in
+     * which case [sweepUnusedComponents] cleans it up on a later launch). Turning it back on
+     * restores the bundled engine immediately offline and checks for the latest update when
+     * auto-update is enabled. */
+    fun onEngineEnabledChanged(context: Context, engine: com.comfort.app.data.DownloadEngine, enabled: Boolean) {
+        if (engine !in OFFLOADABLE_ENGINES) return
+        provisionedReady = false
+        val appContext = context.applicationContext
+        backgroundScope.launch {
+            var restoredFromBundle = false
+            runCatching {
+                provisionMutex.withLock {
+                    val root = runtimeRoot(appContext)
+                    if (!File(root, PROVISION_MARKER).exists()) return@withLock
+                    val sitePackages = sitePackagesDir(appContext)
+                    if (enabled) {
+                        if (!isEnginePresent(sitePackages, engine)) {
+                            val started = System.currentTimeMillis()
+                            unpackBundledEngineLocked(appContext, sitePackages, engine)
+                            android.util.Log.i("PythonRuntime", "restored bundled $engine in ${System.currentTimeMillis() - started}ms")
+                            GalleryDlPreferences.setEngineUpdateLastCheckMs(appContext, 0L)
+                            restartServer()
+                            restoredFromBundle = true
+                        }
+                    } else if (!hasRunningDownloads(appContext)) {
+                        val freed = deleteEngineLocked(sitePackages, engine)
+                        if (freed > 0L) {
+                            android.util.Log.i("PythonRuntime", "offloaded $engine (${freed / 1024} KB freed)")
+                            restartServer()
+                        }
+                    }
+                }
+            }.onFailure { android.util.Log.w("PythonRuntime", "onEngineEnabledChanged($engine, $enabled) failed", it) }
+            if (restoredFromBundle && GalleryDlPreferences.isAutoUpdateEnginesEnabled(appContext)) {
+                runCatching { EngineUpdater.checkAndAutoUpdate(appContext) }
+            }
+        }
+    }
+
     /** Called at app start (after a short delay) to delete unpacked files of optional components
      * that are currently switched off (e.g. if a download was running when the user switched them
      * off, or if they were already off before offloading existed). */
@@ -741,12 +857,22 @@ object PythonRuntime {
             val root = runtimeRoot(appContext)
             if (!File(root, PROVISION_MARKER).exists()) return
             if (hasRunningDownloads(appContext)) return
+            val sitePackages = sitePackagesDir(appContext)
             var changed = false
             if (!GalleryDlPreferences.isImpersonateEnabled(appContext)) {
-                val freed = deleteCurlCffiLocked(sitePackagesDir(appContext))
+                val freed = deleteCurlCffiLocked(sitePackages)
                 if (freed > 0L) {
                     android.util.Log.i("PythonRuntime", "swept unused curl_cffi (${freed / 1024} KB freed)")
                     changed = true
+                }
+            }
+            for (engine in OFFLOADABLE_ENGINES) {
+                if (!GalleryDlPreferences.isEngineEnabled(appContext, engine)) {
+                    val freed = deleteEngineLocked(sitePackages, engine)
+                    if (freed > 0L) {
+                        android.util.Log.i("PythonRuntime", "swept unused $engine (${freed / 1024} KB freed)")
+                        changed = true
+                    }
                 }
             }
             if (changed) restartServer()
