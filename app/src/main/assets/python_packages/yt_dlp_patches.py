@@ -46,12 +46,30 @@ def _ensure_preprocessed_player_cache():
 
 # curl_cffi is the only impersonate backend this bundled yt-dlp ships with (see
 # PythonRuntime.kt's own comment on where it comes from) — bundled for arm64-v8a and armeabi-v7a
-# (via tools/build-curl-cffi.sh), not x86_64. Setting ydl_opts["impersonate"] with zero backends available doesn't just skip
-# impersonation quietly — YoutubeDL.__init__ hard-raises 'Impersonate target "" is not
-# available' before a single request is attempted, killing the whole download outright
-# (reproduced live on a 32-bit-only device). Checking importability up front lets a Reddit
-# share link at least fall through to a normal, non-impersonated request on those ABIs —
-# same as any other yt-dlp error, instead of a guaranteed hard crash.
+# (via tools/build-curl-cffi.sh), not x86_64. Setting ydl_opts["impersonate"] with zero backends
+# available doesn't just skip impersonation quietly — YoutubeDL.__init__ hard-raises
+# 'Impersonate target "" is not available' before a single request is attempted, killing the whole
+# download outright. Checking only importlib.util.find_spec("curl_cffi") wasn't enough either: if
+# _wrapper.abi3.so failed to dlopen or an updated yt-dlp rejected the installed curl_cffi version,
+# find_spec still returned True and YoutubeDL crashed. Verifying yt_dlp.networking._curlcffi lazily
+# on first impersonated job catches both while avoiding importing curl_cffi when impersonate is off.
+_IMPERSONATE_CHECKED = None
+
+
+def _impersonate_available():
+    global _IMPERSONATE_CHECKED
+    if _IMPERSONATE_CHECKED is None:
+        if importlib.util.find_spec("curl_cffi") is None:
+            _IMPERSONATE_CHECKED = False
+        else:
+            try:
+                import yt_dlp.networking._curlcffi  # noqa: F401
+                _IMPERSONATE_CHECKED = True
+            except Exception:  # noqa: BLE001
+                _IMPERSONATE_CHECKED = False
+    return _IMPERSONATE_CHECKED
+
+
 _IMPERSONATE_AVAILABLE = importlib.util.find_spec("curl_cffi") is not None
 
 # Same bundled cacert.pem, same reasoning, as spotify_wrapper.py's own _CACERT_PATH: this

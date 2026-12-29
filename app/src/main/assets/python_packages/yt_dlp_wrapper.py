@@ -27,6 +27,7 @@ from yt_dlp_patches import (
     _EXTERNAL_DOWNLOADER_PROGRESS_PATCHED,
     _FFMPEG_ENV_PATCHED,
     _IMPERSONATE_AVAILABLE,
+    _impersonate_available,
     _INPUT_FORMAT_RE,
     _LOOP_GUARD_PATCHED,
     _MOVFLAGS_PATCHED,
@@ -915,9 +916,10 @@ def download(url, download_dir, cookies_path=None, callback=None, filename_forma
         # yt-dlp's own --buffer-size, in bytes — this app's own setting is entered in KB for a
         # more human-scaled number.
         ydl_opts["buffersize"] = int(buffer_size_kb) * 1024
-    # Only when impersonation really happens (curl_cffi is bundled with the arm64 runtime only):
+    # Only when impersonation really happens (curl_cffi is bundled with arm64-v8a and armeabi-v7a):
     # elsewhere the setting does nothing, and turning aria2c off for it lost aria2c for nothing.
-    if aria2_path and not (impersonate and _IMPERSONATE_AVAILABLE):
+    use_impersonate = bool(impersonate and _impersonate_available())
+    if aria2_path and not use_impersonate:
         # If impersonation is enabled, we MUST NOT use aria2c: aria2c is linked against standard
         # GnuTLS/OpenSSL and cannot mimic Chrome's TLS fingerprint. Using it for the final download
         # would reveal the bot and trigger a 403 block (crashing FFmpeg later), undoing the
@@ -963,7 +965,7 @@ def download(url, download_dir, cookies_path=None, callback=None, filename_forma
                 headers[name] = value
         if headers:
             ydl_opts["http_headers"] = headers
-    if impersonate and _IMPERSONATE_AVAILABLE:
+    if use_impersonate:
         # An empty ImpersonateTarget() (rather than a specific browser/version string) asks yt-dlp
         # for its own default target — the first one whose backend is actually available in this
         # bundled environment. YoutubeDL.__init__'s own availability check

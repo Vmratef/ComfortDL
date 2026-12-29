@@ -6,7 +6,7 @@ import time
 import yt_dlp
 from yt_dlp.networking.impersonate import ImpersonateTarget
 from comfort_events import event
-from yt_dlp_patches import _IMPERSONATE_AVAILABLE, _ensure_preprocessed_player_cache
+from yt_dlp_patches import _impersonate_available, _ensure_preprocessed_player_cache
 from yt_dlp_extras import _LastError, _Logger, _apply_extra_args
 
 
@@ -412,7 +412,7 @@ def list_info(url, cookies_path=None, extra_args=None, js_runtime_path=None, imp
         # URLs — without this, extract_info() below fails outright for them instead of just
         # returning fewer fields.
         ydl_opts["js_runtimes"] = {"quickjs": {"path": js_runtime_path}}
-    if impersonate and _IMPERSONATE_AVAILABLE:
+    if impersonate and _impersonate_available():
         # Same "Impersonate a browser" toggle download() itself already respects (see its own,
         # identical condition) — list_info() never had any equivalent at all until this: the only
         # thing that ever impersonated a *listing* request was the removed tls-client integration's
