@@ -40,6 +40,11 @@ def mount(session, user_agent):
     """[session] sending through the browser [user_agent] names, where curl_cffi is bundled."""
     if not AVAILABLE:
         return session
+    try:
+        import net_resilience
+        net_resilience.patch_curl_cffi()
+    except Exception:  # noqa: BLE001
+        pass
     key = target(user_agent)
     with _LOCK:
         adapter = _ADAPTERS.get(key)

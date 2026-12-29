@@ -181,11 +181,20 @@ def _patch_yt_dlp():
             module.create_connection = create_connection
 
 
-def _patch_curl_cffi():
-    import sys
-    if "curl_cffi.requests" not in sys.modules:
-        return  # not loaded in this job (only yt-dlp's impersonation uses it)
-    from curl_cffi.requests import Session
+_curl_cffi_patched = False
+
+
+def patch_curl_cffi():
+    """Patch curl_cffi.requests.Session.request once, even when curl_cffi is imported lazily
+    (e.g. by yt-dlp after net_resilience.install() already ran)."""
+    global _curl_cffi_patched
+    if _curl_cffi_patched:
+        return
+    try:
+        from curl_cffi.requests import Session
+    except Exception:  # noqa: BLE001
+        return
+    _curl_cffi_patched = True
 
     original = Session.request
 
@@ -219,6 +228,13 @@ def _patch_curl_cffi():
             attempt += 1
 
     Session.request = request
+
+
+def _patch_curl_cffi():
+    import sys
+    if "curl_cffi.requests" not in sys.modules:
+        return  # not loaded yet; callers using curl_cffi lazily call patch_curl_cffi()
+    patch_curl_cffi()
 
 
 _installed = False

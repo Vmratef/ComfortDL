@@ -422,6 +422,8 @@ def list_info(url, cookies_path=None, extra_args=None, js_runtime_path=None, imp
         # normal) while its own preview kept failing — list_info() had no wiring to curl_cffi at
         # all, on any host, regardless of the toggle. This makes the preview honor the same global
         # setting the real download already does, rather than reviving a Reddit-only special case.
+        import net_resilience
+        net_resilience.patch_curl_cffi()
         ydl_opts["impersonate"] = ImpersonateTarget()
     if limit and limit > 0:
         ydl_opts["playlistend"] = limit

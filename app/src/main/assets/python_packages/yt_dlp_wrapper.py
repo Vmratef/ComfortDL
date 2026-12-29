@@ -973,6 +973,7 @@ def download(url, download_dir, cookies_path=None, callback=None, filename_forma
         # accepts hits an `assert isinstance(target, ImpersonateTarget)` in is_supported_target()
         # instead (reproduced live: AssertionError with an empty message, right out of
         # YoutubeDL(ydl_opts) construction). Constructing the real object ourselves sidesteps that.
+        net_resilience.patch_curl_cffi()
         ydl_opts["impersonate"] = ImpersonateTarget()
     if retries:
         # "retries" alone only covers whole-request failures (extraction, a plain single-file
