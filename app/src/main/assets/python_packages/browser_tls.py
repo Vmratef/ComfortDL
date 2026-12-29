@@ -89,6 +89,12 @@ class _BrowserTlsAdapter(object):
         eff_timeout = timeout if timeout is not None else 30
         if isinstance(eff_timeout, (int, float)):
             eff_timeout = (float(eff_timeout), float(eff_timeout))
+        elif isinstance(eff_timeout, tuple) and len(eff_timeout) == 2:
+            c_t, r_t = eff_timeout
+            if c_t is None and r_t is None:
+                eff_timeout = (30.0, 30.0)
+            else:
+                eff_timeout = (float(c_t if c_t is not None else r_t), float(r_t if r_t is not None else c_t))
         try:
             resp = self._session().request(
                 request.method, request.url, headers=headers, data=request.body,
@@ -97,10 +103,8 @@ class _BrowserTlsAdapter(object):
                 verify=verify if isinstance(verify, bool) else True, proxy=proxy,
                 # curl undoes what it asks for (and sends this as the Accept-Encoding header).
                 accept_encoding=encoding, discard_cookies=True)
-        except _curl.exceptions.Timeout as err:
-            raise requests.exceptions.ReadTimeout(str(err), request=request) from err
         except _curl.exceptions.RequestException as err:
-            raise requests.exceptions.ConnectionError(str(err), request=request) from err
+            raise _as_requests_error(err, request=request) from err
 
         out = requests.Response()
         out.status_code = resp.status_code
@@ -143,13 +147,17 @@ def _ipv4_only():
     return net_resilience._forced_family == socket.AF_INET
 
 
-def _as_requests_error(err):
+def _as_requests_error(err, request=None):
     """[err] from curl_cffi as the requests error the engines retry on (curl_cffi's own aren't
     requests exceptions, so a reset or stall mid-file wasn't retried, and stopped the gallery)."""
     import requests
     if isinstance(err, _curl.exceptions.Timeout):
-        return requests.exceptions.ReadTimeout(str(err))
-    return requests.exceptions.ConnectionError(str(err))
+        return requests.exceptions.ReadTimeout(str(err), request=request)
+    if isinstance(err, _curl.exceptions.SSLError):
+        return requests.exceptions.SSLError(str(err), request=request)
+    if isinstance(err, _curl.exceptions.ProxyError):
+        return requests.exceptions.ProxyError(str(err), request=request)
+    return requests.exceptions.ConnectionError(str(err), request=request)
 
 
 class _CurlRaw(object):
@@ -160,6 +168,7 @@ class _CurlRaw(object):
 
     def __init__(self, resp, stream, msg):
         self._resp = resp
+        self._closed = False
         self._chunks = resp.iter_content(chunk_size=64 * 1024) if stream else iter([resp.content])
         self._buffer = bytearray()
         self._pos = 0
@@ -175,8 +184,10 @@ class _CurlRaw(object):
                 try:
                     chunk = next(self._chunks, None)
                 except _curl.exceptions.RequestException as err:
+                    self.close()
                     raise _as_requests_error(err) from err
                 if chunk is None:
+                    self.close()
                     break
                 parts.append(chunk)
             return b"".join(parts)
@@ -184,8 +195,10 @@ class _CurlRaw(object):
             try:
                 chunk = next(self._chunks, None)
             except _curl.exceptions.RequestException as err:
+                self.close()
                 raise _as_requests_error(err) from err
             if chunk is None:
+                self.close()
                 break
             if self._pos > 0 and self._pos >= len(self._buffer):
                 self._buffer.clear()
@@ -203,6 +216,9 @@ class _CurlRaw(object):
         return data
 
     def close(self):
+        if self._closed:
+            return
+        self._closed = True
         try:
             self._resp.close()
         except Exception:  # noqa: BLE001
