@@ -5,7 +5,7 @@ What's changed in each version of Comfort, newest first. **Unreleased** is what'
 ## Unreleased
 
 ### Added
-- **Automatic on-phone storage offloading for disabled components:** turning off **Impersonate a browser** (`curl_cffi` + `cffi`, ~7 MB unpacked) or any download engine (`yt-dlp`, `gallery-dl`, `Instaloader`, up to ~20 MB unpacked) now frees its unpacked files on your phone automatically (deferring if a download is running), and turning it back on restores it instantly offline from the app (plus fetches the latest engine update if auto-update is on).
+- **Automatic on-phone storage offloading for disabled components:** turning off **Impersonate a browser** (`curl_cffi` + `cffi`, ~7 MB unpacked) or any download engine (`yt-dlp`, `gallery-dl`, `Instaloader`, up to ~20 MB unpacked) immediately frees its unpacked files on your phone (deferring if a download is running), and turning it back on restores it instantly offline from the app (plus fetches the latest engine update if auto-update is on). `aria2c`'s downloaded libraries are now swept after **3 days** off instead of 30 days.
 - **Browser impersonation on 32-bit Android phones (`armeabi-v7a`):** cross-compiled `cffi 2.0.0` and `curl_cffi 0.17.1` (`libcurl-impersonate 2.4.2`) for 32-bit ARM so older/budget 32-bit devices now get real browser TLS & HTTP/2 impersonation across `yt-dlp`, `gallery-dl`, and `Instaloader`.
 
 ### Changed
