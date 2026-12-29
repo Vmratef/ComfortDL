@@ -37,8 +37,8 @@ jobs:
 
       # The runner's Android SDK has its licences accepted; the Android Gradle plugin fetches the
       # platform (compileSdk 36) and build tools itself if they're missing.
-      - name: Build debug and run unit tests
-        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace
+      - name: Build ARM64 debug APK and run unit tests
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace -Parm64Only=true
 
       # Each APK's size on the run's summary page, to see what a change does to it. Debug builds
       # (no R8), so larger than a release, but native libraries and assets count the same.
@@ -49,6 +49,15 @@ jobs:
           for f in app/build/outputs/apk/debug/*.apk; do
             echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"
           done
+
+      # This personal fork targets arm64-v8a only, matching the device build requested.
+      - name: Upload ARM64 debug APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: comfort-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
       # What failed, when a test did.
       - name: Upload test reports
