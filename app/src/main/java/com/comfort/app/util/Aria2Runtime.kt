@@ -103,7 +103,7 @@ object Aria2Runtime {
 
     // How long aria2 can stay off before its downloaded libraries are deleted (~9 MB unpacked).
     // Turning it on again downloads them again (~4 MB).
-    private const val UNUSED_DELETE_AFTER_MS = 30L * 24 * 60 * 60 * 1000
+    private const val UNUSED_DELETE_AFTER_MS = 3L * 24 * 60 * 60 * 1000
 
     /** At app start: deletes the libraries once aria2 has been off for [UNUSED_DELETE_AFTER_MS].
      * Libraries there with no recorded off time (unpacked by an older version, or before this
