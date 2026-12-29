@@ -1238,7 +1238,7 @@ object GalleryDlPreferences {
         prefs(context).edit().putBoolean(KEY_PLAYLIST_LOOK_AHEAD, enabled).apply()
     }
 
-    /** yt-dlp and Instaloader: a real browser's TLS handshake (via curl_cffi, arm64 only) for every
+    /** yt-dlp, gallery-dl, and Instaloader: a real browser's TLS handshake (via curl_cffi, arm64-v8a and armeabi-v7a) for every
      * request and download, so the site sees a genuine browser fingerprint instead of a
      * recognizable script signature. yt_dlp_wrapper.py also does this unconditionally for one
      * specific, reproduced case (a Reddit share-link redirect getting WAF-blocked). On by default

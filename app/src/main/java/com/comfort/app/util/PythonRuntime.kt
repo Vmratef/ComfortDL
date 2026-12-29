@@ -725,7 +725,10 @@ object PythonRuntime {
                 provisionMutex.withLock {
                     val root = runtimeRoot(appContext)
                     if (!File(root, PROVISION_MARKER).exists()) return@withLock
-                    if (enabled) {
+                    // Re-read the live preference under the lock so a rapid OFF -> ON toggle can't
+                    // let the earlier OFF coroutine delete curl_cffi after ON already ran.
+                    val currentlyEnabled = GalleryDlPreferences.isImpersonateEnabled(appContext)
+                    if (currentlyEnabled) {
                         val zipSo = helperNativeLibDir(appContext)?.let { File(it, "libpython.zip.so") } ?: return@withLock
                         if (restoreMissingCurlCffiLocked(appContext, root, zipSo)) {
                             restartServer()
@@ -831,7 +834,10 @@ object PythonRuntime {
                     val root = runtimeRoot(appContext)
                     if (!File(root, PROVISION_MARKER).exists()) return@withLock
                     val sitePackages = sitePackagesDir(appContext)
-                    if (enabled) {
+                    // Re-read the live preference under the lock so rapid OFF -> ON toggles can't
+                    // let an out-of-order OFF coroutine delete an engine that's now enabled.
+                    val currentlyEnabled = GalleryDlPreferences.isEngineEnabled(appContext, engine)
+                    if (currentlyEnabled) {
                         if (!isEnginePresent(sitePackages, engine)) {
                             val started = System.currentTimeMillis()
                             unpackBundledEngineLocked(appContext, sitePackages, engine)

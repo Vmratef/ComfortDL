@@ -82,8 +82,8 @@ internal object CommandPreview {
             else o += "--downloader aria2c --downloader-args ${quote("aria2c:--ca-certificate=cacert.pem")}"
         }
         headerLines(a.customHeaders).forEach { o += "--add-header ${quote(it)}" }
-        // Only with curl_cffi, which only arm64's Python has (_IMPERSONATE_AVAILABLE). aria2c is
-        // off only then too (the wrapper checks both).
+        // Only with curl_cffi, which arm64-v8a and armeabi-v7a's Python have (_impersonate_available).
+        // aria2c is off only then too (the wrapper checks both).
         if (a.impersonate) {
             if (impersonateAvailable) o += "--impersonate \"\""
             else notes += Note(R.string.command_note_impersonate_unavailable)
