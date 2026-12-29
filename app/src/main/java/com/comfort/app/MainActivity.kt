@@ -286,6 +286,8 @@ class MainActivity : ComponentActivity() {
           runCatching { com.comfort.app.data.BrowserCookies.sweep(context) }
           // aria2's downloaded libraries, once it has been off for 30 days.
           runCatching { com.comfort.app.util.Aria2Runtime.sweepIfUnused(context) }
+          // Unpacked Python components (curl_cffi / unused engines) that are switched off.
+          runCatching { com.comfort.app.util.PythonRuntime.sweepUnusedComponents(context) }
           runCatching { DownloadDispatcher.rescheduleStagingCleanup(context) }
           runCatching { com.comfort.app.data.Subscriptions.reschedule(context) }
           runCatching { DownloadDispatcher.syncScheduleAlarmsAndWatchdog(context) }

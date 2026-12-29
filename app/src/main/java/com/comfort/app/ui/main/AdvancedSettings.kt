@@ -79,6 +79,7 @@ internal fun AdvancedSettingsScreen(onBack: () -> Unit, highlightKey: String? = 
                     onCheckedChange = {
                         impersonateEnabled = it
                         GalleryDlPreferences.setImpersonateEnabled(context, it)
+                        com.comfort.app.util.PythonRuntime.onImpersonateChanged(context, it)
                     },
                 )
             }

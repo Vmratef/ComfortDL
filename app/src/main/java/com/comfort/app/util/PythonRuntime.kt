@@ -146,6 +146,9 @@ object PythonRuntime {
                 }
                 copyScriptsIfStale(context, root)
                 recoverStaleEngineBackups(context)
+                if (restoreMissingCurlCffiLocked(context, root, zipSo)) {
+                    restartServer()
+                }
                 provisionedReady = true
                 return@withLock true
             }
@@ -157,7 +160,8 @@ object PythonRuntime {
             val provisionStarted = System.currentTimeMillis()
             root.deleteRecursively()
             root.mkdirs()
-            unpackRuntime(zipSo, root)
+            val includeCurlCffi = GalleryDlPreferences.isImpersonateEnabled(context)
+            unpackRuntime(zipSo, root) { path -> includeCurlCffi || !isCurlCffiTarEntry(path) }
             fixBrokenSymlinks(File(root, "usr/lib"))
 
             val sitePackages = sitePackagesDir(context)
@@ -236,7 +240,8 @@ object PythonRuntime {
         }
         root.deleteRecursively()
         root.mkdirs()
-        unpackRuntime(zipSo, root)
+        val includeCurlCffi = GalleryDlPreferences.isImpersonateEnabled(context)
+        unpackRuntime(zipSo, root) { path -> includeCurlCffi || !isCurlCffiTarEntry(path) }
         fixBrokenSymlinks(File(root, "usr/lib"))
         sitePackages.mkdirs()
         keep.listFiles { f -> f.name != KEPT_MARKER }?.forEach { entry ->
@@ -642,24 +647,132 @@ object PythonRuntime {
 
     suspend fun syntaxCheck(context: Context, dir: File): Boolean = syntaxCheckProblem(context, dir) == null
 
+    // ---- Offloading unused optional components (curl_cffi) --------------------------------------
+    // Kept bundled inside the APK (so restoring is offline and takes ~100 ms), but removed from
+    // unpacked app storage when turned off so unused features don't sit on disk (~7 MB unpacked
+    // for curl_cffi + cffi). Never removes files while a download is actively running; the startup
+    // sweep ([sweepUnusedComponents]) catches anything deferred.
+
+    private const val SITE_PACKAGES_TAR_PREFIX = "usr/lib/python3.14/site-packages/"
+
+    internal fun isCurlCffiSiteEntry(name: String): Boolean {
+        val clean = name.trimEnd('/')
+        return clean == "cffi" || clean.startsWith("cffi-") ||
+            clean.startsWith("_cffi_backend") ||
+            clean == "curl_cffi" || clean.startsWith("curl_cffi-") ||
+            clean == "curl_cffi.libs"
+    }
+
+    internal fun isCurlCffiTarEntry(path: String): Boolean {
+        val normalized = path.removePrefix("./").trimEnd('/')
+        if (!normalized.startsWith(SITE_PACKAGES_TAR_PREFIX)) return false
+        val rel = normalized.removePrefix(SITE_PACKAGES_TAR_PREFIX)
+        val top = rel.substringBefore('/')
+        return isCurlCffiSiteEntry(top)
+    }
+
+    private fun isCurlCffiPresent(sitePackages: File): Boolean =
+        File(sitePackages, "curl_cffi/__init__.py").isFile
+
+    private fun restoreMissingCurlCffiLocked(context: Context, root: File, zipSo: File): Boolean {
+        if (!isImpersonateSupported || !GalleryDlPreferences.isImpersonateEnabled(context)) return false
+        val sitePackages = sitePackagesDir(context)
+        if (isCurlCffiPresent(sitePackages) || !zipSo.exists()) return false
+        val started = System.currentTimeMillis()
+        unpackRuntime(zipSo, root) { path -> isCurlCffiTarEntry(path) }
+        android.util.Log.i("PythonRuntime", "restored curl_cffi from bundled runtime in ${System.currentTimeMillis() - started}ms")
+        return true
+    }
+
+    private fun deleteCurlCffiLocked(sitePackages: File): Long {
+        if (!sitePackages.isDirectory) return 0L
+        var freed = 0L
+        sitePackages.listFiles { f -> isCurlCffiSiteEntry(f.name) }?.forEach { entry ->
+            freed += dirSizeBytes(entry)
+            entry.deleteRecursively()
+        }
+        return freed
+    }
+
+    private fun dirSizeBytes(file: File): Long =
+        if (!file.exists()) 0L
+        else if (file.isFile) file.length()
+        else file.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    private suspend fun hasRunningDownloads(context: Context): Boolean = runCatching {
+        com.comfort.app.data.AppDatabase.getDatabase(context).downloadDao().getRunningOnce().isNotEmpty()
+    }.getOrDefault(false)
+
+    /** Called when Settings › Advanced › Impersonate a browser is toggled. Immediately offloads
+     * unpacked curl_cffi/cffi files when turned off (unless a download is running, in which case
+     * [sweepUnusedComponents] cleans it up on a later launch), or restores them straight from the
+     * bundled runtime when turned back on. */
+    fun onImpersonateChanged(context: Context, enabled: Boolean) {
+        provisionedReady = false
+        val appContext = context.applicationContext
+        backgroundScope.launch {
+            runCatching {
+                provisionMutex.withLock {
+                    val root = runtimeRoot(appContext)
+                    if (!File(root, PROVISION_MARKER).exists()) return@withLock
+                    if (enabled) {
+                        val zipSo = helperNativeLibDir(appContext)?.let { File(it, "libpython.zip.so") } ?: return@withLock
+                        if (restoreMissingCurlCffiLocked(appContext, root, zipSo)) {
+                            restartServer()
+                        }
+                    } else if (!hasRunningDownloads(appContext)) {
+                        val freed = deleteCurlCffiLocked(sitePackagesDir(appContext))
+                        if (freed > 0L) {
+                            android.util.Log.i("PythonRuntime", "offloaded curl_cffi (${freed / 1024} KB freed)")
+                            restartServer()
+                        }
+                    }
+                }
+            }.onFailure { android.util.Log.w("PythonRuntime", "onImpersonateChanged($enabled) failed", it) }
+        }
+    }
+
+    /** Called at app start (after a short delay) to delete unpacked files of optional components
+     * that are currently switched off (e.g. if a download was running when the user switched them
+     * off, or if they were already off before offloading existed). */
+    suspend fun sweepUnusedComponents(context: Context) {
+        val appContext = context.applicationContext
+        provisionMutex.withLock {
+            val root = runtimeRoot(appContext)
+            if (!File(root, PROVISION_MARKER).exists()) return
+            if (hasRunningDownloads(appContext)) return
+            var changed = false
+            if (!GalleryDlPreferences.isImpersonateEnabled(appContext)) {
+                val freed = deleteCurlCffiLocked(sitePackagesDir(appContext))
+                if (freed > 0L) {
+                    android.util.Log.i("PythonRuntime", "swept unused curl_cffi (${freed / 1024} KB freed)")
+                    changed = true
+                }
+            }
+            if (changed) restartServer()
+        }
+    }
+
     // internal, not private — EngineUpdater.kt reuses this to unpack a freshly downloaded engine
     // wheel the same way a bundled one gets unpacked here.
-    internal fun unzipStreamTo(input: InputStream, destDir: File) {
+    internal fun unzipStreamTo(input: InputStream, destDir: File, include: (String) -> Boolean = { true }) {
         destDir.mkdirs()
         val canonicalDest = destDir.canonicalFile
         ZipInputStream(input).use { zis ->
             var entry: ZipEntry? = zis.nextEntry
             while (entry != null) {
-                val outFile = File(destDir, entry.name)
-                val canonicalOut = outFile.canonicalFile
-                if (!canonicalOut.path.startsWith(canonicalDest.path + File.separator) && canonicalOut != canonicalDest) {
-                    throw SecurityException("Zip entry is outside destination directory: ${entry.name}")
-                }
-                if (entry.isDirectory) {
-                    outFile.mkdirs()
-                } else {
-                    outFile.parentFile?.mkdirs()
-                    outFile.outputStream().use { zis.copyTo(it) }
+                if (include(entry.name)) {
+                    val outFile = File(destDir, entry.name)
+                    val canonicalOut = outFile.canonicalFile
+                    if (!canonicalOut.path.startsWith(canonicalDest.path + File.separator) && canonicalOut != canonicalDest) {
+                        throw SecurityException("Zip entry is outside destination directory: ${entry.name}")
+                    }
+                    if (entry.isDirectory) {
+                        outFile.mkdirs()
+                    } else {
+                        outFile.parentFile?.mkdirs()
+                        outFile.outputStream().use { zis.copyTo(it) }
+                    }
                 }
                 zis.closeEntry()
                 entry = zis.nextEntry
@@ -667,27 +780,29 @@ object PythonRuntime {
         }
     }
 
-    private fun unpackZstTar(input: InputStream, destDir: File) {
-        com.github.luben.zstd.ZstdInputStream(input.buffered(1 shl 16)).use { untarTo(it.buffered(1 shl 16), destDir) }
+    private fun unpackZstTar(input: InputStream, destDir: File, include: (String) -> Boolean = { true }) {
+        com.github.luben.zstd.ZstdInputStream(input.buffered(1 shl 16)).use { untarTo(it.buffered(1 shl 16), destDir, include) }
     }
 
     /** Unpacks the runtime file into [destDir]: a zstd-compressed tar (tools/runtime_zst.py), or a
      * zip as it was before RUNTIME_ZIP_VERSION 5, told apart by its first bytes. A symlink in the
      * tar is written as a small file naming its target, as the zip had it, for [fixBrokenSymlinks]. */
-    private fun unpackRuntime(file: File, destDir: File) {
+    private fun unpackRuntime(file: File, destDir: File, include: (String) -> Boolean = { true }) {
         val zstd = file.inputStream().use { input ->
             val head = ByteArray(4)
             input.read(head) == 4 && head.contentEquals(byteArrayOf(0x28, 0xB5.toByte(), 0x2F, 0xFD.toByte()))
         }
         if (!zstd) {
-            file.inputStream().use { unzipStreamTo(it, destDir) }
+            file.inputStream().use { unzipStreamTo(it, destDir, include) }
             return
         }
-        file.inputStream().use { unpackZstTar(it, destDir) }
+        file.inputStream().use { unpackZstTar(it, destDir, include) }
     }
 
-    /** A plain POSIX (ustar) tar: files, directories and symlinks, nothing outside [destDir]. */
-    internal fun untarTo(input: InputStream, destDir: File) {
+    /** A plain POSIX (ustar) tar: files, directories and symlinks, nothing outside [destDir].
+     * Entries for which [include] returns false are cleanly skipped in the stream without writing
+     * anything to disk. */
+    internal fun untarTo(input: InputStream, destDir: File, include: (String) -> Boolean = { true }) {
         destDir.mkdirs()
         val canonicalDest = destDir.canonicalFile
         val header = ByteArray(512)
@@ -705,6 +820,14 @@ object PythonRuntime {
             }
             return true
         }
+        fun drainBytes(bytes: Long, entryPath: String) {
+            var left = bytes
+            while (left > 0) {
+                val r = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                if (r < 0) throw java.io.EOFException("Tar entry cut short: $entryPath")
+                left -= r
+            }
+        }
         fun text(from: Int, len: Int): String {
             var end = from
             while (end < from + len && header[end] != 0.toByte()) end++
@@ -717,6 +840,11 @@ object PythonRuntime {
             val path = if (prefix.isEmpty()) name else "$prefix/$name"
             val size = text(124, 12).trim().ifEmpty { "0" }.toLong(8)
             val type = header[156].toInt().toChar()
+            val pad = if (type == '0' || type == '\u0000') ((512 - size % 512) % 512).toInt() else 0
+            if (!include(path)) {
+                if (type == '0' || type == '\u0000') drainBytes(size + pad, path)
+                continue
+            }
             val outFile = File(destDir, path)
             val canonicalOut = outFile.canonicalFile
             if (!canonicalOut.path.startsWith(canonicalDest.path + File.separator) && canonicalOut != canonicalDest) {
@@ -743,7 +871,6 @@ object PythonRuntime {
                 else -> throw java.io.IOException("Unexpected tar entry type '$type': $path")
             }
             // The entry's data is padded to a whole block.
-            val pad = if (type == '0' || type == '\u0000') ((512 - size % 512) % 512).toInt() else 0
             if (pad > 0 && !readFully(header, pad)) throw java.io.EOFException("Tar cut short after $path")
         }
     }
