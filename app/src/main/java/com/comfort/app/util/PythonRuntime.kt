@@ -389,6 +389,9 @@ object PythonRuntime {
     private const val USE_FORK_SERVER = true
     private const val SERVER_SCRIPT = "py_server.py"
     private const val SERVER_SOCKET = "pyserver.sock"
+    // A live but unresponsive fork server must not hold a preview before the job even starts.
+    // After this handshake window run() restarts it and falls back to a direct interpreter.
+    private const val SERVER_HANDSHAKE_TIMEOUT_MS = 10_000
     private const val CONTROL = '\u0001'
 
     @Volatile private var server: Process? = null
@@ -545,7 +548,21 @@ object PythonRuntime {
                 return@withContext null
             }
             val reader = BufferedReader(InputStreamReader(socket.inputStream))
-            val pid = runCatching { reader.readLine() }.getOrNull()
+            // This first read happens before we know the child PID, so the normal cancellation
+            // killer below cannot interrupt it. Bound only the startup handshake: once the PID
+            // arrives, extraction itself may legitimately be quiet for much longer.
+            socket.setSoTimeout(SERVER_HANDSHAKE_TIMEOUT_MS)
+            val pidLine = try {
+                reader.readLine()
+            } catch (e: java.net.SocketTimeoutException) {
+                android.util.Log.w(
+                    "PythonRuntime",
+                    "fork server did not start $script within ${SERVER_HANDSHAKE_TIMEOUT_MS}ms; retrying directly",
+                )
+                return@withContext null
+            }
+            socket.setSoTimeout(0)
+            val pid = pidLine
                 ?.takeIf { it.startsWith("${CONTROL}pid ") }
                 ?.substringAfter(' ')?.toIntOrNull()
                 ?: return@withContext null
