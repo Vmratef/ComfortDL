@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/d-gibr1l/ComfortDL/releases/latest"><img src="https://img.shields.io/github/v/release/d-gibr1l/ComfortDL?style=flat-square&color=2f6bff&label=release" alt="Latest release"></a>
-  <a href="https://github.com/d-gibr1l/ComfortDL/releases"><img src="https://img.shields.io/github/downloads/d-gibr1l/ComfortDL/total?style=flat-square&color=2f6bff" alt="Downloads"></a>
+  <a href="https://github.com/d-gibr1l/ComfortDL/releases"><img src="https://img.shields.io/github/downloads/d-gibr1l/ComfortDL/total.svg?style=flat-square&color=2f6bff" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 7.0+">
   <img src="https://img.shields.io/badge/Material%203-Expressive-6f4ff2?style=flat-square&logo=materialdesign&logoColor=white" alt="Material 3 Expressive">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/d-gibr1l/ComfortDL?style=flat-square&color=2f6bff" alt="License: GPL-3.0"></a>
@@ -113,17 +113,29 @@ downloads.
 - Paste a link on Home, or share one in from any app. **Configure** opens the preview sheet,
   **Instant** starts downloading right away, and the Sharing mode setting picks one for you or
   asks each time
+- **Batch link import**: import a `.txt` file or paste a multi-line list of links to review them,
+  spot ones already downloaded, apply shared options or a **Start at…** time, and queue them all at
+  once
 - Search YouTube right from Home's link field, and download from the results
 - **Saved links**: keep a link to download later, from the preview (even one that can't load),
   Home's link field or the browser
 - Automatic engine routing per URL — gallery-dl for image/gallery sites, yt-dlp for video hosts,
-  Instaloader for Instagram — with a same-item fallback/supplement pass between them whenever one
-  comes back empty (an Instagram carousel's embedded video that gallery-dl's own listing missed,
-  for example). A live, no-network probe against the bundled engines skips that fallback when a
-  link is exclusive to one engine, instead of always attempting both
+  Instaloader (and an optional passive **background browser** route using your signed-in cookies,
+  with remotely updatable rules in Settings › Updates and engines) for Instagram — with a same-item
+  fallback/supplement pass between them whenever one comes back empty (an Instagram carousel's
+  embedded video that gallery-dl's own listing missed, for example). A live, no-network probe
+  against the bundled engines skips that fallback when a link is exclusive to one engine, instead
+  of always attempting both
 - Content detection: a link that resolves to video (from *any* site, not a fixed host list) or a
   song opens the preview sheet; a real multi-item gallery shows an item picker to choose which
   files to grab
+- **Per-site download rules**: save automatic defaults per site — video quality, container, audio or
+  image format, Private vault, SponsorBlock and filename format (Settings › Downloads › Per-site
+  download rules)
+- **Download archive management**: import desktop `yt-dlp` (`archive.txt`) or `gallery-dl`
+  (`archive.sqlite3` / `.txt`) archives, browse or search saved IDs by site, remove entries to
+  redownload, export back to `.txt`, and automatically skip archived items (Settings › Downloads ›
+  Download archive)
 - Queue with pause/resume/cancel, up to 10 downloads at once, **Start now** to start a
   download at once (past the window and the line), and a scheduled download window (only download
   overnight, say) that starts everything waiting the moment it opens
@@ -166,8 +178,8 @@ downloads.
 - **Block ads**, from a block list downloaded on first use (off by default), with a per-site
   exception and a count of what was blocked on the page
 - Your search engine (Google, DuckDuckGo, Brave, Bing or Startpage) or a start page, desktop sites
-  by default, popup and third-party-cookie blocking, clearing browsing data on exit, dark mode for
-  websites and page text size (Settings › Browser)
+  by default (with adjustable desktop site zoom), popup and third-party-cookie blocking, clearing
+  browsing data on exit, dark mode for websites and page text size (Settings › Browser)
 - Sign in to a site here once and downloads use that login
 
 </details>
@@ -186,9 +198,13 @@ downloads.
 - Real artist/album metadata is captured into the app's own library (not just embedded in the
   file) — Library has a dedicated Audio filter, and a track's card shows "Artist — Album" instead
   of just the source domain
+- **Custom playlists**: create, reorder, play and shuffle your own playlists from the Library's
+  Audio filter or Now Playing (including **Save current queue as playlist**), backed up with your
+  Library
 - A YouTube Music download's cover art is cropped square from its video thumbnail, not left 16:9
-- Synced lyrics from [LRCLIB](https://lrclib.net) saved inside each song, looked up as soon as the
-  song starts downloading
+- Synced and word-timed lyrics saved inside each song as soon as it starts downloading, with
+  automatic **YouTube music video lyrics alignment** for intro offsets and opt-in **Plain
+  line-synced LRC** and **Align lyrics with SponsorBlock** toggles (Settings › Processing)
 - YouTube playlists and albums download much faster: the next songs are prepared while one
   downloads (Settings › Downloads › Look ahead in playlists)
 - Songs are saved to `Music/Comfort`, where music players find them
@@ -200,15 +216,17 @@ downloads.
 <details>
 <summary><b>▶️ Viewing and playing</b></summary>
 
-- A built-in viewer for pictures and videos: swipe through the Library, see a photo's details,
-  share, or open in another app. Animated GIFs play, and a pinch in closes a picture back into
-  its card
-- A full music player, with Auxio's playback engine and look: a queue, shuffle, Now Playing with
-  synced lyrics, and a video with sound pauses the music, which plays on after. Controls on the lock
-  screen, from headphones and Bluetooth, and a home-screen widget
+- A built-in viewer for pictures and videos: swipe through the Library, hold an edge and drag down
+  to lock playback speed, tap elapsed time for remaining time, see a photo's details, share, or open
+  in another app. Animated GIFs play, and a pinch in closes a picture back into its card
+- A full music player, with Auxio's playback engine and look: a queue (swipe right on a track to
+  **Play Next**, left to remove), shuffle, Now Playing with synced lyrics, and a video with sound
+  pauses the music, which plays on after. Controls on the lock screen, from headphones and
+  Bluetooth, and a home-screen widget
 - **Comics and manga**: chapters from manga sites are saved as one `.cbz`, and a built-in reader
-  opens them — right to left, left to right or a vertical webtoon strip, with zoom and its own
-  settings (page scale, tap zones, margins, background, orientation, volume keys)
+  opens them — right to left, left to right or a vertical webtoon strip, with zoom (50% and up),
+  live page scrubbing and its own settings (page scale, tap zones, margins, background, orientation,
+  volume keys)
 - A multi-item download's items in their own sheet, from the stack button on its card: open, play
   or delete any one of them
 - Or open videos and music in your phone's own players instead
@@ -221,7 +239,15 @@ downloads.
 - Video quality: Best / 4K / 1440p / 1080p / 720p / 480p / 360p / Lowest / Audio-only, showing the
   size of the quality you pick before you download
 - Clip/section trimming — multi-segment, Set Start/Set End against the real video position
-- MP4 or MKV output; MP4 converts VP9/AV1-only videos to H.264 on the phone's hardware encoder
+- MP4, MKV or **GIF** output (for videos up to 30 s, or trimmed to that); MP4 converts VP9/AV1-only
+  videos to H.264 on the phone's hardware encoder. Photo and carousel posts can be saved as
+  **Original**, **JPG**, **PNG**, **WebP** or a `.cbz` comic archive
+- **Per-item settings**: select an individual item inside a multi-item post or playlist to give it
+  its own quality, format or trim while still downloading everything together
+- **Post-download automation rules**: automatically compress large videos above a chosen threshold
+  (25–500 MB) to 1080p/720p/480p and convert downloaded still images to JPG/PNG/WebP while keeping
+  animated GIFs/WebPs intact, with per-site overrides (Settings › Processing › Post-download
+  automation)
 - Audio language for videos with dubs (the original marked), and subtitles in your language and the
   original by default — per download, or as a default in Settings › Processing
 - SponsorBlock (YouTube): mark sponsored segments as chapters, or cut them out
@@ -253,25 +279,29 @@ downloads.
 <details>
 <summary><b>🎨 App</b></summary>
 
-- Library with search, filters, favorites, duplicates, and a grid/list view toggle; swipe a card
-  to remove it
-- **Private downloads**: keep a download inside Comfort instead of the gallery, seen only after your
-  fingerprint, face or PIN (the Library's Private filter). Download straight into it, or move a
-  download in and out (Move to private, Unhide) with its lyrics and subtitles
+- Library with search, **custom collections**, **website filter** (grouping short links like
+  `youtu.be` → YouTube, with numbered priority order), file-type sorting, favorites, fast scroller,
+  and a pinch-to-resize grid / list view toggle; swipe a card to remove it
+- **Private downloads**: keep a download inside Comfort instead of the gallery, locked with your
+  fingerprint/face, screen lock, or a separate **custom 4–8 digit PIN** (even on phones without a
+  screen lock). Download straight into it, or move a download in and out (Move to private, Unhide)
+  with its lyrics and subtitles
 - Settings › Library & folders: whether Delete removes a download from your phone or only from the
-  Library (it asks first, with Don't ask again), showing the Deleted and Duplicates sections, clearing Deleted after 7 or 30 days, and
-  where downloads are saved, optionally in a folder per site and per playlist or album
-  (Videos/YouTube, say)
-- A welcome screen on first launch, and layouts for landscape (the Library in two columns, the
-  music player side by side)
+  Library (it asks first, with Don't ask again), optional Deleted and Duplicates sections (hidden by
+  default), clearing Deleted after 7 or 30 days, and where downloads are saved, optionally in a
+  folder per site and per playlist or album (Videos/YouTube, say)
+- A welcome screen on first launch, daily **app update notifications**, and layouts for landscape
+  (the Library in two columns, the music player side by side)
 - Swipe sideways between Home, Library and Settings, and between the Queue's tabs
 - Optionally date downloads by when they were posted instead of when you downloaded them, so your
   gallery sorts them that way (Settings › Processing)
-- Backup & restore of your settings, command templates, Library history and logins
+- **Backup & restore** of your settings, command templates, Library history, collections, playlists,
+  subscriptions and logins — manually or on a **scheduled automatic backup** (Daily, Weekly, Every 2
+  weeks or Monthly) with automatic cleanup of older backups
 - If Comfort ever closes unexpectedly, it shows what went wrong the next time it opens, ready to copy
   or share in a bug report
 - Material 3 Expressive design, with light/dark/system theme, several named color themes, dynamic
-  color, and a pure-black OLED option
+  color, and pure-black OLED (**Deep black**, on by default in dark mode)
 - 16 languages — English, Spanish, Portuguese (Brazil), German, French, Italian, Russian, Turkish,
   Indonesian, Vietnamese, Hindi, Japanese, Chinese (Simplified), and right-to-left Arabic, Hebrew and
   Persian — picked in Settings › Look & feel › Language
@@ -288,29 +318,27 @@ downloads.
     <td align="center"><img src="docs/screenshots/framed/library.png" width="200" alt="Library"><br>Library</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/framed/appearance_light.png" width="200" alt="Look &amp; feel, light"><br>Look &amp; feel</td>
-    <td align="center"><img src="docs/screenshots/framed/settings.png" width="200" alt="Settings"><br>Settings</td>
-    <td align="center"><img src="docs/screenshots/framed/settings_downloads.png" width="200" alt="Download settings"><br>Downloads</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/framed/settings_processing.png" width="200" alt="Processing settings"><br>Processing</td>
-    <td align="center"><img src="docs/screenshots/framed/settings_library.png" width="200" alt="Library and folders settings"><br>Library &amp; folders</td>
-    <td align="center"><img src="docs/screenshots/framed/settings_advanced.png" width="200" alt="Advanced settings"><br>Advanced</td>
-    <td align="center"><img src="docs/screenshots/framed/settings_about.png" width="200" alt="About"><br>About</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/framed/settings_backup.png" width="200" alt="Backup and restore settings"><br>Backup &amp; restore</td>
-    <td align="center"><img src="docs/screenshots/framed/settings_subscriptions.png" width="200" alt="Subscriptions settings"><br>Subscriptions</td>
-  </tr>
-  <tr>
     <td align="center"><img src="docs/screenshots/framed/items_sheet.png" width="200" alt="A download's items"><br>A download's items</td>
     <td align="center"><img src="docs/screenshots/framed/comic_reader.png" width="200" alt="Comic reader"><br>Comic reader</td>
+    <td align="center"><img src="docs/screenshots/framed/photo_viewer.png" width="200" alt="Photo viewer"><br>Photo viewer</td>
+    <td align="center"><img src="docs/screenshots/framed/video_viewer.png" width="200" alt="Video viewer"><br>Video viewer</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/framed/now_playing.png" width="200" alt="Now playing with synced lyrics"><br>Now playing</td>
     <td align="center"><img src="docs/screenshots/framed/lyrics.png" width="200" alt="Full-screen word-by-word lyrics"><br>Lyrics</td>
-    <td align="center"><img src="docs/screenshots/framed/photo_viewer.png" width="200" alt="Photo viewer"><br>Photo viewer</td>
-    <td align="center"><img src="docs/screenshots/framed/video_viewer.png" width="200" alt="Video viewer"><br>Video viewer</td>
+    <td align="center"><img src="docs/screenshots/framed/appearance_light.png" width="200" alt="Look &amp; feel, light"><br>Look &amp; feel</td>
+    <td align="center"><img src="docs/screenshots/framed/settings.png" width="200" alt="Settings"><br>Settings</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/framed/settings_downloads.png" width="200" alt="Download settings"><br>Downloads</td>
+    <td align="center"><img src="docs/screenshots/framed/settings_processing.png" width="200" alt="Processing settings"><br>Processing</td>
+    <td align="center"><img src="docs/screenshots/framed/settings_library.png" width="200" alt="Library and folders settings"><br>Library &amp; folders</td>
+    <td align="center"><img src="docs/screenshots/framed/settings_advanced.png" width="200" alt="Advanced settings"><br>Advanced</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/framed/settings_backup.png" width="200" alt="Backup and restore settings"><br>Backup &amp; restore</td>
+    <td align="center"><img src="docs/screenshots/framed/settings_subscriptions.png" width="200" alt="Subscriptions settings"><br>Subscriptions</td>
+    <td align="center"><img src="docs/screenshots/framed/settings_about.png" width="200" alt="About"><br>About</td>
   </tr>
 </table>
 
@@ -326,7 +354,8 @@ errors), next to the engines' own log output. A bundled `ffmpeg` build handles m
 exact trims, audio conversion (MP3/M4A/Opus/FLAC), volume levelling and MP4 conversion.
 
 Room + WorkManager persist the download queue across process death; the UI is 100% Jetpack Compose
-with Material 3 Expressive components.
+with Material 3 Expressive components, with a bundled ART Baseline Profile for faster startup and
+scrolling.
 
 ## Building
 
@@ -344,9 +373,10 @@ Requires the Android SDK (targetSdk 36) and a JDK 17 toolchain. Debug builds ins
 Checks — the same ones CI runs on every push (`.github/workflows/build.yml`):
 
 ```bash
-./gradlew :app:testDebugUnitTest   # unit tests
-./gradlew :app:lintDebug           # Android Lint; any error fails (settings in app/lint.xml)
-python tools/test_wrapper_resume.py   # resuming and conversion through yt_dlp_wrapper.py (needs yt-dlp and ffmpeg)
+./gradlew :app:testDebugUnitTest     # unit tests
+./gradlew :app:lintDebug             # Android Lint; any error fails (settings in app/lint.xml)
+python tools/test_wrapper_resume.py  # resuming and conversion through yt_dlp_wrapper.py (needs yt-dlp and ffmpeg)
+python tools/test_audio_phase.py     # audio-only format detection tests
 ```
 
 The bundled Python runtime (`app/src/main/jniLibs/*/libpython.zip.so`, from ytdlnis-packages) is
