@@ -316,6 +316,16 @@ class DownloadWorker(
                 }
                 kotlinx.coroutines.delay(NETWORK_POLL_MS)
             }
+            // If the user enabled aria2c while offline, finish downloading and unpacking its
+            // helper libraries first before starting this download so aria2c is ready to use.
+            if (GalleryDlPreferences.isAria2Enabled(applicationContext) &&
+                com.comfort.app.util.Aria2Runtime.isSupported(applicationContext) &&
+                !com.comfort.app.util.Aria2Runtime.isReady(applicationContext)
+            ) {
+                DownloadLog.line(applicationContext, downloadId, "aria2 is on: waiting to install its libraries before starting")
+                val ready = com.comfort.app.util.Aria2Runtime.ensureInstalledIfEnabled(applicationContext, forDownload = true)
+                DownloadLog.line(applicationContext, downloadId, if (ready) "aria2 libraries installed" else "aria2 libraries couldn't be installed; continuing without aria2")
+            }
             if (gateLane != null) DownloadLog.line(applicationContext, downloadId, "Instagram: signed in, one at a time with other Instagram downloads")
             DownloadConcurrencyGate.acquire(
                 applicationContext, downloadId,

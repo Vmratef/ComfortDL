@@ -428,6 +428,8 @@
     <string name="aria2_downloading">جارٍ تنزيل aria2…</string>
     <string name="aria2_downloading_x">جارٍ تنزيل aria2… %1$d%%</string>
     <string name="aria2_download_failed">تعذّر تنزيل aria2: %1$s</string>
+    <string name="aria2_waiting_for_internet">سيتم تنزيل aria2 تلقائياً بمجرد اتصالك بالإنترنت</string>
+    <string name="aria2_installing_before_download">جارٍ تنزيل aria2 قبل بدء التنزيل…</string>
     <string name="reliability">الموثوقية</string>
     <string name="unrestricted_downloads_can_keep_running_in">بلا قيود — يمكن أن تستمر التنزيلات في الخلفية.</string>
     <string name="unrestricted_background_activity">نشاط غير مقيّد في الخلفية</string>

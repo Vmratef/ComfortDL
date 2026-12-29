@@ -284,8 +284,12 @@ class MainActivity : ComponentActivity() {
           runCatching { DownloadDispatcher.repairOrphanedQueue(context) }
           runCatching { com.comfort.app.util.GalleryDlListing.sweepStaleCookieCopies(context) }
           runCatching { com.comfort.app.data.BrowserCookies.sweep(context) }
-          // aria2's downloaded libraries, once it has been off for 3 days.
+          // aria2's downloaded libraries, once it has been off for 3 days — or finish installing
+          // them if the user turned aria2 on while offline and is now back online.
           runCatching { com.comfort.app.util.Aria2Runtime.sweepIfUnused(context) }
+          if (com.comfort.app.util.hasUsableNetwork(context)) {
+            runCatching { com.comfort.app.util.Aria2Runtime.ensureInstalledIfEnabled(context) }
+          }
           // Unpacked Python components (curl_cffi / unused engines) that are switched off.
           runCatching { com.comfort.app.util.PythonRuntime.sweepUnusedComponents(context) }
           runCatching { DownloadDispatcher.rescheduleStagingCleanup(context) }

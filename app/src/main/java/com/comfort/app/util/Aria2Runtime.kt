@@ -1,6 +1,8 @@
 package com.comfort.app.util
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -10,6 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -76,13 +80,24 @@ object Aria2Runtime {
     private fun abi(): String? = Build.SUPPORTED_ABIS.firstOrNull { it in SHA256 }
 
     /** A running or failed download of the libraries: progress 0..1 (null while its size isn't
-     * known yet), or the error that ended it. Null when nothing is happening. */
-    data class InstallState(val progress: Float?, val error: String? = null)
+     * known yet), or the error that ended it. [waitingForDownload] is true when a queued download
+     * is holding until aria2 finishes installing so the UI can explain the brief wait. Null when
+     * nothing is happening. */
+    data class InstallState(val progress: Float?, val error: String? = null, val waitingForDownload: Boolean = false)
 
     private val _install = MutableStateFlow<InstallState?>(null)
     val install: StateFlow<InstallState?> = _install.asStateFlow()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val installMutex = Mutex()
+
+    /** Whether the phone currently has a validated internet connection (regardless of Wi-Fi-only). */
+    fun hasInternet(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+        val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) } ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
 
     /** Downloads and unpacks the libraries, in the background (leaving the page doesn't stop it);
      * [onDone] runs with true once aria2 can be used, false if it failed ([install] says why). */
@@ -90,15 +105,44 @@ object Aria2Runtime {
         val appContext = context.applicationContext
         if (isReady(appContext)) { onDone(true); return }
         if (_install.value?.let { it.error == null } == true) return // already downloading
-        _install.value = InstallState(progress = null)
         scope.launch {
-            val result = runCatching { download(appContext) }
-            result.exceptionOrNull()?.let { e ->
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                _install.value = InstallState(progress = null, error = e.message ?: e.javaClass.simpleName)
-            } ?: run { _install.value = null }
-            kotlinx.coroutines.withContext(Dispatchers.Main) { onDone(result.isSuccess) }
+            val ok = ensureInstalledLocked(appContext)
+            kotlinx.coroutines.withContext(Dispatchers.Main) { onDone(ok) }
         }
+    }
+
+    /** Suspends until aria2's libraries are installed if aria2 is enabled and supported on this
+     * device, sharing a single in-flight download across concurrent callers (e.g. queued downloads
+     * waking together when the internet reconnects). Pass [forDownload] = true from DownloadWorker
+     * so the UI shows a snackbar explaining why the download is waiting. Returns true if aria2 is
+     * ready to use. */
+    suspend fun ensureInstalledIfEnabled(context: Context, forDownload: Boolean = false): Boolean {
+        val appContext = context.applicationContext
+        if (!com.comfort.app.data.GalleryDlPreferences.isAria2Enabled(appContext)) return false
+        if (!isSupported(appContext)) return false
+        if (isReady(appContext)) return true
+        if (forDownload) {
+            _install.value?.let { cur ->
+                if (cur.error == null && !cur.waitingForDownload) {
+                    _install.value = cur.copy(waitingForDownload = true)
+                }
+            }
+        }
+        return ensureInstalledLocked(appContext, forDownload)
+    }
+
+    private suspend fun ensureInstalledLocked(appContext: Context, forDownload: Boolean = false): Boolean = installMutex.withLock {
+        if (isReady(appContext)) return@withLock true
+        _install.value = InstallState(progress = null, waitingForDownload = forDownload)
+        val result = runCatching { download(appContext) }
+        result.exceptionOrNull()?.let { e ->
+            if (e is kotlinx.coroutines.CancellationException) {
+                _install.value = null
+                throw e
+            }
+            _install.value = InstallState(progress = null, error = e.message ?: e.javaClass.simpleName)
+        } ?: run { _install.value = null }
+        result.isSuccess
     }
 
     // How long aria2 can stay off before its downloaded libraries are deleted (~9 MB unpacked).
@@ -152,7 +196,10 @@ object Aria2Runtime {
                                 output.write(buffer, 0, n)
                                 digest.update(buffer, 0, n)
                                 done += n
-                                if (total > 0) _install.value = InstallState((done.toFloat() / total).coerceIn(0f, 1f))
+                                if (total > 0) {
+                                    val waiting = _install.value?.waitingForDownload == true
+                                    _install.value = InstallState((done.toFloat() / total).coerceIn(0f, 1f), waitingForDownload = waiting)
+                                }
                             }
                         }
                     }

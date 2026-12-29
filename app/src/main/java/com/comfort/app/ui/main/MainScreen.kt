@@ -825,6 +825,18 @@ fun MainScreen(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = navBarClearance() + fabClearance),
             )
         }
+        // If a queued download is waiting for aria2's libraries to finish installing first,
+        // explain the brief pause with an in-progress snackbar on whichever tab the user is on.
+        val aria2Install by com.comfort.app.util.Aria2Runtime.install.collectAsState()
+        val aria2Waiting = aria2Install?.let { it.waitingForDownload && it.error == null } == true
+        val aria2WaitingText = stringResource(R.string.aria2_installing_before_download)
+        LaunchedEffect(aria2Waiting) {
+            if (aria2Waiting) {
+                appSnackbars.showEvent("aria2") {
+                    appSnackbars.show(DownloadEventVisuals(isSuccess = true, message = aria2WaitingText, inProgress = true))
+                }
+            }
+        }
         // Engine updates (tapped in Settings, or automatic at launch), on any tab: "Updating yt-dlp
         // and gallery-dl…" while they run, then one summary in its place once the last has ended —
         // two engines updating at once gave two messages, one replacing the other.

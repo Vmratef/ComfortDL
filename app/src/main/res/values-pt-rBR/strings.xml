@@ -448,6 +448,8 @@
     <string name="aria2_downloading">Baixando o aria2…</string>
     <string name="aria2_downloading_x">Baixando o aria2… %1$d%%</string>
     <string name="aria2_download_failed">Não foi possível baixar o aria2: %1$s</string>
+    <string name="aria2_waiting_for_internet">O aria2 será baixado automaticamente assim que você se conectar à internet</string>
+    <string name="aria2_installing_before_download">Baixando aria2 antes de iniciar o download…</string>
     <string name="reliability">Confiabilidade</string>
     <string name="unrestricted_downloads_can_keep_running_in">Sem restrição — os downloads podem continuar em segundo plano.</string>
     <string name="unrestricted_background_activity">Atividade em segundo plano sem restrição</string>

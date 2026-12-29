@@ -462,6 +462,8 @@
     <string name="aria2_downloading">Downloading aria2…</string>
     <string name="aria2_downloading_x">Downloading aria2… %1$d%%</string>
     <string name="aria2_download_failed">Couldn\'t download aria2: %1$s</string>
+    <string name="aria2_waiting_for_internet">aria2 will download automatically once you\'re connected to the internet</string>
+    <string name="aria2_installing_before_download">Downloading aria2 before starting your download…</string>
     <string name="reliability">Reliability</string>
     <string name="unrestricted_downloads_can_keep_running_in">Unrestricted — downloads can keep running in the background.</string>
     <string name="unrestricted_background_activity">Unrestricted background activity</string>

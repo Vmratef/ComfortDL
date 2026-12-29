@@ -501,6 +501,10 @@ internal fun DownloadsSettingsScreen(onBack: () -> Unit, highlightKey: String? =
                 val impersonationOn = remember {
                     GalleryDlPreferences.isImpersonateEnabled(context) && com.comfort.app.util.PythonRuntime.isImpersonateSupported
                 }
+                val snackbars = LocalAppSnackbars.current
+                val aria2Ready = remember(aria2Enabled, aria2Install) {
+                    com.comfort.app.util.Aria2Runtime.isReady(context)
+                }
                 IconToggleRow(
                     icon = if (aria2Enabled) {
                         ImageVector.vectorResource(id = com.comfort.app.R.drawable.ic_bolt_boost)
@@ -512,12 +516,14 @@ internal fun DownloadsSettingsScreen(onBack: () -> Unit, highlightKey: String? =
                         state.error?.let { stringResource(R.string.aria2_download_failed, it) }
                             ?: state.progress?.let { stringResource(R.string.aria2_downloading_x, (it * 100).toInt()) }
                             ?: stringResource(R.string.aria2_downloading)
-                    } ?: if (aria2Enabled && impersonationOn) {
+                    } ?: if (aria2Enabled && !aria2Ready) {
+                        stringResource(R.string.aria2_waiting_for_internet)
+                    } else if (aria2Enabled && impersonationOn) {
                         // On, but Impersonate a browser wins (yt-dlp's wrapper turns aria2c off
                         // for it): said here, not only in a download's command preview.
                         stringResource(R.string.command_note_aria2_off)
                     } else stringResource(R.string.downloads_files_faster_by_splitting_them),
-                    // On while its libraries download; back off if that fails.
+                    // On while its libraries download or wait for internet; back off only on a non-network failure.
                     checked = aria2Enabled || (aria2Install != null && aria2Install?.error == null),
                     onCheckedChange = { on ->
                         // Left alone while its libraries download.
@@ -526,11 +532,31 @@ internal fun DownloadsSettingsScreen(onBack: () -> Unit, highlightKey: String? =
                         if (!on) {
                             aria2Enabled = false
                             GalleryDlPreferences.setAria2Enabled(context, false)
+                        } else if (com.comfort.app.util.Aria2Runtime.isReady(context)) {
+                            aria2Enabled = true
+                            GalleryDlPreferences.setAria2Enabled(context, true)
+                        } else if (!com.comfort.app.util.Aria2Runtime.hasInternet(context)) {
+                            aria2Enabled = true
+                            GalleryDlPreferences.setAria2Enabled(context, true)
+                            snackbars.showEvent("aria2") {
+                                snackbars.show(context.getString(R.string.aria2_waiting_for_internet))
+                            }
                         } else {
+                            aria2Enabled = true
+                            GalleryDlPreferences.setAria2Enabled(context, true)
                             com.comfort.app.util.Aria2Runtime.startInstall(context) { ok ->
-                                // Saved here too, so it holds even if the page was left meanwhile.
-                                GalleryDlPreferences.setAria2Enabled(context, ok)
-                                aria2Enabled = ok
+                                if (!ok) {
+                                    if (!com.comfort.app.util.Aria2Runtime.hasInternet(context)) {
+                                        // Internet dropped mid-toggle: keep it enabled and wait for reconnect.
+                                        com.comfort.app.util.Aria2Runtime.dismissError()
+                                        snackbars.showEvent("aria2") {
+                                            snackbars.show(context.getString(R.string.aria2_waiting_for_internet))
+                                        }
+                                    } else {
+                                        GalleryDlPreferences.setAria2Enabled(context, false)
+                                        aria2Enabled = false
+                                    }
+                                }
                             }
                         }
                     },

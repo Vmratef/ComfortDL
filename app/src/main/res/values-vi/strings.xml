@@ -428,6 +428,8 @@
     <string name="aria2_downloading">Đang tải aria2…</string>
     <string name="aria2_downloading_x">Đang tải aria2… %1$d%%</string>
     <string name="aria2_download_failed">Không thể tải aria2: %1$s</string>
+    <string name="aria2_waiting_for_internet">aria2 sẽ tự động tải xuống khi bạn kết nối internet</string>
+    <string name="aria2_installing_before_download">Đang tải aria2 trước khi bắt đầu tải xuống…</string>
     <string name="reliability">Độ tin cậy</string>
     <string name="unrestricted_downloads_can_keep_running_in">Không hạn chế — lượt tải có thể tiếp tục chạy nền.</string>
     <string name="unrestricted_background_activity">Hoạt động nền không hạn chế</string>

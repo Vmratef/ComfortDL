@@ -428,6 +428,8 @@
     <string name="aria2_downloading">aria2 डाउनलोड हो रहा है…</string>
     <string name="aria2_downloading_x">aria2 डाउनलोड हो रहा है… %1$d%%</string>
     <string name="aria2_download_failed">aria2 डाउनलोड नहीं हो सका: %1$s</string>
+    <string name="aria2_waiting_for_internet">इंटरनेट से जुड़ते ही aria2 अपने-आप डाउनलोड हो जाएगा</string>
+    <string name="aria2_installing_before_download">डाउनलोड शुरू करने से पहले aria2 डाउनलोड हो रहा है…</string>
     <string name="reliability">विश्वसनीयता</string>
     <string name="unrestricted_downloads_can_keep_running_in">बिना पाबंदी — डाउनलोड बैकग्राउंड में चलते रह सकते हैं।</string>
     <string name="unrestricted_background_activity">बिना पाबंदी बैकग्राउंड गतिविधि</string>
