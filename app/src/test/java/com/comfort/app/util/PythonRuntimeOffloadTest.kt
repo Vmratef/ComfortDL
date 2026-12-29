@@ -46,6 +46,24 @@ class PythonRuntimeOffloadTest {
     }
 
     @Test
+    fun isCurlCffiPresentRequiresAllNativeAndPythonFiles() {
+        val sp = Files.createTempDirectory("curl-cffi-present-test").toFile()
+        try {
+            assertFalse(PythonRuntime.isCurlCffiPresent(sp))
+            File(sp, "curl_cffi/__init__.py").apply { parentFile.mkdirs(); writeText("") }
+            assertFalse("missing _wrapper.abi3.so and cffi", PythonRuntime.isCurlCffiPresent(sp))
+            File(sp, "curl_cffi/_wrapper.abi3.so").writeBytes(byteArrayOf(0x7f))
+            assertFalse("missing cffi package and backend", PythonRuntime.isCurlCffiPresent(sp))
+            File(sp, "cffi/__init__.py").apply { parentFile.mkdirs(); writeText("") }
+            assertFalse("missing _cffi_backend .so", PythonRuntime.isCurlCffiPresent(sp))
+            File(sp, "_cffi_backend.cpython-314-arm-linux-androideabi.so").writeBytes(byteArrayOf(0x7f))
+            assertTrue(PythonRuntime.isCurlCffiPresent(sp))
+        } finally {
+            sp.deleteRecursively()
+        }
+    }
+
+    @Test
     fun curlCffiTarEntryMatchesNestedRuntimePaths() {
         assertTrue(PythonRuntime.isCurlCffiTarEntry("usr/lib/python3.14/site-packages/curl_cffi/_wrapper.abi3.so"))
         assertTrue(PythonRuntime.isCurlCffiTarEntry("./usr/lib/python3.14/site-packages/cffi/__init__.py"))

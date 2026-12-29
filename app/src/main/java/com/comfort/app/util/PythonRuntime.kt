@@ -674,14 +674,21 @@ object PythonRuntime {
         return isCurlCffiSiteEntry(top)
     }
 
-    private fun isCurlCffiPresent(sitePackages: File): Boolean =
-        File(sitePackages, "curl_cffi/__init__.py").isFile
+    internal fun isCurlCffiPresent(sitePackages: File): Boolean =
+        File(sitePackages, "curl_cffi/__init__.py").isFile &&
+            File(sitePackages, "curl_cffi/_wrapper.abi3.so").isFile &&
+            File(sitePackages, "cffi/__init__.py").isFile &&
+            sitePackages.listFiles { f ->
+                f.isFile && f.name.startsWith("_cffi_backend") && f.name.endsWith(".so")
+            }?.isNotEmpty() == true
 
     private fun restoreMissingCurlCffiLocked(context: Context, root: File, zipSo: File): Boolean {
         if (!isImpersonateSupported || !GalleryDlPreferences.isImpersonateEnabled(context)) return false
         val sitePackages = sitePackagesDir(context)
         if (isCurlCffiPresent(sitePackages) || !zipSo.exists()) return false
         val started = System.currentTimeMillis()
+        // Wipe any partial leftover from an interrupted delete/restore before unpacking cleanly.
+        deleteCurlCffiLocked(sitePackages)
         unpackRuntime(zipSo, root) { path -> isCurlCffiTarEntry(path) }
         android.util.Log.i("PythonRuntime", "restored curl_cffi from bundled runtime in ${System.currentTimeMillis() - started}ms")
         return true
